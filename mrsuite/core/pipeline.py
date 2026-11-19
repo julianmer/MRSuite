@@ -122,7 +122,8 @@ class Pipeline:
     the one becomes the other. A tuple whose first element is the same kind of thing
     that went in is the exception - that is a toolbox reporting a measurement alongside
     its output, and the rest is attached to the value under the step's name, readable
-    afterwards with ``get_result(name)``.
+    afterwards with ``get_result(name)``; a second step of that name files its own as
+    ``name_2``, and so on.
 
     Args:
         steps (Optional[Iterable[Callable]]): The steps, in order.
@@ -195,9 +196,12 @@ class Pipeline:
         if after is before or not (_holds_results(before) and _holds_results(after)):
             return
 
-        _bucket(after).update(_bucket(before))
+        # what the step filed itself (a pipeline as a step) is newer, and stays
+        for name, result in _bucket(before).items():
+            _bucket(after).setdefault(name, result)
         for i in range(min(len(before), len(after))):
-            _bucket(after, i).update(_bucket(before, i))
+            for name, result in _bucket(before, i).items():
+                _bucket(after, i).setdefault(name, result)
 
     #************#
     #   attach   #
@@ -213,6 +217,12 @@ class Pipeline:
         """
         if not _holds_results(data):
             return                             # nowhere to put it, e.g. a bare NIfTI-MRS
+
+        taken = set(_bucket(data)).union(*(_bucket(data, i) for i in range(len(data))))
+        step, count = name, 1
+        while name in taken:                   # an earlier step of this name keeps its own
+            count += 1
+            name = f"{step}_{count}"
 
         if isinstance(result, list) and len(result) == len(data):
             for i, one in enumerate(result):

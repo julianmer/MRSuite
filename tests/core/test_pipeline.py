@@ -111,6 +111,26 @@ def test_results_survive_a_later_processing_step(data):
     assert get_result(out, "step0") == {"snr": 12.3}
 
 
+def test_two_steps_of_one_name_each_keep_their_own(data):
+    """The second measurement must not replace the first, nor an older one a newer."""
+    def measure(d):
+        return d, {"seen": len(results(d))}
+
+    out = Pipeline([measure, fsl_mrs.conjugate, measure]).run(data)
+
+    assert get_result(out, "measure") == {"seen": 0}
+    assert get_result(out, "measure_2") == {"seen": 1}
+
+
+def test_a_nested_pipelines_result_is_kept_beside_the_outer_ones(data):
+    """Both lambdas are 'step0': the inner one's, filed last, is not lost to the outer's."""
+    inner = Pipeline([lambda d: (fsl_mrs.conjugate(d), "inner")])
+
+    out = Pipeline([lambda d: (d, "outer"), inner]).run(data)
+
+    assert results(out) == {"step0": "outer", "step0_2": "inner"}
+
+
 #***********#
 #   water   #
 #***********#

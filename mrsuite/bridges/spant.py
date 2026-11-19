@@ -18,7 +18,6 @@
 #   imports   #
 #*************#
 import inspect
-import json
 import keyword
 import os
 import re
@@ -46,30 +45,30 @@ from mrsuite.octave import scratch
 def _read_back(path: str, source: NIFTI_MRS) -> NIFTI_MRS:
     """A spectrum spant wrote, rebuilt on the header of the one it came from.
 
-    Only the samples and the dimensions are taken from spant's file. Its header extension
-    is not NIfTI-MRS as other readers expect it - tags as lists, a tag for every possible
-    dimension whether the data has it or not - so everything else comes from ``source``,
-    which the bridge's header keeping then restores in full.
+    Only the samples are taken from spant's file. Its header extension is not NIfTI-MRS as
+    other readers expect it, and its dimension tags are not the data's: spant keeps two
+    dimensions, coils then transients, reads transients that come first (dim_5) into the
+    second and whatever follows into the first, writes both whether the data have them or
+    not, and tags the first DIM_COIL whatever it is. So the dimensions are told from
+    ``source`` by that rule, and everything else comes from ``source`` too, which the
+    bridge's header keeping then restores in full.
     """
     image = nib.load(path)
     samples = np.asarray(image.dataobj)
-    ext = [e for e in image.header.extensions if e.get_code() == 44]
-    fields = json.loads(ext[0].get_content()) if ext else {}
 
-    if samples.size == np.prod(source.shape) and samples.shape[3] == source.shape[3]:
+    first, second = source.dim_tags[0], source.dim_tags[1]
+    swapped = first == "DIM_DYN"
+    wrote = [second or "DIM_COIL", "DIM_DYN"] if swapped else \
+        [first or "DIM_COIL", second or "DIM_DYN"]
+    # only the dimensions with elements are dimensions of the data
+    kept = [k for k in range(samples.ndim - 4) if samples.shape[4 + k] > 1]
+    samples = samples.reshape(samples.shape[:4] + tuple(samples.shape[4 + k] for k in kept))
+    tags = [wrote[k] for k in kept]
+    if swapped and len(tags) == 2:                       # back in the data's order
+        samples, tags = samples.swapaxes(4, 5), tags[::-1]
+    if samples.shape[3:] == tuple(n for k, n in enumerate(source.shape[3:]) if k == 0 or n > 1):
         # the dimensions are unchanged, though spant writes length-one ones away
         samples, tags = samples.reshape(source.shape), list(source.dim_tags)
-    else:
-        # spant's own layout: a dimension for every one it knows, of length one where the
-        # data have none (a coil dimension before the transients); only those with
-        # elements are dimensions of the data
-        tags = []
-        for n in range(5, samples.ndim + 1):
-            tag = fields.get(f"dim_{n}")
-            tags.append(tag[0] if isinstance(tag, list) else tag)
-        kept = [k for k in range(samples.ndim - 4) if samples.shape[4 + k] > 1]
-        samples = samples.reshape(samples.shape[:4] + tuple(samples.shape[4 + k] for k in kept))
-        tags = [tags[k] for k in kept]
 
     # the dwell time survives only to float32 in pixdim; keep the exact one unless it changed
     dwell = float(image.header["pixdim"][4])
@@ -79,7 +78,8 @@ def _read_back(path: str, source: NIFTI_MRS) -> NIFTI_MRS:
     # stored as read: a file holds NIfTI-MRS' own convention, which nifti_mrs presents
     # conjugated (FSL-MRS'), and conjugates again what it is built from, unless told not to
     return gen_nifti_mrs(samples, dwell, source.spectrometer_frequency[0],
-                         nucleus=source.nucleus[0], dim_tags=tags, no_conj=True)
+                         nucleus=source.nucleus[0], affine=image.affine,
+                         dim_tags=tags, no_conj=True)
 
 
 #**************************************************************************************************#

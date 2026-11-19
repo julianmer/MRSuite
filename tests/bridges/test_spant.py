@@ -98,6 +98,33 @@ def test_a_step_that_resamples_keeps_only_the_dimensions_the_data_have():
     assert item.dwelltime == pytest.approx(2.5e-4)
 
 
+#****************#
+#   two orders   #
+#****************#
+@pytest.mark.parametrize("tags, shape", [(["DIM_DYN", "DIM_COIL", None], (4, 2)),
+                                         (["DIM_COIL", "DIM_DYN", None], (2, 4))])
+def test_coils_and_transients_come_back_where_they_were(tags, shape):
+    """spant keeps the coils before the transients whichever came first: every FID has a
+    scale of its own here, and must come back in its place, with the voxel's."""
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+    from nifti_mrs_plus import NIfTI_MRS_Plus
+    from mrsuite import spant
+
+    t = np.arange(512) * 2.5e-4
+    fid = np.exp(2j * np.pi * (2.0 - 4.65) * 123.2 * t - t / 0.05)
+    scale = 10 * (1 + np.arange(shape[0]))[:, None] + (1 + np.arange(shape[1]))[None, :]
+    affine = np.array([[0., -20., 0., 12.], [30., 0., 0., -7.], [0., 0., 15., 40.],
+                       [0., 0., 0., 1.]])
+    item = gen_nifti_mrs((fid[:, None, None] * scale).reshape(1, 1, 1, 512, *shape),
+                         2.5e-4, 123.2, affine=affine, dim_tags=tags)
+
+    out = spant.lb(NIfTI_MRS_Plus([item]), 0).list()[0]
+
+    assert out.shape == item.shape and list(out.dim_tags) == tags
+    assert np.allclose(np.asarray(out[:]), np.asarray(item[:]), rtol=1e-5)
+    assert np.allclose(out.voxToWorldMat, affine)
+
+
 #*************#
 #   unknown   #
 #*************#

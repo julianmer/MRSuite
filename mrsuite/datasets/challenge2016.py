@@ -241,11 +241,13 @@ def mrs_sim_config(folder: Path = DATA / 'basis_sets') -> Dict:
 
     - concentrations relative to Cr + PCr (fixed at the datasets' mean split) over the
       ground truth's range across datasets 1-24;
-    - linewidths of 6-12 Hz from a basis already 2 Hz wide: Lorentzian datasets add
-      pi*(4..10) per s (MRS-Sim's d, less its own fixed 1 per s), Voigt ones a Gaussian
-      of up to 10.9 Hz FWHM (g up to 422 per s^2), so d spans 0-30.4 and g 0-422, one
-      of each per spectrum ('share_lorentzian'), as each dataset had one linewidth; the
-      MMBL takes the metabolites' ranges, since MRS-Sim has no separate ones;
+    - the challenge's linewidths are 6-12 Hz, from a basis already 2 Hz wide: Lorentzian
+      datasets add pi*(4..10) per s (MRS-Sim's d, less its own fixed 1 per s), Voigt ones a
+      Gaussian of up to 10.9 Hz FWHM (g up to 422 per s^2), so d spans 0-30.4 and g 0-422,
+      one of each per spectrum ('share_lorentzian'), as each dataset had one linewidth. The
+      two are drawn independently, each from zero, so the simulated lines are about 2-19 Hz
+      wide: the challenge's range and beyond it on both sides. The MMBL takes the
+      metabolites' ranges, since MRS-Sim has no separate ones;
     - SNR 20-161 as the challenge defines it (see ``snr``), converted to MRS-Sim's
       definition by simulating this config at a known SNR and measuring it the
       challenge's way;
@@ -293,8 +295,9 @@ def mrs_sim_config(folder: Path = DATA / 'basis_sets') -> Dict:
         'notes': 'ISMRM 2016 fitting challenge, brain-like datasets 1-24: basis compiled '
                  'from basisset_LCModel/press3T_30ms.BASIS, cut to the data grid; '
                  'concentrations over the ground truth range relative to Cr+PCr, '
-                 'linewidths 6-12 Hz Lorentzian or Voigt, SNR 20-161 as the challenge '
-                 'defines it; no phase, shift, eddy currents, baseline or water.'})
+                 'linewidths about 2-19 Hz Voigt (the challenge has 6-12 Hz, Lorentzian or '
+                 'Voigt), SNR 20-161 as the challenge defines it; no phase, shift, eddy '
+                 'currents, baseline or water.'})
     config['parameters'] = {'d': [0.0, round(np.pi * 10 - 1, 2)], 'g': [0.0, 422.0],
                             **ranges}
 

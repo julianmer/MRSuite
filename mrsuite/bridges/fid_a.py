@@ -630,11 +630,9 @@ class FIDABridge(Bridge):
     #   exists   #
     #************#
     def exists(self, func: str) -> bool:
-        """Whether Octave can resolve ``func`` as a file or built-in."""
-        try:
-            return int(self.octave.eval(f"exist('{func}')", nout=1)) != 0
-        except Exception:                      # noqa: BLE001 - treat as absent
-            return False
+        """Whether Octave can resolve ``func`` as a file or built-in. An Octave that does not
+        start raises its own reason, rather than have every function pass for missing."""
+        return int(self.octave.eval(f"exist('{func}')", nout=1)) != 0
 
     #***************#
     #   available   #

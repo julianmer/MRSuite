@@ -169,3 +169,18 @@ def test_a_toolbox_not_set_up_leaves_hasattr_and_pickle_alone(monkeypatch):
         mrspeclab.Average
     with pytest.raises(pickle.PicklingError):
         pickle.dumps(nowhere)
+
+
+#***************#
+#   no octave   #
+#***************#
+def test_an_octave_that_does_not_start_is_not_a_missing_function(monkeypatch):
+    from mrsuite.bridges import fid_a
+
+    def down(*args, **kwargs):
+        raise RuntimeError("no octave-cli on PATH")
+    monkeypatch.setattr(fid_a, "session", down)
+    monkeypatch.setattr(fid_a.bridge, "_octave", None)
+
+    with pytest.raises(AttributeError, match="cannot give 'op_averaging': no octave-cli"):
+        fid_a.op_averaging

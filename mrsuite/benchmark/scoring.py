@@ -105,7 +105,9 @@ def pair(results: Sequence[FitResult], truth: Sequence[Dict[str, float]], refere
 
     estimate, true = _matrix(fits, metabolites, "fit"), _matrix(truth, metabolites, "truth")
     if reference == "tCr":
-        estimate = estimate / _matrix(fits, tcr, "fit").sum(axis=1)[:, None]
+        total = _matrix(fits, tcr, "fit").sum(axis=1)
+        # fitted none: no ratio to take (nan, as ratios gives), not an infinite one
+        estimate = estimate / np.where(total == 0, np.nan, total)[:, None]
         true = true / _matrix(truth, tcr, "truth").sum(axis=1)[:, None]
     elif reference == "optimal":
         estimate = estimate * optimal_scale(estimate, true)[:, None]

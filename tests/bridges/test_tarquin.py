@@ -170,3 +170,19 @@ def test_a_fit_keeps_the_curves_tarquin_drew(spectrum):
     within = (ppm > 0.5) & (ppm < 4.2)
     assert np.linalg.norm(data[within] - fit[within]) < 0.2 * np.linalg.norm(data[within])
     assert np.abs(fit[within]).max() > 0.5 * np.abs(data).max()   # the fit is where the data are
+
+
+#***************#
+#   kept file   #
+#***************#
+@needs_tarquin
+def test_a_named_fit_file_is_kept_and_each_result_holds_its_own_curves(spectra, tmp_path):
+    """One named file for a batch fitted side by side: no fit reads another's."""
+    kept = tmp_path / "fit.csv"
+
+    outs = tarquin.fit(spectra, CHALLENGE_BASIS, opts={"output_fit": str(kept)}, workers=2)
+
+    assert kept.exists()
+    for out, alone in zip(outs, tarquin.fit(spectra, CHALLENGE_BASIS)):
+        assert np.allclose(out.curves()["data"], alone.curves()["data"])
+        assert np.allclose(out.curves()["fit"], alone.curves()["fit"])

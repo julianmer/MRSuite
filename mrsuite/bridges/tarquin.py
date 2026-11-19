@@ -159,7 +159,8 @@ def fit(data: Any, basis: Any = None, water: Any = None, te: Optional[float] = N
             chosen with ``TARQUIN_EXEC``, so the provenance can tell it; without it
             PyTARQUIN finds one (PATH, its cache, its release, a container). The fit's
             curves are read from ``output_fit``, written to a folder of this call's
-            own unless the option names a file to keep.
+            own; a file the option names gets a copy (of a batch, the last spectrum's:
+            each result holds its own curves).
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
     Returns:
@@ -183,18 +184,20 @@ def fit(data: Any, basis: Any = None, water: Any = None, te: Optional[float] = N
                          "the header does not state; pass te= or a basis")
 
     opts = dict(opts or {})
-    own = "output_fit" not in opts
-    workdir = scratch("tarquin_") if own else None
-    if own:
-        opts["output_fit"] = os.path.join(workdir, "fit.csv")
+    keep = opts.get("output_fit")
+    # a folder of this call's own, so spectra fitted side by side never read each other's
+    workdir = scratch("tarquin_")
+    opts["output_fit"] = os.path.join(workdir, "fit.csv")
     try:
         # conj: PyTARQUIN hands out NIfTI-MRS as indexed, the conjugate of what TARQUIN reads
         engine = PyTARQUIN(path2basis=as_file(basis), opts=opts, echo_time=te, conj=True)
         report = engine.report(data, water)[0]
-        return to_result(report, fit=_read_fit(opts["output_fit"]))
+        result = to_result(report, fit=_read_fit(opts["output_fit"]))
+        if keep:
+            shutil.copyfile(opts["output_fit"], keep)
+        return result
     finally:
-        if own:
-            shutil.rmtree(workdir, ignore_errors=True)
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 #************#

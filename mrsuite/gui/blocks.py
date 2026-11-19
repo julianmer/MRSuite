@@ -605,8 +605,7 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
                   _value("linewidth", "2.0")),
           outputs=(Port("basis", BASIS),),
           help="Lipid basis functions: SimnTG's triglyceride spin systems (chain length, double "
-               "bonds) through FID-A's ideal sequence, one per system and their sum; needs the "
-               "MATLAB runtime until SimnTG's round(x, 1) is fixed upstream."),
+               "bonds) through FID-A's ideal sequence, one per system and their sum."),
     Block("fsl-synthetic", "simulate", "FSL-MRS synthetic spectra", folder="Spectrum simulation",
           call="synthetic.fsl_mrs", imports=("from mrsuite.simulators import synthetic",),
           inputs=(Port("basis", BASIS),),

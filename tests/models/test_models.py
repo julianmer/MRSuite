@@ -137,6 +137,21 @@ def test_save_and_load_keep_the_model(mlp, tmp_path):
     assert [r.conc() for r in loaded(data)] == [r.conc() for r in mlp(data)]
 
 
+#************#
+#   strict   #
+#************#
+def test_a_checkpoint_that_lacks_weights_is_refused(mlp, tmp_path):
+    from safetensors.torch import load_file, save_file
+
+    mlp.save_pretrained(tmp_path)
+    weights = load_file(tmp_path / "model.safetensors")
+    weights.pop("net.fc0.bias")
+    save_file(weights, tmp_path / "model.safetensors")
+
+    with pytest.raises(RuntimeError, match="[Mm]issing"):
+        MLP.from_pretrained(tmp_path)
+
+
 #**********#
 #   load   #
 #**********#

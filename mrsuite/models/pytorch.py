@@ -82,6 +82,15 @@ class TorchModel(Model, torch.nn.Module, PyTorchModelHubMixin, **HUB):
             digest.update(tensor.detach().cpu().contiguous().numpy().tobytes())
         return digest.hexdigest()
 
+    #*********************#
+    #   from pretrained   #
+    #*********************#
+    @classmethod
+    def from_pretrained(cls, name: str, *args, strict: bool = True, **kwargs) -> "TorchModel":
+        """As ``Model.from_pretrained``, the weights loaded strictly unless told otherwise:
+        the Hub's own default leaves what a checkpoint lacks as the network began."""
+        return super().from_pretrained(name, *args, strict=strict, **kwargs)
+
     #*************#
     #   runtime   #
     #*************#

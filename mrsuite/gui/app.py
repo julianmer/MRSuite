@@ -826,13 +826,14 @@ class App:
             with ui.expansion("Help", icon="help_outline").classes("w-full").props("dense"):
                 ui.label(signature).classes("font-mono text-xs break-all")
                 ui.code(help_ or "No help.", language="text").classes("w-full text-xs")
-        if b.step:
+        if b.step or (b.call and not b.analyses and node.block != "load"):
             more = node.values.get(catalog.MORE)
             box = ui.input("further arguments", placeholder="{'name': value}",
                            value=repr(more) if more else "").classes("w-full") \
                 .props("dense outlined")
             box.on("blur", lambda _: self._typed(node.id, catalog.MORE, box.value))
             box.on("keydown.enter", lambda _: self._typed(node.id, catalog.MORE, box.value))
+        if b.step:
             with ui.expansion("Help", icon="help_outline").classes("w-full").props("dense"):
                 if signature:
                     ui.label(signature).classes("font-mono text-xs break-all")

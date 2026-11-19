@@ -999,6 +999,38 @@ def test_a_call_blocks_line_fits_its_function(key):
     inspect.signature(function).bind(*call.args, **{k.arg: k.value for k in call.keywords})
 
 
+#*************#
+#   no mask   #
+#*************#
+def test_an_mrsi_fit_runs_on_every_voxel_without_a_mask():
+    """The mask is fit_mrsi's own choice, every voxel without one, and a grid that comes
+    with none (a simulated scan) is fitted all the same."""
+    graph = Graph()
+    fit = graph.add("mrsi-fit")
+    graph.connect(graph.add("ismrm2016"), "spectra", fit, "spectra")
+    graph.connect(graph.add("basis"), "basis", fit, "basis")
+
+    assert "mask" not in graph.code(fit)[0]
+    graph.set(fit, catalog.MORE, {"internal_ref": ["Cr"]})   # and what its form does not name
+    assert "internal_ref=['Cr']" in graph.code(fit)[0]
+
+
+#**************#
+#   defaults   #
+#**************#
+@pytest.mark.parametrize("key", ["agnostic", "ismrm2016"])
+def test_a_call_blocks_stated_default_is_its_functions(key):
+    """What a field shows unset is what the call does unset: the block writes no argument."""
+    import inspect
+
+    b = blocks.BLOCKS[key]
+    space = {}
+    exec("\n".join(b.imports), space)
+    parameters = inspect.signature(eval(b.call, space)).parameters
+    for f in b.fields:
+        assert eval(f.default) == parameters[f.name].default, f.name
+
+
 #***********#
 #   kinds   #
 #***********#

@@ -424,7 +424,7 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
                "perfect or with its macromolecules changed, at 3, 8 or 20 Hz² of broadening."),
     Block("agnostic", "data", "AGNOSTIC", folder="Simulated datasets", call="agnostic.load",
           imports=("from mrsuite.datasets import agnostic",),
-          fields=(_value("shard", "21"), _value("n", "10"),
+          fields=(_value("shard", "21"), _value("n", "None"),
                   _value("components", "('Metab', 'MM', 'water', 'noise')")),
           outputs=(Port("spectra", SPECTRA), Port("truth", TRUTH)),
           help="AGNOSTIC's synthetic PRESS spectra (Gudmundson et al.; 1.4 to 3.1 T, TE 10 to "
@@ -955,12 +955,13 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
                "their indices, for the maps."),
     Block("mrsi-fit", "mrsi", "MRSI fit", call="fsl_mrs.fit_mrsi",
           imports=("from mrsuite.bridges import fsl_mrs",),
-          inputs=(Port("spectra", SPECTRA), Port("basis", BASIS), Port("mask")),
-          fields=(_value("ppmlim", "(0.2, 4.2)"), _value("baseline_order", "2"),
+          inputs=(Port("spectra", SPECTRA), Port("basis", BASIS)),
+          fields=(_value("mask", "None"), _value("ppmlim", "(0.2, 4.2)"),
+                  _value("baseline_order", "2"),
                   _choice("algo", ["Newton", "MH"], "'Newton'"), _value("workers", "None")),
           outputs=(Port("results", RESULTS), Port("index")),
-          help="FSL-MRS's fsl_mrsi on the whole grid: every voxel in the mask fitted inside "
-               "FSL-MRS, in parallel; the fits and their indices, for the maps."),
+          help="FSL-MRS's fsl_mrsi on the whole grid: every voxel, or those in a mask wired in, "
+               "fitted inside FSL-MRS, in parallel; the fits and their indices, for the maps."),
     Block("oryx-maps", "mrsi", "Oryx-MRSI maps", call="oryx.maps",
           imports=("from mrsuite.bridges import oryx",),
           fields=(_value("patient", positional=True), _value("output", positional=True),

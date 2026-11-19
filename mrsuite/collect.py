@@ -21,6 +21,7 @@ import glob
 import os
 import re
 import warnings
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple, Union
@@ -338,27 +339,40 @@ def load(what: Union[str, Path, List[Any]], names: Optional[Dict[str, str]] = No
     if mixed:
         raise ValueError(f"{', '.join(sorted(mixed))}: both spectra and ground truth; "
                          "give them different names")
+    held: Dict[str, Counter] = {}                         # name -> spectra per group
     for e in entries:
+        made = []
         if e.format == "truth":
-            found.setdefault(e.name, []).extend(io.truth(e.path))
-            continue
-        if e.format == "nifti":
-            found.setdefault(e.name, []).extend(io.read(e.path).list())
-            continue
-        # Twix: the image data, as spec2nii's own auto mode takes it (evalinfo 'image')
-        options = {"evalinfo": "image"} if e.format == "twix" else {}
-        spar = [_sidecar(e.path, ".spar")] if e.format == "philips" else []
-        for output, value in io.load(e.path, *filter(None, spar), format=e.format,
-                                     **options).items():
-            if not isinstance(value, NIfTI_MRS_Plus):     # an image, e.g. DICOM's voi
-                continue
-            words = set(re.split(r"[^a-z0-9]+", output.lower()))
-            water = "water" if e.name == "data" else f"{e.name}_water"
-            name = water if e.name not in ("water", water) and WORDS["water"] & words \
-                else e.name
-            found.setdefault(name, []).extend(value.list())
+            made.append((e.name, io.truth(e.path)))
+        elif e.format == "nifti":
+            made.append((e.name, io.read(e.path).list()))
+        else:
+            # Twix: the image data, as spec2nii's own auto mode takes it (evalinfo 'image')
+            options = {"evalinfo": "image"} if e.format == "twix" else {}
+            spar = [_sidecar(e.path, ".spar")] if e.format == "philips" else []
+            for output, value in io.load(e.path, *filter(None, spar), format=e.format,
+                                         **options).items():
+                if not isinstance(value, NIfTI_MRS_Plus):     # an image, e.g. DICOM's voi
+                    continue
+                words = set(re.split(r"[^a-z0-9]+", output.lower()))
+                water = "water" if e.name == "data" else f"{e.name}_water"
+                made.append((water if e.name not in ("water", water)
+                             and WORDS["water"] & words else e.name, value.list()))
+        for name, items in made:
+            found.setdefault(name, []).extend(items)
+            held.setdefault(name, Counter())[e.group] += len(items)
     counts = {name: len(items) for name, items in found.items()}
     if len(set(counts.values())) > 1:
         warnings.warn(f"the names differ in number, so they do not line up: {counts}")
+    else:
+        # as many of each, but not group by group: one's reference would go to another.
+        # Where the names share no group at all, the files are only named apart (data.nii.gz
+        # and water.nii.gz), and the groups say nothing of what goes with what
+        spectra = [held[name] for name in found if name not in truths]
+        groups = list(dict.fromkeys(e.group for e in entries))
+        uneven = [g for g in groups if len({count[g] for count in spectra}) > 1]
+        if uneven and any(all(count[g] for count in spectra) for g in groups):
+            warnings.warn(f"the names do not line up group by group: {', '.join(uneven)} "
+                          f"have not as many of each of {', '.join(counts)}")
     return {name: found[name] if name in truths else NIfTI_MRS_Plus(found[name])
             for name in order(found)}

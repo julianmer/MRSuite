@@ -208,6 +208,31 @@ def test_a_study_loads_name_by_name_in_group_order(study, spectrum):
         ["group", "name", "format", "path"]
 
 
+def test_files_only_named_apart_pair_without_a_warning(tmp_path, spectrum):
+    """data.nii.gz and water.nii.gz share no group; there is nothing to line up by."""
+    import warnings
+
+    for name in ("data", "water"):
+        spectrum.save(tmp_path / f"{name}.nii.gz")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        out = collect.load(tmp_path)
+    assert [len(v.list()) for v in out.values()] == [1, 1]
+
+
+def test_as_many_of_each_but_not_group_by_group_is_warned_of(study):
+    """One subject without its reference, another without its spectrum: the numbers
+    agree, and by position the first's spectrum would get the second's reference."""
+    (study / "sub-02/mrs/sub-02_acq-press_mrsref.nii.gz").unlink()
+    (study / "extra/press_metab_PFL.nii.gz").unlink()
+    (study / "extra/press_mm_PFL.nii.gz").unlink()
+
+    with pytest.warns(UserWarning, match="do not line up group by group: .*sub-02"):
+        out = collect.load(study)
+
+    assert [len(v.list()) for v in out.values()] == [2, 2]
+
+
 def test_truth_loads_as_a_list_in_group_order_beside_its_spectra(study):
     for k, sub in enumerate(("sub-01/ses-01/mrs/sub-01_ses-01", "sub-02/mrs/sub-02")):
         (study / f"{sub}_acq-press_gt.json").write_text(f'{{"NAA": {10 + k}}}')

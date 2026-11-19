@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 09/11/26                                                                                #
 #                                                                                                  #
-# Purpose: PASTIS (Roussel et al., MRM 2022), run from its repository at the commit MRSuite       #
+# Purpose: PASTIS (Roussel et al., MRM 2022), run from its repository at the commit MRSuite        #
 #          pins: its metabolite model, simulated by GAMMA for its sequences (sLASER with shaped    #
 #          adiabatic pulses among them, 1H and 31P), as a Basis; its time-domain linear-           #
 #          combination fit with linked parameters and Cramer-Rao bounds; and its processing of     #

@@ -7,9 +7,9 @@
 # Created: 10/11/26                                                                                #
 #                                                                                                  #
 # Purpose: The SpecVis bridge. The table MRSuite writes from fit results names the sums as         #
-#          SpecVis's importers do and pairs the rows; on SpecVis's own example data (Big GABA,    #
-#          three vendors by Osprey, LCModel and TARQUIN) its importers, every plot and its        #
-#          statistics run through R, and the statistics give the numbers its Example.md prints.   #
+#          SpecVis's importers do and pairs the rows; on SpecVis's own example data (Big GABA,     #
+#          three vendors by Osprey, LCModel and TARQUIN) its importers, every plot and its         #
+#          statistics run through R, and the statistics give the numbers its Example.md prints.    #
 #                                                                                                  #
 ####################################################################################################
 
@@ -34,6 +34,9 @@ MEASURES = ["tNAA", "tCho", "Ins", "Glx"]
 LIMITS = [(0.75, 2.1), (0.05, 0.33), (0.4, 1.22), (0.75, 2.75)]
 
 
+#*********#
+#   fit   #
+#*********#
 def _fit(method, **conc):
     return FitResult(method=method, metabolites=list(conc), concentrations={"raw": conc})
 
@@ -56,6 +59,9 @@ def test_the_table_names_the_sums_as_specvis_does_and_pairs_the_rows():
     assert "NAA+NAAG" not in frame.columns and "Cr+PCr" not in frame.columns
 
 
+#**********************************************************************#
+#   the table on another scaling keeps the values and names the sums   #
+#**********************************************************************#
 def test_the_table_on_another_scaling_keeps_the_values_and_names_the_sums():
     frame = specvis.table([_fit("fsl", NAA=9.0, NAAG=2.0, Cr=5.0, PCr=3.0)], scaling="raw")
 
@@ -63,6 +69,9 @@ def test_the_table_on_another_scaling_keeps_the_values_and_names_the_sums():
     assert frame.NAA[0] == 9.0 and frame.tNAA[0] == 11.0 and frame.tCr[0] == 8.0
 
 
+#****************************************#
+#   covariates must be one row per fit   #
+#****************************************#
 def test_covariates_must_be_one_row_per_fit():
     with pytest.raises(ValueError, match="rows of covariates"):
         specvis.table([_fit("fsl", NAA=9.0, Cr=5.0)], covariates=pd.DataFrame({"age": [1, 2]}))
@@ -114,6 +123,9 @@ def example():
     return externals.ensure("specvis") / "examples" / "data"
 
 
+#***********#
+#   frame   #
+#***********#
 @pytest.fixture(scope="module")
 def frame(example):
     """Example.md's dfData: every vendor's results by every algorithm, with its stat.csv,
@@ -149,6 +161,9 @@ def test_the_three_formats_load_alike(example):
         specvis.load(str(example / "GE" / "off_tCr.csv"), what="crlbs")
 
 
+#***************************************************************#
+#   mrsuites table from the coord files is specvis own import   #
+#***************************************************************#
 @needs_r
 def test_mrsuites_table_from_the_coord_files_is_specvis_own_import(example):
     """The same .coord files through PyLCModel's parser and MRSuite's ratios give SpecVis's
@@ -181,6 +196,9 @@ def test_the_distribution_plots_draw_and_write(frame, tmp_path):
     assert (tmp_path / "v.png").stat().st_size > 0
 
 
+#***************************************************#
+#   the comparison plots draw pooled and by group   #
+#***************************************************#
 @needs_r
 def test_the_comparison_plots_draw_pooled_and_by_group(frame, tmp_path):
     from matplotlib.figure import Figure
@@ -227,6 +245,9 @@ def test_the_statistics_are_those_of_example_md(frame):
     assert isinstance(stats["Posthoc test Variance Analysis"], pd.DataFrame)
 
 
+#**********************************#
+#   the runtime says what it has   #
+#**********************************#
 @needs_r
 def test_the_runtime_says_what_it_has(example):
     found = specvis.runtime()

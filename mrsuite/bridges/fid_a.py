@@ -613,6 +613,9 @@ class FIDABridge(Bridge):
         nout = kwargs.get("nout", self.nout)
         return data if nout == 1 else (data, *[None] * (nout - 1))
 
+    #****************#
+    #   to toolbox   #
+    #****************#
     def _to_toolbox(self, obj: NIFTI_MRS):
         return self.codec.nifti2fida(obj)
 
@@ -755,6 +758,9 @@ def _m_file(path: str, nout: int) -> Tuple[Optional[inspect.Signature], str]:
 class Computed:
     """A default a function works out for itself, so a call leaves the argument out."""
 
+    #**********#
+    #   repr   #
+    #**********#
     def __repr__(self) -> str:
         return "set by the toolbox"
 
@@ -766,6 +772,9 @@ NARGIN = re.compile(r"\bnargin\s*(<=|<|==)\s*(\d+)")
 EXIST = re.compile(r"~\s*exist\(\s*'(\w+)'|\bexist\(\s*'(\w+)'\s*(?:,\s*'var'\s*)?\)\s*==\s*0")
 
 
+#**************#
+#   optional   #
+#**************#
 def _optional(body: List[str], names: List[str]) -> Dict[str, Any]:
     """
     The arguments a function's body gives a value when they are not passed, the way
@@ -818,6 +827,9 @@ def _optional(body: List[str], names: List[str]) -> Dict[str, Any]:
 NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
 
+#************#
+#   matlab   #
+#************#
 def _matlab(text: str) -> Any:
     """A MATLAB value written plainly, as Python, else Computed."""
     text = text.strip()

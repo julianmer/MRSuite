@@ -7,7 +7,7 @@
 # Created: 2026-10-01                                                                              #
 #                                                                                                  #
 # Purpose: MRSuite's own part of a benchmark, without MRSValidate: fits paired with the ground     #
-#          truth on each reference, on constructed fits where the right answer is known exactly;  #
+#          truth on each reference, on constructed fits where the right answer is known exactly;   #
 #          the optimal scale behind MOSAE; what the fits cover; and the radar.                     #
 #                                                                                                  #
 ####################################################################################################
@@ -245,6 +245,9 @@ def test_radar_draws_one_polygon_per_method_best_at_the_rim():
         == pytest.approx(0.75)
 
 
+#*************************************#
+#   an empty radar waits for scores   #
+#*************************************#
 def test_an_empty_radar_waits_for_scores():
     ax = plot_scores({})
 
@@ -256,6 +259,9 @@ def test_an_empty_radar_waits_for_scores():
     assert aspect("mae", "mean") == "Errors"             # MRSuite's own, without MRSValidate
 
 
+#***************************************************#
+#   a radar reads each analysis its own way round   #
+#***************************************************#
 def test_a_radar_reads_each_analysis_its_own_way_round():
     """A slope is best at 1, Shapiro-Wilk's W the higher the better, and an equivalence
     test's intercept best at 0, whichever side of it."""

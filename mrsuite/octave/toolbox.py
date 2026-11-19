@@ -8,7 +8,7 @@
 #                                                                                                  #
 # Purpose: A MATLAB toolbox MRSuite runs whole, through its own entry points, rather than          #
 #          function by function: Gannet, Oryx-MRSI, MRS4Brain and Spinach. Each gets an Octave     #
-#          session of its own, with its code as published on the path, the toolboxes it needs     #
+#          session of its own, with its code as published on the path, the toolboxes it needs      #
 #          beside it, and the shims only it needs in front.                                        #
 #                                                                                                  #
 ####################################################################################################

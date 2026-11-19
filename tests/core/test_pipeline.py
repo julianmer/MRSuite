@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 2026-08-08                                                                              #
 #                                                                                                  #
-# Purpose: Pipelines. One value in, one out, with any callable as a step, so the same class       #
+# Purpose: Pipelines. One value in, one out, with any callable as a step, so the same class        #
 #          carries spectra, a basis set or fit results. The rule under test throughout is          #
 #          that what a step returns is what flows on, and a tuple starting with the same           #
 #          kind of thing is a measurement reported alongside it.                                   #
@@ -111,6 +111,9 @@ def test_results_survive_a_later_processing_step(data):
     assert get_result(out, "step0") == {"snr": 12.3}
 
 
+#***********************************************#
+#   two steps of one name each keep their own   #
+#***********************************************#
 def test_two_steps_of_one_name_each_keep_their_own(data):
     """The second measurement must not replace the first, nor an older one a newer."""
     def measure(d):
@@ -122,6 +125,9 @@ def test_two_steps_of_one_name_each_keep_their_own(data):
     assert get_result(out, "measure_2") == {"seen": 1}
 
 
+#*************************************************************#
+#   a nested pipelines result is kept beside the outer ones   #
+#*************************************************************#
 def test_a_nested_pipelines_result_is_kept_beside_the_outer_ones(data):
     """Both lambdas are 'step0': the inner one's, filed last, is not lost to the outer's."""
     inner = Pipeline([lambda d: (fsl_mrs.conjugate(d), "inner")])
@@ -270,6 +276,9 @@ def written(spectrum):
                             lcmodel.step.fit(Path("x.BASIS"), ppmlim=(0.5, 4.2))])
 
 
+#**********#
+#   same   #
+#**********#
 def same(a: Pipeline, b: Pipeline) -> bool:
     """The same steps, each method by its module and name, with the same arguments, nested
     pipelines alike."""
@@ -281,6 +290,9 @@ def same(a: Pipeline, b: Pipeline) -> bool:
         for x, y in zip(a.steps, b.steps))
 
 
+#*********************************************************#
+#   a pipeline written as code builds the same pipeline   #
+#*********************************************************#
 def test_a_pipeline_written_as_code_builds_the_same_pipeline(written):
     water, pipeline = written
     code = pipeline.script(inputs={"water": water})
@@ -294,6 +306,9 @@ def test_a_pipeline_written_as_code_builds_the_same_pipeline(written):
     assert again.steps[2].args[0] is water and again.steps[3].kwargs["ppmlim"] == (0.5, 4.2)
 
 
+#*************************************************************#
+#   a pipeline written as a recipe builds the same pipeline   #
+#*************************************************************#
 def test_a_pipeline_written_as_a_recipe_builds_the_same_pipeline(written):
     import json
 
@@ -307,6 +322,9 @@ def test_a_pipeline_written_as_a_recipe_builds_the_same_pipeline(written):
     assert again.steps[2].args[0] is water and again.steps[3].kwargs["ppmlim"] == (0.5, 4.2)
 
 
+#***********************************************#
+#   a rebuilt pipeline gives the same spectra   #
+#***********************************************#
 def test_a_rebuilt_pipeline_gives_the_same_spectra(written, data):
     water, pipeline = written
     namespace = {}
@@ -346,6 +364,9 @@ def test_a_bridge_function_as_a_step_is_written_as_itself(data):
                           Pipeline([fsl_mrs.conjugate]).run(data)[0][:])
 
 
+#******************************************#
+#   two functions of one name stay apart   #
+#******************************************#
 def test_two_functions_of_one_name_stay_apart(tmp_path, monkeypatch):
     for module in ("first_lab", "second_lab"):
         (tmp_path / f"{module}.py").write_text(
@@ -361,6 +382,9 @@ def test_two_functions_of_one_name_stay_apart(tmp_path, monkeypatch):
     assert [s.method.program for s in namespace["pipeline"]().steps] == ["first_lab", "second_lab"]
 
 
+#*****************************************************#
+#   arguments python cannot spell plainly come back   #
+#*****************************************************#
 def test_arguments_python_cannot_spell_plainly_come_back(spectrum):
     code = Pipeline([fsl_mrs.step.fshift(amount=float("nan"), **{"na.rm": True})]).script()
     namespace = {}
@@ -370,6 +394,9 @@ def test_arguments_python_cannot_spell_plainly_come_back(spectrum):
     assert np.isnan(step.kwargs["amount"]) and step.kwargs["na.rm"] is True
 
 
+#***********************************************#
+#   what would come back otherwise is refused   #
+#***********************************************#
 def test_what_would_come_back_otherwise_is_refused(spectrum, monkeypatch):
     from mrsuite.bridges.fid_a import FIDABridge
     from mrsuite.core.method import Method
@@ -394,6 +421,9 @@ def test_what_would_come_back_otherwise_is_refused(spectrum, monkeypatch):
         written(fsl_mrs.step.fshift(amount={"$path": "x"}))
 
 
+#*************************************************#
+#   a function of the running script is refused   #
+#*************************************************#
 def test_a_function_of_the_running_script_is_refused(monkeypatch):
     """Found again by name now, but in whatever script runs when the recipe is read."""
     import sys
@@ -409,6 +439,9 @@ def test_a_function_of_the_running_script_is_refused(monkeypatch):
         Pipeline([clean.step()]).to_dict()
 
 
+#***********************************************************#
+#   a basis is named like spectra and never printed whole   #
+#***********************************************************#
 #############
 #   basis   #
 #############
@@ -431,6 +464,9 @@ def test_a_basis_is_named_like_spectra_and_never_printed_whole():
     assert len(str(err.value)) < 200
 
 
+#**************************************************************************#
+#   an argument named like a python keyword is written as code that runs   #
+#**************************************************************************#
 def test_an_argument_named_like_a_python_keyword_is_written_as_code_that_runs():
     """spant's ABfit takes lambda."""
     from mrsuite.core.method import Step

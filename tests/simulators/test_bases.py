@@ -31,6 +31,9 @@ needs_pygamma = pytest.mark.skipif(
     reason="PyGAMMA not built, and make, g++ or SWIG missing to build it")
 
 
+#**********#
+#   peak   #
+#**********#
 def _peak(basis, name):
     return float(basis.ppm()[np.argmax(np.abs(basis.spectra()[basis.names.index(name)]))])
 
@@ -65,6 +68,9 @@ def test_spant_simulates_its_brain_basis_through_an_ideal_sequence():
     assert basis.source["simulated"]["arguments"]["TE3"] == 0.009
 
 
+#***************************************************#
+#   simntg gives the triglyceride and its systems   #
+#***************************************************#
 @needs_octave
 def test_simntg_gives_the_triglyceride_and_its_systems():
     basis = bases.simntg(18, (6, 9), points=512, bandwidth=2000.0)
@@ -97,6 +103,9 @@ def test_vespa_simulates_a_press_basis_in_niftis_orientation():
     assert simulated["arguments"]["timings"] == {"TE1 [ms]": 15.0, "TE2 [ms]": 15.0}
 
 
+#***************************************************#
+#   vespa refuses what its database does not hold   #
+#***************************************************#
 @needs_vespa
 def test_vespa_refuses_what_its_database_does_not_hold():
     with pytest.raises(ValueError, match="no pulse sequence 'MEGA'"):
@@ -130,6 +139,9 @@ def test_pastis_simulates_a_press_basis_in_niftis_orientation():
     assert simulated["arguments"]["template"] == "Brain_7T"
 
 
+#************************************************************#
+#   pastis simulates the slaser with shaped pulses and 31p   #
+#************************************************************#
 @needs_pastis
 @needs_pygamma
 def test_pastis_simulates_the_slaser_with_shaped_pulses_and_31p():
@@ -148,6 +160,9 @@ def test_pastis_simulates_the_slaser_with_shaped_pulses_and_31p():
     assert phosphorus.names and np.isfinite(phosphorus.fids).all()
 
 
+#****************************************************#
+#   pastis refuses what it lacks before simulating   #
+#****************************************************#
 @needs_pastis
 def test_pastis_refuses_what_it_lacks_before_simulating():
     with pytest.raises(ValueError, match="no sequence 'mega'"):

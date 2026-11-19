@@ -7,7 +7,7 @@
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
 # Purpose: MRSandbox's virtual scanner through MRSuite: a sequence of its library, a scan as       #
-#          NIfTI-MRS+ in its orientation with the drawn concentrations as truth, Pulseq in and out. #
+#          NIfTI-MRS+ in its orientation with the drawn concentrations as truth, Pulseq in and out.#
 #                                                                                                  #
 ####################################################################################################
 import json
@@ -101,6 +101,9 @@ def test_sequences_come_from_the_library_and_pulseq_files_round_trip(tmp_path):
         mrsandbox.write_pulseq(mrsandbox.sequence("press"), path)
 
 
+#*****************************************************************#
+#   a slice comes as one spatial nifti with its truth and basis   #
+#*****************************************************************#
 def test_a_slice_comes_as_one_spatial_nifti_with_its_truth_and_basis():
     data, truth, basis = mrsandbox.mrsi("press", matrix=(4, 3), voxel=10.0, points=256, seed=1,
                                         imperfections=False)

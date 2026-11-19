@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 27/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Gannet (Mikkelsen et al.), the edited-MRS toolbox, run as published: an edited         #
+# Purpose: Gannet (Mikkelsen et al.), the edited-MRS toolbox, run as published: an edited          #
 #          acquisition (MEGA-PRESS, HERMES) through GannetLoad and GannetFit, and with a T1        #
 #          through GannetCoRegister, GannetSegment (SPM12) and GannetQuantify, as MRSuite's        #
 #          uniform result.                                                                         #

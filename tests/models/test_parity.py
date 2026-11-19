@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 2026-09-27                                                                              #
 #                                                                                                  #
-# Purpose: The wrapped models against their original frameworks, run in the originals' own        #
+# Purpose: The wrapped models against their original frameworks, run in the originals' own         #
 #          environment (MRSUITE_REFERENCE_PYTHON), on the same spectra with the same weights:      #
 #          seeded random ones always, and the published checkpoints from MRSUITE_CHECKPOINTS       #
 #          when that folder is there.                                                              #

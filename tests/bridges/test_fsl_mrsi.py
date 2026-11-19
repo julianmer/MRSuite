@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: FSL-MRS's MRSI fit runs on a small grid and comes back as one result per voxel, with   #
+# Purpose: FSL-MRS's MRSI fit runs on a small grid and comes back as one result per voxel, with    #
 #          the grid's indices, strongest first.                                                    #
 #                                                                                                  #
 ####################################################################################################
@@ -23,6 +23,9 @@ from mrsuite.datasets import challenge2016
 needs_2016 = pytest.mark.skipif(not challenge2016.ROOT.is_dir(), reason="the 2016 challenge is not fetched")
 
 
+#*****************************************#
+#   fsl mrsi fits a grid voxel by voxel   #
+#*****************************************#
 @needs_2016
 def test_fsl_mrsi_fits_a_grid_voxel_by_voxel():
     spectra, _, _ = challenge2016.load(n=4)

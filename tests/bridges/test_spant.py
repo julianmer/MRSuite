@@ -8,7 +8,7 @@
 #                                                                                                  #
 # Purpose: The spant bridge. spant writes NIfTI-MRS other readers do not accept as it is, so       #
 #          what a step hands back is checked against the spectrum that went in: its shape, its     #
-#          ppm reference and its history.                                                         #
+#          ppm reference and its history.                                                          #
 #                                                                                                  #
 ####################################################################################################
 
@@ -54,6 +54,9 @@ def test_a_step_that_changes_nothing_gives_the_spectrum_back_as_it_was(spectrum)
     assert np.allclose(np.asarray(out[:]).ravel(), given, atol=1e-6 * np.abs(given).max())
 
 
+#******************************************************#
+#   a function that gives no spectra gives its value   #
+#******************************************************#
 def test_a_function_that_gives_no_spectra_gives_its_value(spectrum):
     """calc_spec_snr returns a number per spectrum, not spectra."""
     from mrsuite import spant
@@ -63,6 +66,9 @@ def test_a_function_that_gives_no_spectra_gives_its_value(spectrum):
     assert isinstance(snr, float) and snr > 10
 
 
+#********************************************************#
+#   a value is given back for every spectrum even none   #
+#********************************************************#
 def test_a_value_is_given_back_for_every_spectrum_even_none(spectra, tmp_path):
     """write_mrs returns NULL; R drops a NULL from a list, which lost spectra."""
     from mrsuite import spant
@@ -176,6 +182,9 @@ def test_a_spant_call_does_not_wait_for_every_help_page(monkeypatch):
     assert callable(bridge.lb) and "help" not in r.info()
 
 
+#**************************************#
+#   r dots first still take the data   #
+#**************************************#
 def test_r_dots_first_still_take_the_data():
     from mrsuite.bridges.spant import bridge
 

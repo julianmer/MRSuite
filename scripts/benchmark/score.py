@@ -9,7 +9,7 @@
 # Purpose: Scores a run folder (run.py) on mrsuite.benchmark, dataset by dataset, on the           #
 #          references and metrics of the config, and writes the tables into the folder.            #
 #                                                                                                  #
-#          python scripts/benchmark/score.py data/runs/<name> [--tables <glob> ...]                 #
+#          python scripts/benchmark/score.py data/runs/<name> [--tables <glob> ...]                #
 #                                                                                                  #
 ####################################################################################################
 

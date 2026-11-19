@@ -102,6 +102,9 @@ def test_the_header_and_the_history_are_kept(spectrum):
     assert [s["Method"] for s in out.hdr_ext["ProcessingApplied"]] == ["scale", "scale"]
 
 
+#*******************************************************#
+#   a user defined field is kept with its description   #
+#*******************************************************#
 def test_a_user_defined_field_is_kept_with_its_description(spectrum):
     """As Twix read by spec2nii carries them, onto a step's output that a toolbox built from
     the samples alone: nifti_mrs takes such a field only with its description."""

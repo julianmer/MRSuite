@@ -31,6 +31,9 @@ def test_ratios_divide_by_creatine_and_phosphocreatine_together():
     assert out.uncertainties == {}
 
 
+#***************************************************************#
+#   ratios read a water scaled fit without raw concentrations   #
+#***************************************************************#
 def test_ratios_read_a_water_scaled_fit_without_raw_concentrations():
     """LCModel with a water reference reports 'internal' and 'molarity' only."""
     fit = FitResult(method="lcmodel:LCModel", metabolites=["NAA", "Cr"],
@@ -41,6 +44,9 @@ def test_ratios_read_a_water_scaled_fit_without_raw_concentrations():
     assert scoring.ratios([fit], scaling="internal")[0].concentrations["tCr"]["NAA"] == 1.2
 
 
+#*******************************************#
+#   ratios need creatine and only know it   #
+#*******************************************#
 def test_ratios_need_creatine_and_only_know_it():
     fit = FitResult(method="m:M", metabolites=["NAA"], concentrations={"raw": {"NAA": 1.0}})
     with pytest.raises(KeyError, match="no Cr or PCr"):
@@ -52,6 +58,9 @@ def test_ratios_need_creatine_and_only_know_it():
                                    )[0].concentrations["tCr"]["NAA"])
 
 
+#**********************************************#
+#   a fit without any creatine has no ratios   #
+#**********************************************#
 def test_a_fit_without_any_creatine_has_no_ratios():
     """A fitter can put zero on both Cr and PCr (one did on a 2016 challenge spectrum): no
     reference to take, so every ratio is NaN rather than a division by zero."""

@@ -185,6 +185,9 @@ TRUTHS = (".json", ".pkl", ".pickle", ".mat", ".csv", ".tsv", ".xlsx", ".xls", "
 TRUTH_WORDS = {"truth", "gt", "groundtruth", "ground_truth", "concentrations", "conc", "concs"}
 
 
+#***********#
+#   truth   #
+#***********#
 def truth(path: Any, key: Optional[str] = None) -> List[Dict[str, float]]:
     """
     Ground-truth concentrations from a file, one dictionary per spectrum.

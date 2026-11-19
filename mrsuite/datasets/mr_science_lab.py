@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: The MR SCIENCE Lab's (Columbia; INSPECTOR, MARSS) public data: its MARSS-simulated     #
+# Purpose: The MR SCIENCE Lab's (Columbia; INSPECTOR, MARSS) public data: its MARSS-simulated      #
 #          basis sets for the vendors' PRESS, sLASER and STEAM, and its INSPECTOR synthetic brain  #
 #          spectra, fetched per set into MRSuite's data folder and read from INSPECTOR's .mat.     #
 #                                                                                                  #

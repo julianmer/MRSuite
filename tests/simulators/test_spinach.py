@@ -53,6 +53,9 @@ def basis():
                             points=4096, linewidth=1.0)
 
 
+#***************************************************#
+#   lines sit where shifts and couplings put them   #
+#***************************************************#
 def test_lines_sit_where_shifts_and_couplings_put_them(basis):
     (singlet,), _ = peaks(basis, 0, 1)
     doublet, _ = peaks(basis, 1, 2)
@@ -66,6 +69,9 @@ def test_lines_sit_where_shifts_and_couplings_put_them(basis):
         "in absorption"
 
 
+#**************************************************#
+#   a strongly coupled pair leans towards itself   #
+#**************************************************#
 def test_a_strongly_coupled_pair_leans_towards_itself(basis):
     """Two protons 6.4 Hz apart and 7 Hz coupled: four lines, the inner two tallest."""
     where, height = peaks(basis, 2, 4)
@@ -74,6 +80,9 @@ def test_a_strongly_coupled_pair_leans_towards_itself(basis):
     assert min(height[1], height[2]) > 2 * max(height[0], height[3])
 
 
+#********************************************#
+#   the simulation says where it came from   #
+#********************************************#
 def test_the_simulation_says_where_it_came_from(basis):
     simulated = basis.source["simulated"]
 

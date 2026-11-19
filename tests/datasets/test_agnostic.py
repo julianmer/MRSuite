@@ -21,6 +21,9 @@ needs_shard = pytest.mark.skipif(
     reason=f"AGNOSTIC's data{SHARD} is not downloaded")
 
 
+#******************************************************************#
+#   agnostic spectra come on their own grids the right way round   #
+#******************************************************************#
 @needs_shard
 def test_agnostic_spectra_come_on_their_own_grids_the_right_way_round():
     data, truth = agnostic.load(SHARD, n=3, components=("Metab",))
@@ -39,6 +42,9 @@ def test_agnostic_spectra_come_on_their_own_grids_the_right_way_round():
         assert amounts["NAA"] > 0 and {"Cre", "PCr", "Glu", "MM092"} <= set(amounts)
 
 
+#**********************************************************#
+#   every spin of a metabolite carries its one amplitude   #
+#**********************************************************#
 @needs_shard
 def test_every_spin_of_a_metabolite_carries_its_one_amplitude():
     # the order MRSuite rebuilds from metab_dict must be AGNOSTIC's: shifted by one, a

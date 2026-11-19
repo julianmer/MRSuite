@@ -145,14 +145,17 @@ class Bridge(ABC):
         """What else a call's result depends on, e.g. the interpreter that ran it."""
         return {}
 
-    #*****************#
-    #   skip reason   #
-    #*****************#
+    #*************#
+    #   records   #
+    #*************#
     def _records(self, func: str) -> bool:
         """Whether MRSuite records a call of ``func``: ``records``, unless a bridge tells
         the functions that record themselves from those that do not."""
         return self.records
 
+    #*****************#
+    #   skip reason   #
+    #*****************#
     def _skip_reason(self, func: str, args, kwargs) -> Optional[str]:
         """Why ``func`` would be a no-op on this input, or None to go ahead.
 

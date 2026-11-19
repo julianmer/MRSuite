@@ -130,6 +130,9 @@ def test_naa_sits_where_naa_is_on_fid_as_axis(codec, spectrum):
     assert abs(ppm[band][np.argmax(np.abs(spec[band]))] - 2.01) < 0.1
 
 
+#***************************#
+#   conjugation is undone   #
+#***************************#
 def test_conjugation_is_undone(codec, spectrum):
     """The samples come back as they went in, imaginary parts and all: a conjugation
     on one way and not the other inverts every imaginary part while leaving the real part
@@ -142,6 +145,9 @@ def test_conjugation_is_undone(codec, spectrum):
     assert not np.allclose(got.imag, -orig.imag, atol=1e-12)
 
 
+#**********************************************#
+#   single precision reaches fid a as double   #
+#**********************************************#
 def test_single_precision_reaches_fid_a_as_double(codec, spectrum):
     """FID-A's own loaders give MATLAB doubles, and Octave solves no sparse system in single
     precision (Osprey's op_robustSpecReg, its whittaker): data stored as complex64, as Twix

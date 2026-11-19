@@ -78,6 +78,9 @@ def _original(scan):
     return [torch.from_numpy(specs[:, :, k]).permute(1, 0, 2) for k in range(2)], scale
 
 
+#*************#
+#   spectra   #
+#*************#
 def _spectra(result):
     """A result's transients as the network gives them: (edit, transients, points)."""
     fids = np.asarray(result.image[:])[0, 0, 0]       # as stored, as the original reads them
@@ -130,6 +133,9 @@ def test_the_synthetic_transients_are_the_originals_draw(vae, scan, method):
         assert got.real == pytest.approx(expected[..., 0], abs=1e-5)
 
 
+#************************************************#
+#   the transients given come first when asked   #
+#************************************************#
 def test_the_transients_given_come_first_when_asked(vae, scan):
     result = vae(scan, method="random_sampling", samples=1, originals=True, seed=0)
 

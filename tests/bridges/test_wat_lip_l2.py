@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 09/11/26                                                                                #
 #                                                                                                  #
-# Purpose: Water and lipid removal by L2 regularisation, and the water shift. Synthetic spectra   #
-#          on NIfTI-MRS's conventions pin what each step takes out and what it leaves: water or   #
+# Purpose: Water and lipid removal by L2 regularisation, and the water shift. Synthetic spectra    #
+#          on NIfTI-MRS's conventions pin what each step takes out and what it leaves: water or    #
 #          lipid gone, NAA kept; an MRSI grid keeps its shape; the refusals come before Octave.    #
 #                                                                                                  #
 ####################################################################################################
@@ -27,6 +27,9 @@ from tests.conftest import needs_octave
 N, DWELL, F0, CENTRE = 1024, 1 / 2000.0, 127.8, 4.7
 
 
+#*********#
+#   fid   #
+#*********#
 def _fid(lines, n=N, dwell=DWELL, f0=F0, shift=0.0):
     """Lorentzian lines (ppm, amplitude, damping) on NIfTI-MRS's conventions, the water at
     the carrier, all shifted by ``shift`` ppm."""
@@ -35,6 +38,9 @@ def _fid(lines, n=N, dwell=DWELL, f0=F0, shift=0.0):
                for ppm, a, d in lines)
 
 
+#**********#
+#   grid   #
+#**********#
 def _grid(fids, dwell=DWELL, f0=F0):
     """FIDs as one NIfTI-MRS: a single voxel, or a 2 x 2 grid of four."""
     stack = np.array(fids)
@@ -44,6 +50,9 @@ def _grid(fids, dwell=DWELL, f0=F0):
     return out
 
 
+#**********#
+#   band   #
+#**********#
 def _band(item, low, high):
     """The summed magnitude of every spectrum between two ppm."""
     data = np.asarray(item[:]).reshape(-1, item.shape[3])
@@ -87,6 +96,9 @@ def test_water_goes_and_naa_stays():
     assert _band(out, 1.9, 2.1)[0] == pytest.approx(_band(naa, 1.9, 2.1)[0], rel=0.1)
 
 
+#***********************************************#
+#   the same seed repeats and another differs   #
+#***********************************************#
 @needs_octave
 def test_the_same_seed_repeats_and_another_differs():
     data = _grid(_fid([WATER, NAA]))

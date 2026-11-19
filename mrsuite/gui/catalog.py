@@ -79,6 +79,9 @@ def folders(bridge: str) -> Dict[str, str]:
 _ABOUT: Dict[Tuple[str, str], Any] = {}         # what each function said, or why it could not
 
 
+#***********#
+#   about   #
+#***********#
 def about(bridge: str, func: str) -> Tuple[Optional[inspect.Signature], str]:
     """
     A function's arguments and help: a hand-written one's own, else the bridge's account.

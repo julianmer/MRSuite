@@ -1,3 +1,15 @@
+####################################################################################################
+#                                          render_logo.py                                          #
+####################################################################################################
+#                                                                                                  #
+# Authors: J. M.                                                                                   #
+#                                                                                                  #
+# Created: 07/08/26                                                                                #
+#                                                                                                  #
+# Purpose: Renders the MRSuite logo in Blender, path-traced in Cycles on a transparent film.       #
+#                                                                                                  #
+####################################################################################################
+
 """MRSuite logo — path-traced in Cycles, transparent film.
 
 Run:  /Applications/Blender.app/Contents/MacOS/Blender -b -P render_logo.py
@@ -86,6 +98,9 @@ SCHEMES = {
                     cage=(0.16, 0.13, 0.09, 1), metal=0.6, glow=0.3,
                     accent=("#D98E4A", "#6B8F5E"), crest="#F6EBD4"),
 }
+#***********#
+#   tones   #
+#***********#
 # Logo builds. Same composition as crystal — cube plus the three extracted modules —
 # but the six Rubik hues collapse to three tones of one colour so the 3x3 grid still
 # reads, plus a single accent for the modules. Four colours total instead of seven.
@@ -133,16 +148,25 @@ SOLIDS.update({
     "clay":   ("#B5523C", "#C79A5B", "#6B8F5E"),
 })
 
+#********#
+#   hx   #
+#********#
 def _hx(h, f):
     r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
     return "#%02X%02X%02X" % tuple(min(255, max(0, round(v * f))) for v in (r, g, b))
 
 
+#**********#
+#   lift   #
+#**********#
 def _lift(h, t):
     r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
     return "#%02X%02X%02X" % tuple(round(v + (255 - v) * t) for v in (r, g, b))
 
 
+#**********#
+#   body   #
+#**********#
 def _body(h):
     """Every panel the same colour. The three visible faces still separate, because the
     flat shader tones each by orientation — but within a face all nine panels match."""
@@ -241,6 +265,9 @@ PAL = STYLE.get("pal", RUBIK)       # official Rubik colours unless a scheme ove
 ACCENT = STYLE["accent"]
 
 
+#*********#
+#   lin   #
+#*********#
 def lin(hexcol):
     def c(v):
         v /= 255.0
@@ -253,6 +280,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 
+#************#
+#   set in   #
+#************#
 def set_in(node, names, value):
     """Principled socket names drift between Blender versions; try each."""
     for n in names if isinstance(names, (list, tuple)) else [names]:
@@ -262,6 +292,9 @@ def set_in(node, names, value):
     return False
 
 
+#*******************#
+#   flat material   #
+#*******************#
 def flat_material(name, base, alpha=1.0):
     """One constant colour per face orientation, emitted rather than lit.
 
@@ -300,6 +333,9 @@ def flat_material(name, base, alpha=1.0):
     return m
 
 
+#**************#
+#   material   #
+#**************#
 def material(name, base, rough=0.4, metallic=0.0, transmission=0.0, ior=1.45,
              coat=0.0, emit=None, emit_strength=0.0, alpha=1.0, spec=0.5):
     if FLAT:
@@ -331,6 +367,9 @@ MAT_STICKER = {k: material(f"stk_{k}", lin(v), rough=0.34, coat=0.10, spec=0.30)
                for k, v in PAL.items()}
 MAT_INNER = {k: material(f"in_{k}", tuple(c * 0.42 for c in lin(v)[:3]) + (1.0,),
                          rough=0.55, spec=0.20) for k, v in PAL.items()}
+#************#
+#   absorb   #
+#************#
 def absorb(m, color, density):
     """Give a glass block real body. Without absorption a clear block shows every
     internal reflection at full strength and the module reads as visual noise."""
@@ -345,6 +384,9 @@ def absorb(m, color, density):
 
 
 DBG_OPAQUE = os.environ.get("LOGO_DEBUG_OPAQUE")
+#*******************#
+#   faceted glass   #
+#*******************#
 def faceted_glass(name, top_col, side_col, top_a, side_a, rough=0.18, spec=0.55):
     """Translucent glass whose tone and opacity follow face orientation.
 
@@ -387,6 +429,9 @@ def faceted_glass(name, top_col, side_col, top_a, side_a, rough=0.18, spec=0.55)
     return m
 
 
+#******************#
+#   single sided   #
+#******************#
 def single_sided(m, a):
     """Draw only the faces pointing at the camera.
 
@@ -430,6 +475,9 @@ MAT_RING_Y = MAT_INK if False else material("ring_y", lin(PAL["Y"]), rough=0.34,
                       emit=lin(PAL["Y"]), emit_strength=0.0)
 
 
+#********************#
+#   ridge material   #
+#********************#
 def ridge_material():
     if FLAT:
         return flat_material("ridge", (0.2, 0.7, 0.9, 1))
@@ -462,6 +510,9 @@ MAT_RIDGE = ridge_material()
 MAT_CREST = material("crest", lin(STYLE["crest"]), rough=0.34, spec=0.30)
 
 
+#*****************#
+#   rounded box   #
+#*****************#
 # ---------------------------------------------------------------- primitives
 def rounded_box(name, dims, loc, mat, bevel=BEVEL, segments=6):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc)
@@ -477,6 +528,9 @@ def rounded_box(name, dims, loc, mat, bevel=BEVEL, segments=6):
     return o
 
 
+#**********#
+#   ring   #
+#**********#
 def ring(name, center, axis, radius, thickness, mat):
     rot = {"x": (0, math.radians(90), 0), "y": (math.radians(90), 0, 0),
            "z": (0, 0, 0)}[axis]
@@ -490,6 +544,9 @@ def ring(name, center, axis, radius, thickness, mat):
     return o
 
 
+#************#
+#   sphere   #
+#************#
 def sphere(name, center, r, mat):
     bpy.ops.mesh.primitive_uv_sphere_add(location=center, radius=r, segments=40,
                                          ring_count=20)
@@ -500,6 +557,9 @@ def sphere(name, center, r, mat):
     return o
 
 
+#**************#
+#   cylinder   #
+#**************#
 def cylinder(name, p0, p1, r, mat):
     p0, p1 = Vector(p0), Vector(p1)
     d = p1 - p0
@@ -540,6 +600,9 @@ STK_RIGHT = {(0, 2): "B", (1, 2): "G", (2, 2): "B", (0, 0): "B"}
 # mark on any light background. One warm colour per cavity keeps the interior legible.
 INNER = {"top": "Y", "front": "O", "right": "O"}
 
+#**************#
+#   variants   #
+#**************#
 def variants(hexcol, n=6, spread=0.42):
     """A ladder of tints of one colour, for panel-by-panel variation within a block.
     Deterministic: no randomness, so a scheme always renders identically."""
@@ -548,6 +611,9 @@ def variants(hexcol, n=6, spread=0.42):
                      rough=0.34, coat=0.10, spec=0.30) for i in range(n)]
 
 
+#**********#
+#   pick   #
+#**********#
 def pick(lst, c, f):
     h = c[0] * 7 + c[1] * 13 + c[2] * 23 + {"top": 1, "front": 2, "right": 3}[f] * 5
     return lst[h % len(lst)]
@@ -558,6 +624,9 @@ MAT_BODY_V = variants(_BODY_HEX) if VARY_BODY else None
 MAT_INNER_V = variants(_hx(_BODY_HEX, 0.55)) if VARY_BODY else None
 
 
+#**************#
+#   body mat   #
+#**************#
 def body_mat(out, col, c, f):
     if VARY_BODY:
         return pick(MAT_BODY_V if out else MAT_INNER_V, c, f)
@@ -574,6 +643,9 @@ T = STICKER
 CELL_OBJS = {}          # cell -> its objects, so any slice can be twisted as one
 
 
+#**********#
+#   keep   #
+#**********#
 def keep(o, c):
     CELL_OBJS.setdefault(tuple(c), []).append(o)
     return o
@@ -613,6 +685,9 @@ if os.environ.get("LOGO_SHELL"):
     rounded_box("shell_left", (TH, 3.0, 3.0), (LO + TH / 2, 1, 1), MAT_SHELL, bevel=0.002)
     rounded_box("shell_floor", (3.0, 3.0, TH), (1, 1, LO + TH / 2), MAT_SHELL, bevel=0.002)
 
+#******************#
+#   glass module   #
+#******************#
 # ---------------------------------------------------------------- glass modules
 def glass_module(name, cells, offset, mat=None):
     """One glass volume per module, not one per cube.
@@ -643,11 +718,17 @@ def glass_module(name, cells, offset, mat=None):
                 seam(f"{name}_sz_r", (d, dims[1], w), (hi[0], ctr[1], p))
 
 
+#**********#
+#   seam   #
+#**********#
 def seam(name, dims, loc):
     if SEAMS:
         rounded_box(name, dims, loc, MAT_SEAM, bevel=0.006, segments=2)
 
 
+#***************#
+#   wire cage   #
+#***************#
 def wire_cage(cells, offset, r=0.020, outline=False):
     """Every unit-cube edge of a module as a thin rod, deduplicated at shared faces.
 
@@ -683,6 +764,9 @@ MAT_MOD = [material(f"mod{i}", lin(c), rough=0.34, coat=0.10, spec=0.30)
 MAT_INK = material("ink", (1.0, 1.0, 1.0, 1), rough=0.30, spec=0.25)
 
 
+#************#
+#   relief   #
+#************#
 def relief(hexcol, name):
     """A light tint of the module's own colour, for marks moulded into the block.
 
@@ -705,6 +789,9 @@ if SOLID:
 SPEC_FACES = []          # front panels of the spectroscopy row, for engraving
 
 
+#******************#
+#   solid module   #
+#******************#
 def solid_module(cells, off, mat, tag, vlist=None):
     """The module as clean solid cubes, built exactly like the body's cubies so the two
     read as the same object taken apart — not as a cage or a glass block."""
@@ -822,6 +909,9 @@ NZ = 1 + CUBIE / 2                                       # the module's top pane
 YC, ZC = 1.5, 0.5                                        # centre of the 2x2 cross-section
 
 
+#*********#
+#   net   #
+#*********#
 def net(nodes_by_layer, place, wire_r=0.013, node_r=0.078):
     cols = [[place(a, b) for b in row] for a, row in nodes_by_layer]
     for a in range(len(cols) - 1):
@@ -906,6 +996,9 @@ if TURN:
     for o in sel:
         o.matrix_world = M @ o.matrix_world
 
+#**********#
+#   area   #
+#**********#
 # ---------------------------------------------------------------- lighting
 def area(name, loc, rot, size, power, color=(1, 1, 1)):
     d = bpy.data.lights.new(name, "AREA")

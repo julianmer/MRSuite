@@ -156,6 +156,9 @@ def test_fit_options_fill_what_fit_runFit_leaves_out():
     assert bridge.fit_options(range=[0.5, 4.0])["range"] == [0.5, 4.0]
 
 
+#***************************************#
+#   a fit hands its timeout to octave   #
+#***************************************#
 def test_a_fit_hands_its_timeout_to_octave(spectrum, monkeypatch):
     """The seconds a fit may take go with the Octave call, so a crawling fit is interrupted."""
     from types import SimpleNamespace
@@ -211,6 +214,9 @@ MEGA_BASIS = (OSPREY_ROOT / "fit" / "basissets" / "3T" / "ge" / "mega" / "press"
               / "basis_ge_megapress_gaba68.mat")
 
 
+#******************************************************************#
+#   a basis narrows to the components and sub spectrum asked for   #
+#******************************************************************#
 @needs_octave
 @pytest.mark.skipif(not MEGA_BASIS.exists(), reason="osprey not fetched")
 def test_a_basis_narrows_to_the_components_and_sub_spectrum_asked_for():
@@ -237,6 +243,9 @@ needs_challenge_basis = pytest.mark.skipif(not os.path.exists(CHALLENGE_BASIS),
                                            reason="challenge submodule not checked out")
 
 
+#**************#
+#   peak ppm   #
+#**************#
 def peak_ppm(basis, name, lo=1.8, hi=2.2):
     """Where a basis function peaks, on the container's own ppm axis."""
     ppm = np.asarray(basis["ppm"]).ravel()
@@ -246,6 +255,9 @@ def peak_ppm(basis, name, lo=1.8, hi=2.2):
     return ppm[band][np.argmax(spec[band])]
 
 
+#********************************************************#
+#   a basis without ppmsep is read at the given centre   #
+#********************************************************#
 @needs_octave
 @needs_challenge_basis
 def test_a_basis_without_ppmsep_is_read_at_the_given_centre(tmp_path):
@@ -268,6 +280,9 @@ def test_a_basis_without_ppmsep_is_read_at_the_given_centre(tmp_path):
         assert abs(peak_ppm(basis, "NAA") - 2.01) < 0.02
 
 
+#******************#
+#   basis blocks   #
+#******************#
 def basis_blocks(path):
     """The spectrum every $BASIS block of a .BASIS file holds, by metabolite."""
     blocks = {}
@@ -278,6 +293,9 @@ def basis_blocks(path):
     return blocks
 
 
+#***********************************************#
+#   a basis is read without a frequency shift   #
+#***********************************************#
 @needs_octave
 @needs_challenge_basis
 def test_a_basis_is_read_without_a_frequency_shift():
@@ -297,6 +315,9 @@ def test_a_basis_is_read_without_a_frequency_shift():
         assert np.linalg.norm(got - scale * want) / np.linalg.norm(got) < 1e-6, name
 
 
+#*******************************************#
+#   reading a basis leaves no file behind   #
+#*******************************************#
 @needs_octave
 @needs_challenge_basis
 def test_reading_a_basis_leaves_no_file_behind():
@@ -444,6 +465,9 @@ def assert_a_chain_keeps_the_history(runtime, spectrum):
     assert [e["Method"] for e in history[len(before):]] == ["op_eccKlose"] * 3
 
 
+#************************#
+#   osprey steps chain   #
+#************************#
 @needs_octave
 def test_osprey_steps_chain(spectrum):
     assert_a_chain_keeps_the_history("local", spectrum)
@@ -529,6 +553,9 @@ file_stat = ''; outputFolder = '{out}';
 PRESS = OSPREY_ROOT / "exampledata" / "sdat" / "UnEdited" / "sub-01" / "ses-01" / "mrs"
 
 
+#*************************************************************#
+#   the fit gives what ospreys own pipeline gives in matlab   #
+#*************************************************************#
 @pytest.mark.skipif(not PRESS.is_dir(), reason="osprey not fetched")
 def test_the_fit_gives_what_ospreys_own_pipeline_gives_in_matlab(tmp_path, monkeypatch):
     """OspreyJob, OspreyLoad, OspreyProcess and OspreyFit in MATLAB, with SPM12 on the path

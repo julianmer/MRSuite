@@ -22,6 +22,9 @@ needs_phantom = pytest.mark.skipif(
     reason="MRS-Digital-Phantom needs torch, torchio and FSL-MRS")
 
 
+#**************************************************************#
+#   a phantom voxel comes the right way round with its truth   #
+#**************************************************************#
 @needs_phantom
 def test_a_phantom_voxel_comes_the_right_way_round_with_its_truth():
     data, truth = digital_phantom.scan("PRESS", 35, size=20.0, seed=0)

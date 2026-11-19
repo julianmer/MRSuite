@@ -23,6 +23,9 @@ BASIS_2016 = (Path(__file__).resolve().parents[2] / "data" / "2016_fitting_chall
               / "basisset_LCModel" / "press3T_30ms.BASIS")
 
 
+#*********#
+#   naa   #
+#*********#
 def _naa(item):
     spectrum = np.fft.fftshift(np.fft.fft(np.asarray(item[:]).ravel()))
     hz = np.fft.fftshift(np.fft.fftfreq(item.shape[3], item.dwelltime))

@@ -6,9 +6,9 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Bridge onto nifti_mrs_tools' operations on NIfTI-MRS' higher dimensions - split,       #
-#          merge, reorder, reshape, remove_dim, conjugate - as pipeline steps; the data pass as   #
-#          they are, since the tools take NIfTI-MRS as MRSuite holds it.                          #
+# Purpose: Bridge onto nifti_mrs_tools' operations on NIfTI-MRS' higher dimensions - split,        #
+#          merge, reorder, reshape, remove_dim, conjugate - as pipeline steps; the data pass as    #
+#          they are, since the tools take NIfTI-MRS as MRSuite holds it.                           #
 #                                                                                                  #
 ####################################################################################################
 

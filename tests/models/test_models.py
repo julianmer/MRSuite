@@ -395,28 +395,49 @@ def test_a_nuisance_is_a_component_of_its_own_and_no_metabolite():
 class NumpyModel(Model):
     """A model with no framework at all: a linear map in NumPy, to show the interface needs none."""
 
+    #**********#
+    #   init   #
+    #**********#
     def __init__(self, metabolites, points):
         self.metabolites = metabolites
         self.weights = np.random.default_rng(1).normal(size=(2 * points, len(metabolites)))
 
+    #*************#
+    #   prepare   #
+    #*************#
     def prepare(self, items):
         from mrsuite.models.base import spectra
         return spectra(items).reshape(len(items), -1)
 
+    #*************#
+    #   predict   #
+    #*************#
     def predict(self, x):
         return x @ self.weights
 
+    #***************#
+    #   interpret   #
+    #***************#
     def interpret(self, out, items):
         return [FitResult(method="numpy", metabolites=self.metabolites,
                           concentrations={"raw": dict(zip(self.metabolites, row.tolist()))})
                 for row in out]
 
+    #*****************#
+    #   fingerprint   #
+    #*****************#
     def fingerprint(self):
         return hashlib.sha256(self.weights.tobytes()).hexdigest()
 
+    #*********************#
+    #   save pretrained   #
+    #*********************#
     def _save_pretrained(self, folder: Path):
         np.save(folder / "weights.npy", self.weights)
 
+    #*********************#
+    #   from pretrained   #
+    #*********************#
     @classmethod
     def _from_pretrained(cls, *, model_id, **kwargs):
         model = cls(**{k: kwargs[k] for k in ("metabolites", "points")})

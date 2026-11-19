@@ -89,6 +89,9 @@ def test_fsl_mrs_mrsi_functions_are_steps_too():
     assert phased.list()[0].hdr_ext["ProcessingApplied"][-1]["Program"] == "FSL-MRS"
 
 
+#************************************************#
+#   fsl mrs unknown name is rejected at lookup   #
+#************************************************#
 def test_fsl_mrs_unknown_name_is_rejected_at_lookup():
     with pytest.raises(AttributeError, match="no processing function"):
         fsl_mrs.definitely_not_a_function
@@ -233,6 +236,9 @@ def test_coilcombine_declines_on_a_single_coil(spectra):
     assert "DIM_COIL has length 1: nothing to combine" in fsl_mrs.bridge._skipped[0]
 
 
+#***********************************************************#
+#   an operation over a dimension the data lacks declines   #
+#***********************************************************#
 @pytest.mark.parametrize("bridge, func, why", [
     ("fsl_mrs", "remove_unlike", "no DIM_DYN: nothing to remove"),
     pytest.param("fid_a", "op_combinesubspecs", "no DIM_EDIT or DIM_ISIS: nothing to combine",
@@ -255,11 +261,17 @@ def test_an_operation_over_a_dimension_the_data_lacks_declines(spectra, bridge, 
     assert why in module.bridge._skipped[0]
 
 
+#******************************************#
+#   a loaders own struct is not declined   #
+#******************************************#
 def test_a_loaders_own_struct_is_not_declined():
     """A struct from FID-A's loaders has no NIfTI-MRS tags to read: FID-A decides."""
     assert fid_a.bridge._skip_reason("op_averaging", ({"fids": np.zeros((8, 4))},), {}) is None
 
 
+#*************************************************************#
+#   a declined call gives back as many outputs as asked for   #
+#*************************************************************#
 @needs_octave
 def test_a_declined_call_gives_back_as_many_outputs_as_asked_for(spectra):
     out, metric, bad = fid_a.op_rmbadaverages(spectra, 3, "t", nout=3)
@@ -321,6 +333,9 @@ def test_transients_keep_their_dimension_through_fid_a(spectrum):
     assert out.shape == transients.shape and out.dim_tags[0] == "DIM_DYN"
 
 
+#***************************************************#
+#   a fid a step keeps the header and the history   #
+#***************************************************#
 @needs_octave
 def test_a_fid_a_step_keeps_the_header_and_the_history(spectrum):
     """FID-A hands back samples, not the header, which would lose the echo time, the
@@ -544,6 +559,9 @@ def test_a_python_toolbox_function_states_its_own_arguments():
     assert ":param str dim:" in help_
 
 
+#*******************************************************************#
+#   fid a states a function from its file without starting octave   #
+#*******************************************************************#
 def test_fid_a_states_a_function_from_its_file_without_starting_octave():
     from mrsuite.bridges.fid_a import FIDABridge
 
@@ -555,6 +573,9 @@ def test_fid_a_states_a_function_from_its_file_without_starting_octave():
     assert bridge._octave is None
 
 
+#******************************************************#
+#   osprey help is the block after the function line   #
+#******************************************************#
 def test_osprey_help_is_the_block_after_the_function_line():
     from mrsuite.bridges.osprey import OspreyBridge
 
@@ -595,6 +616,9 @@ def test_a_function_line_is_read_as_octave_reads_it(bridge, func, signature):
     assert str(found) == signature
 
 
+#*****************************************************#
+#   a functions own defaults are read from its body   #
+#*****************************************************#
 @pytest.mark.parametrize("bridge, func, signature", [
     ("fid_a", "op_getSNR", "(in_, NAAppmmin=1.8, NAAppmmax=2.2, noiseppmmin=-2, "
                            "noiseppmmax=0, suppressPlots=False, /, *, nout=1)"),
@@ -614,6 +638,9 @@ def test_a_functions_own_defaults_are_read_from_its_body(bridge, func, signature
     assert str((FIDABridge if bridge == "fid_a" else OspreyBridge)().about(func)[0]) == signature
 
 
+#*******************************************#
+#   a default holds only inside its guard   #
+#*******************************************#
 def test_a_default_holds_only_inside_its_guard():
     from mrsuite.bridges.fid_a import _optional
 
@@ -628,6 +655,9 @@ def test_a_default_holds_only_inside_its_guard():
     assert (found["a"], found["c"], type(found["f"]).__name__) == (1, "x", "Computed")
 
 
+#************************************************#
+#   a fid a default read is the one fid a uses   #
+#************************************************#
 @needs_octave
 def test_a_fid_a_default_read_is_the_one_fid_a_uses(spectrum):
     left_out = fid_a.op_getSNR(spectrum)
@@ -635,6 +665,9 @@ def test_a_fid_a_default_read_is_the_one_fid_a_uses(spectrum):
     assert left_out == fid_a.op_getSNR(spectrum, 1.8, 2.2, -2, 0, False)
 
 
+#**********************************************#
+#   fsl mrs takes its command lines defaults   #
+#**********************************************#
 def test_fsl_mrs_takes_its_command_lines_defaults(spectrum):
     """fsl_mrs_proc phase --ppm 2.8 3.2, and so on: what FSL-MRS's own command line gives
     the arguments its functions leave without one."""
@@ -649,6 +682,9 @@ def test_fsl_mrs_takes_its_command_lines_defaults(spectrum):
     assert np.array_equal(left_out, np.asarray(fsl_mrs.phase_correct(spectrum, (2.8, 3.2))[:]))
 
 
+#********************************************************************#
+#   an fsl mrs whose command line is laid out otherwise still runs   #
+#********************************************************************#
 def test_an_fsl_mrs_whose_command_line_is_laid_out_otherwise_still_runs(monkeypatch, spectrum):
     from mrsuite.bridges import fsl_mrs as bridged
 
@@ -664,6 +700,9 @@ def test_an_fsl_mrs_whose_command_line_is_laid_out_otherwise_still_runs(monkeypa
         bridged._proc_defaults.cache_clear()
 
 
+#***********************************************#
+#   the help is the files first comment block   #
+#***********************************************#
 def test_the_help_is_the_files_first_comment_block():
     """FID-A's header, not a comment in the code after the function line."""
     from mrsuite.bridges.fid_a import FIDABridge

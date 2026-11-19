@@ -230,6 +230,9 @@ def as_entries(items: Sequence[Any]) -> List[Entry]:
     return out
 
 
+#***************#
+#   as tuples   #
+#***************#
 def as_tuples(found: Sequence[Entry]) -> List[Tuple[str, str, str, str]]:
     """Entries as (path, name, group, format) tuples, as a graph keeps them."""
     return [(str(e.path), e.name, e.group, e.format) for e in found]
@@ -278,6 +281,9 @@ def sort(found: Sequence[Entry]) -> List[Entry]:
     return sorted(found, key=lambda e: (_natural(e.group), rank[e.name], _natural(str(e.path))))
 
 
+#*************#
+#   natural   #
+#*************#
 def _natural(text: str) -> List[Any]:
     """Text as it sorts by eye: its numbers by value."""
     return [(0, int(part), "") if part.isdigit() else (1, 0, part)

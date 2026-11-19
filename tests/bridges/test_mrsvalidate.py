@@ -265,6 +265,9 @@ def test_score_tables_draw_on_one_radar():
     assert corner["a"] == pytest.approx(corner["b"]) and 0.05 < corner["b"] < 1
 
 
+#***************************************************************#
+#   a radar by measure has a spoke per measure with its range   #
+#***************************************************************#
 def test_a_radar_by_measure_has_a_spoke_per_measure_with_its_range():
     """A spoke per measure, named, a signed one by its magnitude, every spoke 0 to 1; a
     measure on two references is labelled with each."""
@@ -290,6 +293,9 @@ def test_a_radar_by_measure_has_a_spoke_per_measure_with_its_range():
         plot_scores(table, by="metric")
 
 
+#******************************************************#
+#   a bland altman bias is best at zero on the radar   #
+#******************************************************#
 def test_a_bland_altman_bias_is_best_at_zero_on_the_radar():
     """Bland-Altman's score is its bias, signed: the method off by +0.05 beats the one off
     by -0.3, though -0.3 is the lower number."""
@@ -304,6 +310,9 @@ def test_a_bland_altman_bias_is_best_at_zero_on_the_radar():
     assert list(polygons["b"].get_ydata()) == pytest.approx([0.05, 0.05])
 
 
+#*********************************************#
+#   an aspect is the module of its analysis   #
+#*********************************************#
 def test_an_aspect_is_the_module_of_its_analysis():
     assert aspect("ccc", "lin_ccc") == "Agreement"
     assert aspect("deming", "deming") == "Method comparison"
@@ -335,6 +344,9 @@ def test_every_analysis_runs_on_its_own_argument_names():
         deming(true, fit, ids).slope) and pooled.loc["deming", "status"] == "valid"
 
 
+#*****************************************************#
+#   analyses are those that compare fits with truth   #
+#*****************************************************#
 def test_analyses_are_those_that_compare_fits_with_truth():
     found = analyses()
 
@@ -346,6 +358,9 @@ def test_analyses_are_those_that_compare_fits_with_truth():
                 "monte_carlo.monte_carlo_condition"} & set(found)
 
 
+#**************************************************************************#
+#   what says nothing of the fits has no score and leaves nothing behind   #
+#**************************************************************************#
 def test_what_says_nothing_of_the_fits_has_no_score_and_leaves_nothing_behind(tmp_path,
                                                                             monkeypatch):
     """An interval has two numbers, so no one score; a radar refuses a missing score; a
@@ -365,6 +380,9 @@ def test_what_says_nothing_of_the_fits_has_no_score_and_leaves_nothing_behind(tm
     assert not {"standardization.standardize", "descriptive.cv"} & set(analyses())
 
 
+#****************************************#
+#   a figure draws one plot per method   #
+#****************************************#
 def test_a_figure_draws_one_plot_per_method():
     from mrsvalidate.viz.agreement import plot_bland_altman
 

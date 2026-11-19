@@ -191,6 +191,9 @@ def platform_tag(runtime: Optional[str] = None) -> str:
     return _platform_tag(which, docker.image_id() if which == "docker" else "")
 
 
+#******************#
+#   platform tag   #
+#******************#
 @lru_cache(maxsize=None)
 def _platform_tag(which: str, image: str) -> str:
     """platform_tag, once per runtime and image: it asks Octave, which takes a while."""

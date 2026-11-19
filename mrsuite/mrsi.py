@@ -6,9 +6,9 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Spectroscopic imaging in MRSuite's own terms: a spatial NIfTI-MRS taken apart into     #
-#          single-voxel spectra, which every step and fitter then takes, and fits of those        #
-#          voxels put back on the grid as metabolite maps.                                        #
+# Purpose: Spectroscopic imaging in MRSuite's own terms: a spatial NIfTI-MRS taken apart into      #
+#          single-voxel spectra, which every step and fitter then takes, and fits of those         #
+#          voxels put back on the grid as metabolite maps.                                         #
 #                                                                                                  #
 ####################################################################################################
 

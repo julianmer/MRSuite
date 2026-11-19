@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 11/11/26                                                                                #
 #                                                                                                  #
-# Purpose: Fits scored against the ground truth by MRSValidate (LaMaster et al. 2026). Both       #
+# Purpose: Fits scored against the ground truth by MRSValidate (LaMaster et al. 2026). Both        #
 #          sides, paired on a reference by MRSuite's benchmark package, become its                 #
 #          ObservationSets, every metric runs as a step of its analysis plan, so the numbers,      #
 #          their status and the run's manifest are MRSValidate's own, and its plots draw them.     #

@@ -7,7 +7,7 @@
 # Created: 2026-10-07                                                                              #
 #                                                                                                  #
 # Purpose: MRSuite without what pip cannot install: FSL-MRS, Augmentrum (which needs it) and       #
-#          MRSValidate; and without nicegui. Everything else imports, and their parts say         #
+#          MRSValidate; and without nicegui. Everything else imports, and their parts say          #
 #          how to install them. Importing it starts no Octave.                                     #
 #                                                                                                  #
 ####################################################################################################

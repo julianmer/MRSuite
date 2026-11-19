@@ -52,6 +52,9 @@ def test_each_run_checkpoints_sixteen_times():
         assert steps % (steps // 16) == 0
 
 
+#*************************************#
+#   any number of steps checkpoints   #
+#*************************************#
 @pytest.mark.skipif(not challenge_models.challenge2016.BASIS.exists(),
                     reason="challenge submodule not checked out")
 def test_any_number_of_steps_checkpoints(tmp_path):
@@ -61,6 +64,9 @@ def test_any_number_of_steps_checkpoints(tmp_path):
         "step-33"]
 
 
+#****************************#
+#   a seed replays the run   #
+#****************************#
 @pytest.mark.skipif(not challenge_models.challenge2016.BASIS.exists(),
                     reason="challenge submodule not checked out")
 def test_a_seed_replays_the_run(tmp_path):
@@ -108,6 +114,9 @@ def test_a_run_trains_and_its_checkpoints_load(name, tmp_path):
         assert "resWater_cfg" not in recipe["generation"]["config"]     # one water, the release's
 
 
+#***************************************************#
+#   the release mlps learn what the release holds   #
+#***************************************************#
 @pytest.mark.skipif(not HAVE_MRSI, reason="MRSI challenge subjects Sub1 and Sub2 not on disk")
 def test_the_release_mlps_learn_what_the_release_holds(tmp_path):
     """The supervised one what the release varies (it holds Lac and Lac41 at zero), the
@@ -141,6 +150,9 @@ def test_the_nuisance_weight_brings_its_error_to_the_metabolites_size():
 
 
 
+#************************************************************************#
+#   the nuisance adds up and stands to the metabolites as in its voxel   #
+#************************************************************************#
 @pytest.mark.skipif(not HAVE_MRSI, reason="MRSI challenge subjects Sub1 and Sub2 not on disk")
 def test_the_nuisance_adds_up_and_stands_to_the_metabolites_as_in_its_voxel():
     config = challenge_models.config("mrsi", "wand", voxels=16)

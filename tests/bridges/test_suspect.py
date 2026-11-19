@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: suspect's functions run as steps on NIfTI-MRS, the coils and transients going over on  #
-#          its axes and back, and the steps written here apply what suspect only estimates.       #
+# Purpose: suspect's functions run as steps on NIfTI-MRS, the coils and transients going over on   #
+#          its axes and back, and the steps written here apply what suspect only estimates.        #
 #                                                                                                  #
 ####################################################################################################
 import numpy as np
@@ -19,6 +19,9 @@ pytest.importorskip("suspect")
 from mrsuite.bridges import suspect                                      # noqa: E402
 
 
+#**************#
+#   acquired   #
+#**************#
 def _acquired(coils: int = 2, transients: int = 4, phase: float = 0.0, shift: float = 0.0):
     t = np.arange(512) * 2.5e-4
     fid = np.exp(2j * np.pi * (2.0 - 4.65 + shift) * 123.2 * t - t / 0.05) * np.exp(1j * phase)
@@ -29,6 +32,9 @@ def _acquired(coils: int = 2, transients: int = 4, phase: float = 0.0, shift: fl
     return NIfTI_MRS_Plus([item])
 
 
+#**********************************************#
+#   the coils combine and the axes come back   #
+#**********************************************#
 def test_the_coils_combine_and_the_axes_come_back():
     raw = _acquired()
     combined = suspect.bridge.combine_channels(raw)
@@ -41,6 +47,9 @@ def test_the_coils_combine_and_the_axes_come_back():
     assert mrs.shape == (4, 2, 512) and mrs.te == 30.0 and mrs.ppm0 == 4.65
 
 
+#***************************************************#
+#   a file read after a call keeps its own header   #
+#***************************************************#
 def test_a_file_read_after_a_call_keeps_its_own_header(monkeypatch):
     """A reader has no spectrum to take the header from, and must not take the last call's."""
     import suspect as toolbox
@@ -55,6 +64,9 @@ def test_a_file_read_after_a_call_keeps_its_own_header(monkeypatch):
     assert called.shape == (1, 1, 1, 256, 3) and called.hdr_ext["EchoTime"] == 0.02
 
 
+#***************************************************#
+#   the weights stay weights and combine the data   #
+#***************************************************#
 def test_the_weights_stay_weights_and_combine_the_data():
     """svd_weighting's result is one number a coil, not a spectrum; handed on, the result
     is the data's, on the data's axes."""
@@ -67,6 +79,9 @@ def test_the_weights_stay_weights_and_combine_the_data():
                        np.asarray(suspect.bridge.combine_channels(raw).list()[0][:]))
 
 
+#****************************************************#
+#   the written steps apply what suspect estimates   #
+#****************************************************#
 def test_the_written_steps_apply_what_suspect_estimates():
     turned = _acquired(coils=1, transients=1, phase=0.8)
     phased = suspect.phasing(turned, method="mag_real")
@@ -86,6 +101,9 @@ def test_the_written_steps_apply_what_suspect_estimates():
         0.2 * np.abs(np.asarray(averaged.list()[0][:])).max()
 
 
+#*******************************************#
+#   the catalogue lists steps and readers   #
+#*******************************************#
 def test_the_catalogue_lists_steps_and_readers():
     assert set(suspect.WRITTEN) <= set(suspect.bridge.steps()) <= set(suspect.bridge.available())
     assert "load_twix" in suspect.bridge.available() and "rats" not in suspect.bridge.available()

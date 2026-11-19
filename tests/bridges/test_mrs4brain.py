@@ -83,6 +83,9 @@ NATIVE = """
 """
 
 
+#*******************************************#
+#   the svs demo gives the same in matlab   #
+#*******************************************#
 @needs_matlab
 @pytest.mark.skipif(not SVS.is_dir(), reason="mrs4brain not fetched")
 def test_the_svs_demo_gives_the_same_in_matlab(tmp_path):

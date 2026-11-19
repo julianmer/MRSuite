@@ -113,6 +113,9 @@ def test_a_block_clicked_is_added_after_the_selected_one_and_wired_to_it():
     simulate(graph, script)
 
 
+#**************************************#
+#   a search finds blocks by toolbox   #
+#**************************************#
 def test_a_search_finds_blocks_by_toolbox():
     async def script(user, app):
         user.find(marker="find").type("osprey")
@@ -143,6 +146,9 @@ def test_a_setting_typed_reaches_the_graph():
     simulate(graph, script)
 
 
+#**************************************************#
+#   another toolbox is chosen from the inspector   #
+#**************************************************#
 def test_another_toolbox_is_chosen_from_the_inspector():
     graph = Graph()
     step = graph.add("averaging")
@@ -189,6 +195,9 @@ def test_the_graph_runs_from_the_page_and_is_written_out(tmp_path):
     assert (tmp_path / "graph.py").read_text() == graph.script()
 
 
+#**********************************#
+#   a failure shows on its block   #
+#**********************************#
 @needs_challenge
 @needs_fsl_mrs
 def test_a_failure_shows_on_its_block():
@@ -222,6 +231,9 @@ def test_a_wire_that_does_not_fit_is_said():
     simulate(graph, script)
 
 
+#********************************************************#
+#   a block gone before its toolbox answered is let go   #
+#********************************************************#
 def test_a_block_gone_before_its_toolbox_answered_is_let_go(caplog):
     """Its arguments are read in a thread; removed, or the graph replaced, meanwhile."""
     graph = Graph()
@@ -239,6 +251,9 @@ def test_a_block_gone_before_its_toolbox_answered_is_let_go(caplog):
     assert "KeyError" not in caplog.text
 
 
+#**************************************************************************#
+#   a load block added asks for files and folders at once and loads them   #
+#**************************************************************************#
 def test_a_load_block_added_asks_for_files_and_folders_at_once_and_loads_them(study):
     """Its window opens on the page's own picker, a folder and a file chosen together;
     the folder is searched and every file named; Load loads them."""
@@ -272,6 +287,9 @@ def test_a_load_block_added_asks_for_files_and_folders_at_once_and_loads_them(st
     simulate(graph, script)
 
 
+#*******************************************************#
+#   the load window names many files at once in order   #
+#*******************************************************#
 def test_the_load_window_names_many_files_at_once_in_order(study):
     """Files added from elsewhere, rows chosen given a name and a group together, others
     removed; a file nothing reads waits for its format; what is left is the block's own
@@ -373,6 +391,9 @@ def test_functions_kept_are_ticked_one_per_name():
     simulate(graph, script)
 
 
+#************************************************************#
+#   the load window outlives a run ending while it is open   #
+#************************************************************#
 def test_the_load_window_outlives_a_run_ending_while_it_is_open(study, monkeypatch):
     """Opened from the inspector, which a run's end redraws: the window stays."""
     graph = Graph()
@@ -397,6 +418,9 @@ def test_the_load_window_outlives_a_run_ending_while_it_is_open(study, monkeypat
     simulate(graph, script)
 
 
+#****************************************************************#
+#   a folder and a file in it chosen together are one row each   #
+#****************************************************************#
 def test_a_folder_and_a_file_in_it_chosen_together_are_one_row_each(study):
     graph = Graph()
     load = graph.add("load")
@@ -423,6 +447,9 @@ def test_a_folder_and_a_file_in_it_chosen_together_are_one_row_each(study):
     simulate(graph, script)
 
 
+#**********************************************************************#
+#   functions kept are those still wired in and none ticked stays so   #
+#**********************************************************************#
 def test_functions_kept_are_those_still_wired_in_and_none_ticked_stays_so():
     """A kept function whose input went is let go; keeping nothing reopens as nothing."""
     from mrsuite.core.basis import Basis
@@ -464,6 +491,9 @@ def test_functions_kept_are_those_still_wired_in_and_none_ticked_stays_so():
     simulate(graph, script)
 
 
+#********************************************************************#
+#   a basis set named basis wired into more is a column of its own   #
+#********************************************************************#
 def test_a_basis_set_named_basis_wired_into_more_is_a_column_of_its_own():
     from mrsuite.core.basis import Basis
 
@@ -489,6 +519,9 @@ def test_a_basis_set_named_basis_wired_into_more_is_a_column_of_its_own():
     simulate(graph, script)
 
 
+#*********************************************************#
+#   a block gone while its functions are made is let go   #
+#*********************************************************#
 def test_a_block_gone_while_its_functions_are_made_is_let_go(study, monkeypatch):
     from mrsuite.core.basis import Basis
 
@@ -533,6 +566,9 @@ def test_a_score_shows_its_analysis_and_its_own_arguments():
     simulate(graph, script)
 
 
+#*****************************************#
+#   a figure made is shown as a picture   #
+#*****************************************#
 def test_a_figure_made_is_shown_as_a_picture():
     from matplotlib.figure import Figure
 
@@ -634,6 +670,9 @@ def test_the_preview_folds_away_and_the_eye_unfolds_it():
     simulate(graph, script)
 
 
+#************************************************************#
+#   blocks and wires deleted on the canvas leave the graph   #
+#************************************************************#
 def test_blocks_and_wires_deleted_on_the_canvas_leave_the_graph():
     graph = Graph()
     data, one, two = graph.add("ismrm2016"), graph.add("averaging"), graph.add("averaging")
@@ -673,6 +712,9 @@ def test_what_a_block_made_is_exported_where_asked(tmp_path):
     assert len(list(tmp_path.glob("ismrm2016*.nii.gz"))) == 1
 
 
+#***********************************************#
+#   the figure exported is the spectrum shown   #
+#***********************************************#
 @needs_challenge
 def test_the_figure_exported_is_the_spectrum_shown(tmp_path):
     import re
@@ -796,6 +838,9 @@ def test_the_native_open_dialog_gets_what_can_reach_the_window(monkeypatch, tmp_
     assert pickle.loads(asked[1])[1]["save_filename"] == "g.json"
 
 
+#*********************************************************************************#
+#   files and folders together come from the pages own picker in the window too   #
+#*********************************************************************************#
 def test_files_and_folders_together_come_from_the_pages_own_picker_in_the_window_too(
         monkeypatch, tmp_path):
     """pywebview's dialog chooses files or a folder, not both."""
@@ -882,6 +927,9 @@ def test_a_run_under_way_spins_and_its_block_shows_it(monkeypatch):
     simulate(graph, script)
 
 
+#************************************************#
+#   a download under way is said in the status   #
+#************************************************#
 @needs_challenge
 def test_a_download_under_way_is_said_in_the_status(monkeypatch):
     """A dataset downloaded on first use says so in the status, not "Running"."""
@@ -924,6 +972,9 @@ def test_a_new_graph_during_a_run_is_its_own(monkeypatch):
     simulate(graph, script)
 
 
+#****************************************#
+#   files loaded during a run are read   #
+#****************************************#
 @needs_challenge
 def test_files_loaded_during_a_run_are_read(monkeypatch, tmp_path):
     graph = Graph()
@@ -953,6 +1004,9 @@ def test_files_loaded_during_a_run_are_read(monkeypatch, tmp_path):
     simulate(graph, script)
 
 
+#*******************************************************#
+#   files chosen for a basis set are set and not read   #
+#*******************************************************#
 def test_files_chosen_for_a_basis_set_are_set_and_not_read(tmp_path):
     """Its files are chosen as a read block's, opened on adding it; it runs when asked."""
     graph = Graph()
@@ -980,6 +1034,9 @@ def test_files_chosen_for_a_basis_set_are_set_and_not_read(tmp_path):
     simulate(graph, script)
 
 
+#***************************************************************************#
+#   a block whose files are chosen is not wired in after the one selected   #
+#***************************************************************************#
 def test_a_block_whose_files_are_chosen_is_not_wired_in_after_the_one_selected():
     """Spectra are no basis files: the files chosen are what it reads."""
     graph = Graph()
@@ -997,6 +1054,9 @@ def test_a_block_whose_files_are_chosen_is_not_wired_in_after_the_one_selected()
     simulate(graph, script)
 
 
+#*******************************************************************#
+#   a basis set is wired into the fit added after it by its basis   #
+#*******************************************************************#
 @needs_fsl_mrs
 def test_a_basis_set_is_wired_into_the_fit_added_after_it_by_its_basis():
     graph = Graph()
@@ -1010,6 +1070,9 @@ def test_a_basis_set_is_wired_into_the_fit_added_after_it_by_its_basis():
     simulate(graph, script)
 
 
+#***********************************************#
+#   files wired in are said so and not chosen   #
+#***********************************************#
 def test_files_wired_in_are_said_so_and_not_chosen():
     graph = Graph()
     convert, basis = graph.add("basis-convert"), graph.add("basis")
@@ -1026,6 +1089,9 @@ def test_files_wired_in_are_said_so_and_not_chosen():
     simulate(graph, script)
 
 
+#*******************************************************************#
+#   files made are shown whole without a spectrum to step through   #
+#*******************************************************************#
 def test_files_made_are_shown_whole_without_a_spectrum_to_step_through(tmp_path):
     graph = Graph()
     convert = graph.add("basis-convert")
@@ -1041,6 +1107,9 @@ def test_files_made_are_shown_whole_without_a_spectrum_to_step_through(tmp_path)
 
 
 
+#*****************************************#
+#   a basis set is shown as its spectra   #
+#*****************************************#
 def test_a_basis_set_is_shown_as_its_spectra():
     import numpy as np
     from mrsuite.core.basis import Basis
@@ -1058,6 +1127,9 @@ def test_a_basis_set_is_shown_as_its_spectra():
 
     simulate(graph, script)
 
+#********************************************************#
+#   a graph or script saved where it cannot be is said   #
+#********************************************************#
 def test_a_graph_or_script_saved_where_it_cannot_be_is_said(tmp_path):
     graph = Graph()
     graph.add("ismrm2016")
@@ -1116,6 +1188,9 @@ def test_a_graph_is_saved_and_opened_through_the_pages_own_browser(tmp_path):
     simulate(graph, script)
 
 
+#***************************************************************#
+#   the export folder and the script path come from a browser   #
+#***************************************************************#
 def test_the_export_folder_and_the_script_path_come_from_a_browser(tmp_path):
     import pandas as pd
 
@@ -1162,6 +1237,9 @@ def test_the_export_folder_and_the_script_path_come_from_a_browser(tmp_path):
     simulate(graph, script)
 
 
+#*************************************************#
+#   a failed run before an export says only why   #
+#*************************************************#
 def test_a_failed_run_before_an_export_says_only_why():
     graph = Graph()
     graph.add("lcm-fit")                               # nothing wired into it
@@ -1245,6 +1323,9 @@ def test_a_file_argument_has_a_button_to_choose_it_and_a_run_waits_its_turn(monk
     simulate(graph, script)
 
 
+#****************************************************************#
+#   an argument with a default goes on the block by its button   #
+#****************************************************************#
 @needs_fsl_mrs
 def test_an_argument_with_a_default_goes_on_the_block_by_its_button():
     graph = Graph()
@@ -1268,6 +1349,9 @@ def test_an_argument_with_a_default_goes_on_the_block_by_its_button():
     simulate(graph, script)
 
 
+#*****************************************#
+#   a search puts blocks named so first   #
+#*****************************************#
 def test_a_search_puts_blocks_named_so_first():
     async def script(user, app):
         assert app._candidates("phas", None)[0][0] == "phasing"
@@ -1395,6 +1479,9 @@ def test_new_opens_a_tab_and_the_first_keeps_its_graph():
     simulate(graph, script)
 
 
+#*********************************************************************#
+#   a tab edited since its save shows a dot and asks before closing   #
+#*********************************************************************#
 def test_a_tab_edited_since_its_save_shows_a_dot_and_asks_before_closing():
     async def script(user, app):
         assert not app.tab.dirty
@@ -1420,6 +1507,9 @@ def test_a_tab_edited_since_its_save_shows_a_dot_and_asks_before_closing():
     simulate(Graph(), script)
 
 
+#******************************************************************************#
+#   a graph opened has its own tab named after its file and saves back to it   #
+#******************************************************************************#
 def test_a_graph_opened_has_its_own_tab_named_after_its_file_and_saves_back_to_it(tmp_path):
     saved = Graph()
     saved.add("ismrm2016")
@@ -1453,6 +1543,9 @@ def test_a_graph_opened_has_its_own_tab_named_after_its_file_and_saves_back_to_i
     simulate(Graph(), script)
 
 
+#******************************************************#
+#   new opens a tab even over an untouched empty one   #
+#******************************************************#
 def test_new_opens_a_tab_even_over_an_untouched_empty_one():
     async def script(user, app):
         user.find(marker="new").click()
@@ -1463,6 +1556,9 @@ def test_new_opens_a_tab_even_over_an_untouched_empty_one():
     simulate(Graph(), script)
 
 
+#********************************************************#
+#   a tabs run is its own and ends when its tab closes   #
+#********************************************************#
 @needs_challenge
 def test_a_tabs_run_is_its_own_and_ends_when_its_tab_closes(monkeypatch):
     """A tab shown again refuses a second run while its first is under way, though another
@@ -1505,6 +1601,9 @@ def test_a_tabs_run_is_its_own_and_ends_when_its_tab_closes(monkeypatch):
     simulate(graph, script)
 
 
+#***************************************************************#
+#   a tab whose run ended while hidden shows no block running   #
+#***************************************************************#
 @needs_challenge
 def test_a_tab_whose_run_ended_while_hidden_shows_no_block_running(monkeypatch):
     graph = Graph()
@@ -1525,6 +1624,9 @@ def test_a_tab_whose_run_ended_while_hidden_shows_no_block_running(monkeypatch):
     simulate(graph, script)
 
 
+#*******************************************#
+#   a name left as it was redraws nothing   #
+#*******************************************#
 def test_a_name_left_as_it_was_redraws_nothing(monkeypatch):
     graph = Graph()
     data = graph.add("ismrm2016")

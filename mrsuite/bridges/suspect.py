@@ -6,10 +6,10 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Bridge onto suspect: its readers for the vendors' raw formats and its processing       #
-#          functions as steps, the spectra converted to and from its MRSData (an array with the   #
-#          dwell time, frequency and echo time on it). The functions that only estimate - coil    #
-#          weights, water components, phases, shifts - are applied by the steps written here.     #
+# Purpose: Bridge onto suspect: its readers for the vendors' raw formats and its processing        #
+#          functions as steps, the spectra converted to and from its MRSData (an array with the    #
+#          dwell time, frequency and echo time on it). The functions that only estimate - coil     #
+#          weights, water components, phases, shifts - are applied by the steps written here.      #
 #                                                                                                  #
 ####################################################################################################
 
@@ -95,6 +95,9 @@ class SuspectBridge(Bridge):
     name = "suspect"
     program = "suspect"
 
+    #**********#
+    #   init   #
+    #**********#
     def __init__(self):
         super().__init__()
         self._like: Optional[NIFTI_MRS] = None       # the data of the call under way

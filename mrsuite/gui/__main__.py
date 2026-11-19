@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 2026-10-07                                                                              #
 #                                                                                                  #
-# Purpose: Starts the GUI: `mrsuite-gui`, or `uvx --from "mrsuite @ git+<repo>" mrsuite-gui`.       #
+# Purpose: Starts the GUI: `mrsuite-gui`, or `uvx --from "mrsuite @ git+<repo>" mrsuite-gui`.      #
 #          A window of its own where one can open, else the browser; `--check` says what this      #
 #          machine has for MRSuite's toolboxes, and starts nothing; `--install` makes it an app    #
 #          with MRSuite's icon (see launcher.py), `--uninstall` takes that away.                   #

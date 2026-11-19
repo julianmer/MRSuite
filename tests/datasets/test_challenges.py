@@ -164,6 +164,9 @@ def _release(tmp_path, monkeypatch, md5=None):
     return data
 
 
+#************************************************************************#
+#   an install downloads the release once and reads it as the checkout   #
+#************************************************************************#
 @needs_2016
 def test_an_install_downloads_the_release_once_and_reads_it_as_the_checkout(tmp_path,
                                                                             monkeypatch):
@@ -184,6 +187,9 @@ def test_an_install_downloads_the_release_once_and_reads_it_as_the_checkout(tmp_
     challenge2016.fetch()
 
 
+#************************************************************#
+#   two processes fetching the release at once both finish   #
+#************************************************************#
 @needs_2016
 def test_two_processes_fetching_the_release_at_once_both_finish(tmp_path, monkeypatch):
     _release(tmp_path, monkeypatch)
@@ -203,6 +209,9 @@ def test_two_processes_fetching_the_release_at_once_both_finish(tmp_path, monkey
         sorted([challenge2016.ROOT.name, challenge2016.TRUTH.name]), "no part left"
 
 
+#********************************************#
+#   a release not as published is not kept   #
+#********************************************#
 @needs_2016
 def test_a_release_not_as_published_is_not_kept(tmp_path, monkeypatch):
     data = _release(tmp_path, monkeypatch, md5="0" * 32)
@@ -280,6 +289,9 @@ def test_the_release_keeps_the_loaders_voxels_in_its_order():
     np.testing.assert_array_equal(voxels[rows], [np.asarray(s[:]).ravel() for s in data.list()])
 
 
+#******************************************************#
+#   a drawn voxel comes with its own truth and parts   #
+#******************************************************#
 @needs_mrsi
 def test_a_drawn_voxel_comes_with_its_own_truth_and_parts():
     module = mrsi_challenge._module(mrsi_challenge.DATA_DIR)
@@ -305,6 +317,9 @@ def test_a_drawn_voxel_comes_with_its_own_truth_and_parts():
     assert all(low <= high for low, high in source.ranges.values())
 
 
+#**************************************#
+#   the release has two signals only   #
+#**************************************#
 def test_the_release_has_two_signals_only():
     with pytest.raises(ValueError, match="'all' or 'all-nuisance'"):
         mrsi_challenge.Release((MRSI_SUBJECT,), "meta")
@@ -422,6 +437,9 @@ def _water_over_naa(data):
     return np.array(out)
 
 
+#*********************************************************************#
+#   a suite level moves its effect out of the training distribution   #
+#*********************************************************************#
 @needs_2016
 @needs_sim
 def test_a_suite_level_moves_its_effect_out_of_the_training_distribution():

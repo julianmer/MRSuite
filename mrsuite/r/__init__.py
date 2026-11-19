@@ -10,7 +10,7 @@
 #          spectra as NIfTI-MRS files, and the result comes back the same way. Out of process      #
 #          on purpose, see driver.R. Either a local R or the container built from the dockerfile   #
 #          beside this file, which mounts the repo at its own path so every path still holds.      #
-#          A toolbox needing more of R brings a driver of its own and a layer on that image         #
+#          A toolbox needing more of R brings a driver of its own and a layer on that image        #
 #          (SpecVis: specvis.R, dockerfile.specvis).                                               #
 #                                                                                                  #
 ####################################################################################################

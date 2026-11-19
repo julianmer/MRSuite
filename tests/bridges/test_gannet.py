@@ -132,6 +132,9 @@ TISSUE = """
 """
 
 
+#************#
+#   native   #
+#************#
 def native(folder, metabolite, water, edits=(), t1=None, spm=None):
     """Gannet's load and fit in MATLAB on copies of two acquisitions and what goes with
     them: per metabolite its water-scaled value, its ratio to creatine and its fit error;
@@ -154,6 +157,9 @@ def native(folder, metabolite, water, edits=(), t1=None, spm=None):
                       f"B = '{water.name}'; T = '{t1.name if t1 else ''}'; S = '{spm}';\n" + body)
 
 
+#*****************************************#
+#   mega press gives the same in matlab   #
+#*****************************************#
 @needs_matlab
 @pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
 def test_mega_press_gives_the_same_in_matlab(tmp_path):
@@ -168,6 +174,9 @@ def test_mega_press_gives_the_same_in_matlab(tmp_path):
     assert got["water_fwhm"] == pytest.approx(9.277, abs=5e-3)
 
 
+#*************************************#
+#   hermes gives the same in matlab   #
+#*************************************#
 @needs_matlab
 @pytest.mark.skipif(not HERMES.with_name(HERMES.name + "_svs.nii.gz").exists(),
                     reason="ds005371 sub-01 not fetched from the annex")
@@ -224,11 +233,17 @@ RANDN = """
 SAME_DRAWS = (0.6209, 0.2779, 0.1012), 3.6367
 
 
+#****************#
+#   same draws   #
+#****************#
 def same_draws(folder):
     for name, text in (("rand.m", RAND), ("randn.m", RANDN)):
         (folder / name).write_text(textwrap.dedent(text).strip() + "\n")
 
 
+#**********************************************#
+#   mega press tissue on draws alike in both   #
+#**********************************************#
 @needs_octave
 @pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
 def test_mega_press_tissue_on_draws_alike_in_both(tmp_path):
@@ -245,6 +260,9 @@ def test_mega_press_tissue_on_draws_alike_in_both(tmp_path):
                                                                          abs=1e-4)
 
 
+#************************************************#
+#   mega press tissue gives the same in matlab   #
+#************************************************#
 @needs_matlab
 @pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
 def test_mega_press_tissue_gives_the_same_in_matlab(tmp_path):

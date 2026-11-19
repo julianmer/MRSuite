@@ -71,6 +71,9 @@ def test_every_block_names_a_function_its_toolbox_has(bridge):
     assert named and named <= have, named - have
 
 
+#*******************************************************#
+#   every block but a fit offers steps of its toolbox   #
+#*******************************************************#
 @pytest.mark.parametrize("bridge", ["fsl_mrs", "fid_a", "osprey", "spant", "mrspeclab"])
 def test_every_block_but_a_fit_offers_steps_of_its_toolbox(bridge):
     """Takes spectra first, as a step does (a fit's own wrapping takes them too)."""
@@ -84,6 +87,9 @@ def test_every_block_but_a_fit_offers_steps_of_its_toolbox(bridge):
     assert named and named <= steps, named - steps
 
 
+#*************************************#
+#   a plain function block is found   #
+#*************************************#
 def test_a_plain_function_block_is_found():
     signature, _ = catalog.about("mrsuite.datasets.challenge2016", "snr")
 
@@ -106,6 +112,9 @@ def test_the_script_makes_what_the_graph_made(graph):
         in graph.script()
 
 
+#***************************************************#
+#   a script up to a block has only what it needs   #
+#***************************************************#
 @needs_challenge
 def test_a_script_up_to_a_block_has_only_what_it_needs(graph):
     script = graph.script("n4")
@@ -130,6 +139,9 @@ def test_a_change_reruns_only_the_blocks_from_it(graph):
     assert graph.nodes["n3"].made is not None
 
 
+#***************************************************#
+#   running up to a block runs only what it needs   #
+#***************************************************#
 @needs_challenge
 def test_running_up_to_a_block_runs_only_what_it_needs(graph):
     graph.run("n4")
@@ -137,6 +149,9 @@ def test_running_up_to_a_block_runs_only_what_it_needs(graph):
     assert [k for k, n in graph.nodes.items() if n.made is not None] == ["n1", "n4"]
 
 
+#************************************************************#
+#   an edit while running drops what the run made after it   #
+#************************************************************#
 @needs_challenge
 def test_an_edit_while_running_drops_what_the_run_made_after_it(graph):
     graph.run(progress=lambda k: k == "n3" and graph.set("n2", "amount", [3.0]))
@@ -146,6 +161,9 @@ def test_an_edit_while_running_drops_what_the_run_made_after_it(graph):
     assert graph.nodes["n3"].made is not None
 
 
+#********************************************************#
+#   what a block makes while another is edited is kept   #
+#********************************************************#
 @needs_challenge
 @pytest.mark.parametrize("edited, kept", [("n4", True), ("n2", False)])
 def test_what_a_block_makes_while_another_is_edited_is_kept(graph, monkeypatch, edited, kept):
@@ -166,6 +184,9 @@ def test_what_a_block_makes_while_another_is_edited_is_kept(graph, monkeypatch, 
     assert graph.nodes["n1"].made is not None
 
 
+#*************************************************************#
+#   files loaded changed drop what the blocks after it made   #
+#*************************************************************#
 def test_files_loaded_changed_drop_what_the_blocks_after_it_made(tmp_path):
     graph = Graph()
     read, snr = graph.add("load"), graph.add("snr")
@@ -243,6 +264,9 @@ def test_a_load_block_has_an_output_per_name_before_it_runs(study):
     assert Graph.from_dict(graph.to_dict()).nodes[load].values["entries"] == chosen
 
 
+#*************************************************************************#
+#   a load given the same files again keeps what it found and its wires   #
+#*************************************************************************#
 def test_a_load_given_the_same_files_again_keeps_what_it_found_and_its_wires(study):
     """A GE P-file's own water reference, found when it ran, stays wired."""
     graph = Graph()
@@ -257,6 +281,9 @@ def test_a_load_given_the_same_files_again_keeps_what_it_found_and_its_wires(stu
     assert graph.edges and graph.nodes[load].found == ["data", "water"]
 
 
+#**********************************#
+#   a load without files says so   #
+#**********************************#
 def test_a_load_without_files_says_so():
     graph = Graph()
     load = graph.add("load")
@@ -297,6 +324,9 @@ def test_spectra_and_basis_sets_wired_into_a_basis_set_become_its_functions():
     graph.connect(add, "basis", fit, "basis")                   # a basis port takes it
 
 
+#**********************************************************#
+#   wires into one input are named by block or by output   #
+#**********************************************************#
 def test_wires_into_one_input_are_named_by_block_or_by_output():
     """A load's outputs by their names; two of the same name by their block's too."""
     graph = Graph()
@@ -425,6 +455,9 @@ def test_a_failure_is_kept_on_its_block(graph):
     assert graph.nodes["n3"].error is None
 
 
+#***********************************#
+#   an input left unwired is said   #
+#***********************************#
 def test_an_input_left_unwired_is_said():
     graph = Graph()
     graph.add("averaging")
@@ -470,6 +503,9 @@ def test_wires_keep_to_their_kinds_and_make_no_loops():
         graph.connect(again, "out", again, "data")
 
 
+#************************************************************************#
+#   a block the user names keeps its name in the script and the scores   #
+#************************************************************************#
 @needs_mrsvalidate
 def test_a_block_the_user_names_keeps_its_name_in_the_script_and_the_scores(tmp_path):
     """The name is the block's variable in the script and its method in a score's table;
@@ -501,6 +537,9 @@ def test_a_block_the_user_names_keeps_its_name_in_the_script_and_the_scores(tmp_
         graph.rename(data, "fit")                                 # its output another's name
 
 
+#********************************************#
+#   an input taking many gets them by name   #
+#********************************************#
 @needs_mrsvalidate
 def test_an_input_taking_many_gets_them_by_name():
     graph = Graph()
@@ -551,6 +590,9 @@ def test_a_score_offers_its_analyses_and_their_own_arguments():
             "from mrsvalidate.analysis import method_comparison"} <= imports
 
 
+#*************************************************************************#
+#   a saved score keeps its analysis and a reference left unset is said   #
+#*************************************************************************#
 def test_a_saved_score_keeps_its_analysis_and_a_reference_left_unset_is_said(tmp_path):
     graph = Graph()
     score = graph.add("errors")
@@ -563,6 +605,9 @@ def test_a_saved_score_keeps_its_analysis_and_a_reference_left_unset_is_said(tmp
     assert Graph.from_dict(graph.to_dict()).nodes[score].option == 2
 
 
+#*********************************************************************#
+#   wires into one input never share a name nor take another inputs   #
+#*********************************************************************#
 def test_wires_into_one_input_never_share_a_name_nor_take_another_inputs():
     graph = Graph()
     named, load, merge = graph.add("basis"), graph.add("load"), graph.add("basis-add")
@@ -578,6 +623,9 @@ def test_wires_into_one_input_never_share_a_name_nor_take_another_inputs():
     assert labels == ["basis_basis", "load_2_x", "x", "load_2_x_2"]
 
 
+#*******************************************#
+#   every analysis score runs has a block   #
+#*******************************************#
 @needs_mrsvalidate
 def test_every_analysis_score_runs_has_a_block():
     from mrsuite.bridges import mrsvalidate
@@ -589,6 +637,9 @@ def test_every_analysis_score_runs_has_a_block():
                                       *(tuple(k.split(".")) for k in mrsvalidate.analyses())])
 
 
+#*************************************************************#
+#   scores of fits draw on a radar as the script draws them   #
+#*************************************************************#
 @needs_challenge
 @needs_mrsvalidate
 def test_scores_of_fits_draw_on_a_radar_as_the_script_draws_them(graph):
@@ -614,6 +665,9 @@ def test_scores_of_fits_draw_on_a_radar_as_the_script_draws_them(graph):
     assert thumb(drawn)["kind"] == "image" and thumb(drawn)["src"].startswith("data:image/png;base64,")
 
 
+#******************************************************************#
+#   another toolbox starts its form and keeps the wires it takes   #
+#******************************************************************#
 @needs_fsl_mrs
 def test_another_toolbox_starts_its_form_and_keeps_the_wires_it_takes():
     graph = Graph()
@@ -629,6 +683,9 @@ def test_another_toolbox_starts_its_form_and_keeps_the_wires_it_takes():
     assert [e.input for e in graph.edges] == ["data"] and graph.nodes[fit].shown == []
 
 
+#********************************************************#
+#   a step starts as its toolboxs own pipeline runs it   #
+#********************************************************#
 def test_a_step_starts_as_its_toolboxs_own_pipeline_runs_it():
     """FID-A's run_pressproc_auto.m phases on creatine, 2.9-3.1 ppm."""
     graph = Graph()
@@ -643,6 +700,9 @@ def test_a_step_starts_as_its_toolboxs_own_pipeline_runs_it():
         {"ppmmin": 2.9, "ppmmax": 3.1, "ppmrefval": 3.027}
 
 
+#**********************************************************#
+#   an argument is on the block when needed or put there   #
+#**********************************************************#
 @needs_fsl_mrs
 def test_an_argument_is_on_the_block_when_needed_or_put_there():
     graph = Graph()
@@ -668,6 +728,9 @@ def test_an_argument_is_on_the_block_when_needed_or_put_there():
     assert "water" not in graph.code(fit)[0]
 
 
+#**************************************#
+#   removing a block takes its wires   #
+#**************************************#
 def test_removing_a_block_takes_its_wires():
     graph = Graph()
     data, step = graph.add("ismrm2016"), graph.add("averaging")
@@ -711,6 +774,9 @@ def test_a_saved_graph_comes_back_the_same(tmp_path):
         Graph.from_dict(json.loads('{"format": "x"}'))
 
 
+#*******************************************************#
+#   a saved graph keeps its toolboxes wires and texts   #
+#*******************************************************#
 def test_a_saved_graph_keeps_its_toolboxes_wires_and_texts(tmp_path):
     graph = Graph()
     data, fit, read = graph.add("ismrm2016"), graph.add("lcm-fit"), graph.add("load")
@@ -729,6 +795,9 @@ def test_a_saved_graph_keeps_its_toolboxes_wires_and_texts(tmp_path):
     assert node.shown == ["water"]
 
 
+#************************************************************#
+#   a saved graph that is not one mrsuite wrote is refused   #
+#************************************************************#
 @pytest.mark.parametrize("change", [
     lambda n, e: n[1].update(name="import os; os.system('x'); snr"),   # code for a name
     lambda n, e: n[1].update(block="fsl_mrs:average(); import os"),   # code for a block
@@ -747,6 +816,9 @@ def test_a_saved_graph_that_is_not_one_mrsuite_wrote_is_refused(change):
         Graph.from_dict(saved)
 
 
+#*****************************************************#
+#   a value python text cannot give back is refused   #
+#*****************************************************#
 @pytest.mark.parametrize("value", [float("inf"), float("nan"), ..., {"a": float("-inf")}])
 def test_a_value_python_text_cannot_give_back_is_refused(value):
     graph = Graph()
@@ -755,6 +827,9 @@ def test_a_value_python_text_cannot_give_back_is_refused(value):
         graph.set(graph.add("zero-filling"), "npoints", value)
 
 
+#***************************************************************#
+#   a further argument named as a python keyword is spelt out   #
+#***************************************************************#
 @needs_fsl_mrs
 def test_a_further_argument_named_as_a_python_keyword_is_spelt_out():
     graph = Graph()
@@ -808,6 +883,9 @@ def test_thumbnails_show_a_spectrum_and_a_fit(graph):
     assert applied(3) == ""
 
 
+#*************************************************#
+#   thumbnails of transients numbers and scores   #
+#*************************************************#
 def test_thumbnails_of_transients_numbers_and_scores():
     """Transients are drawn stacked, each above the one before; numbers and a score table
     as bars, the table's pooled values by method."""
@@ -846,6 +924,9 @@ def test_a_spectrum_is_drawn_on_its_ppm_axis():
     assert ppm[window][np.argmax(ys[0][window])] == pytest.approx(2.01, abs=0.02)   # NAA
 
 
+#******************************************************#
+#   a spectrum is drawn about its nucleus own centre   #
+#******************************************************#
 def test_a_spectrum_is_drawn_about_its_nucleus_own_centre():
     from nifti_mrs.create_nmrs import gen_nifti_mrs
 
@@ -856,6 +937,9 @@ def test_a_spectrum_is_drawn_about_its_nucleus_own_centre():
     assert ppm[np.argmax(ys[0])] == pytest.approx(0.0, abs=0.1)
 
 
+#****************************************************************************#
+#   coils and averages are drawn apart one dimension at a time and stacked   #
+#****************************************************************************#
 def test_coils_and_averages_are_drawn_apart_one_dimension_at_a_time_and_stacked():
     """Spread by coil, each trace is that coil's mean over its averages; by average, coil 0's
     averages; stacked, each sits a share of the largest amplitude above the one before."""
@@ -883,6 +967,9 @@ def test_coils_and_averages_are_drawn_apart_one_dimension_at_a_time_and_stacked(
     assert np.allclose(stacked[2] - flat[2], 2 * step) and np.allclose(stacked[0], flat[0])
 
 
+#***************************************************************#
+#   a dimension named in the header labels its traces by name   #
+#***************************************************************#
 def test_a_dimension_named_in_the_header_labels_its_traces_by_name():
     """WAND's components come with their names in the dimension's header."""
     from nifti_mrs.create_nmrs import gen_nifti_mrs
@@ -896,6 +983,9 @@ def test_a_dimension_named_in_the_header_labels_its_traces_by_name():
     assert labels == ["NAA", "baseline", "artifacts"]
 
 
+#***************************************#
+#   a thumbnail shows from half a ppm   #
+#***************************************#
 def test_a_thumbnail_shows_from_half_a_ppm():
     """A large peak at 0.35 ppm stays out of the picture; one at 2 ppm sits where 0.5-4.2
     ppm, falling, puts it."""
@@ -914,6 +1004,9 @@ def test_a_thumbnail_shows_from_half_a_ppm():
     assert np.argmax(y) / len(y) == pytest.approx((4.2 - 2.0) / (4.2 - 0.5), abs=0.02)
 
 
+#*******************************************#
+#   a pulse sequence shows as its diagram   #
+#*******************************************#
 def test_a_pulse_sequence_shows_as_its_diagram():
     pytest.importorskip("mrsandbox")
     from mrsuite.simulators import mrsandbox
@@ -924,6 +1017,9 @@ def test_a_pulse_sequence_shows_as_its_diagram():
     assert picture["label"].startswith("SemiLaser")
 
 
+#*********************************************************#
+#   a thumbnail of a water reference reaches to six ppm   #
+#*********************************************************#
 def test_a_thumbnail_of_a_water_reference_reaches_to_six_ppm():
     """The water at 4.65 ppm towers over the metabolites: the picture widens to 6 ppm, so
     the peak is in it rather than its tail alone."""
@@ -943,6 +1039,9 @@ def test_a_thumbnail_of_a_water_reference_reaches_to_six_ppm():
     assert np.argmax(y) / len(y) == pytest.approx((4.2 - 2.0) / (4.2 - 0.5), abs=0.02)
 
 
+#*************************************************#
+#   a thumbnail of raw coils is their magnitude   #
+#*************************************************#
 def test_a_thumbnail_of_raw_coils_is_their_magnitude():
     """Two coils in opposite phase: their real parts cancel, their magnitudes show the peak,
     each coil faint and their combination on top; one spectrum, with no coils or averages
@@ -1074,6 +1173,9 @@ def test_a_model_block_loads_its_checkpoint_and_runs_it_as_a_step_with_its_optio
     assert "from mrsuite import models" in graph.code(mlp)[1]
 
 
+#*************************************************************************#
+#   a model block without checkpoints loads the one its class publishes   #
+#*************************************************************************#
 def test_a_model_block_without_checkpoints_loads_the_one_its_class_publishes():
     graph = Graph()
     data, vae = graph.add("ismrm2016"), graph.add("vae-mrs")
@@ -1196,6 +1298,9 @@ def test_a_block_shows_each_argument_left_unwired_and_no_more_than_once():
         graph.code(fit)
 
 
+#**********************************************************#
+#   how many outputs octave gives is not a blocks to set   #
+#**********************************************************#
 def test_how_many_outputs_octave_gives_is_not_a_blocks_to_set():
     names = [f.name for f in catalog.fields(catalog.about("fid_a", "op_getSNR")[0])]
 
@@ -1221,6 +1326,9 @@ def test_a_block_is_named_after_what_it_does():
     assert graph.nodes[fit].name == "lcmodel_fit_2"
 
 
+#**********************************************************#
+#   a model is named after its checkpoint digits and all   #
+#**********************************************************#
 def test_a_model_is_named_after_its_checkpoint_digits_and_all():
     graph = Graph()
     wand = graph.add("wand")
@@ -1230,6 +1338,9 @@ def test_a_model_is_named_after_its_checkpoint_digits_and_all():
     assert graph.nodes[wand].name == "wand_run2", "a digit of its own is no number added"
 
 
+#**********************************************************#
+#   a checkpoint ending in a slash names its model still   #
+#**********************************************************#
 def test_a_checkpoint_ending_in_a_slash_names_its_model_still():
     graph = Graph()
     wand = graph.add("wand")
@@ -1282,6 +1393,9 @@ def test_every_toolbox_function_lands_in_a_tab_by_where_its_toolbox_keeps_it(mon
                      "calc_spec_snr": "evaluate", "lb": "preprocess", "Npts": "preprocess"}
 
 
+#**************************************#
+#   every augmentrum module augments   #
+#**************************************#
 def test_every_augmentrum_module_augments():
     pytest.importorskip("augmentrum")
     found = blocks.categories("augmentrum")
@@ -1289,6 +1403,9 @@ def test_every_augmentrum_module_augments():
     assert all(b.step for b in blocks.BLOCKS.values() if b.group == "augment")
 
 
+#************************************************************#
+#   a slice previews as a map and comes apart in the graph   #
+#************************************************************#
 def test_a_slice_previews_as_a_map_and_comes_apart_in_the_graph():
     pytest.importorskip("mrsandbox")
     graph = Graph()
@@ -1305,6 +1422,9 @@ def test_a_slice_previews_as_a_map_and_comes_apart_in_the_graph():
     assert thumb(graph.output(apart, "spectra"))["kind"] == "spectra"
 
 
+#********************************************************************#
+#   a slice previews blank outside its mask as the fitted maps are   #
+#********************************************************************#
 def test_a_slice_previews_blank_outside_its_mask_as_the_fitted_maps_are():
     import base64
     import io
@@ -1329,6 +1449,9 @@ def test_a_slice_previews_blank_outside_its_mask_as_the_fitted_maps_are():
     assert whole[n // 8, n // 8] == 1
 
 
+#******************************************************#
+#   an rf pulse block runs and previews its waveform   #
+#******************************************************#
 @needs_octave
 def test_an_rf_pulse_block_runs_and_previews_its_waveform():
     graph = Graph()
@@ -1338,6 +1461,9 @@ def test_an_rf_pulse_block_runs_and_previews_its_waveform():
     assert picture["kind"] == "image" and picture["label"].startswith("RF pulse · exc")
 
 
+#********************************************************#
+#   a pulse profile block simulates the pulse wired in   #
+#********************************************************#
 @needs_octave
 def test_a_pulse_profile_block_simulates_the_pulse_wired_in():
     graph = Graph()
@@ -1354,6 +1480,9 @@ def test_a_pulse_profile_block_simulates_the_pulse_wired_in():
     assert picture["kind"] == "image" and picture["label"] == "profile · 10 kHz"
 
 
+#*********************************************************#
+#   an augment block runs and is credited to augmentrum   #
+#*********************************************************#
 def test_an_augment_block_runs_and_is_credited_to_augmentrum():
     pytest.importorskip("augmentrum")
     graph = Graph()

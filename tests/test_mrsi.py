@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: A spatial NIfTI-MRS comes apart into placed single-voxel spectra with the header and   #
-#          the voxel in their history, and fits of them go back on the grid as maps.              #
+# Purpose: A spatial NIfTI-MRS comes apart into placed single-voxel spectra with the header and    #
+#          the voxel in their history, and fits of them go back on the grid as maps.               #
 #                                                                                                  #
 ####################################################################################################
 import numpy as np
@@ -18,6 +18,9 @@ from mrsuite import mrsi
 from mrsuite.core.result import FitResult
 
 
+#***********#
+#   slice   #
+#***********#
 def _slice():
     t = np.arange(256) * 2.5e-4
     fid = np.exp(2j * np.pi * (2.0 - 4.65) * 123.2 * t - t / 0.05)
@@ -33,6 +36,9 @@ def _slice():
     return NIfTI_MRS_Plus([item])
 
 
+#********************************************#
+#   the voxels come apart placed and noted   #
+#********************************************#
 def test_the_voxels_come_apart_placed_and_noted():
     spectra, index = mrsi.voxels(_slice())
     assert len(spectra) == 5 and index.shape == (5, 3) and [2, 1, 0] not in index.tolist()
@@ -54,6 +60,9 @@ def test_the_voxels_come_apart_placed_and_noted():
     assert where.tolist() == [[1, 1, 0], [0, 0, 0], [2, 1, 0]], "strongest first, empty last"
 
 
+#******************************************#
+#   the fits go back on the grid as maps   #
+#******************************************#
 def test_the_fits_go_back_on_the_grid_as_maps():
     spectra, index = mrsi.voxels(_slice())
     results = [FitResult("test", ["NAA", "Cr"], {"raw": {"NAA": float(k), "Cr": 1.0}})
@@ -65,6 +74,9 @@ def test_the_fits_go_back_on_the_grid_as_maps():
     assert mrsi.maps(results, index, metabolites=["Cr"]).axes[0].get_title() == "Cr (raw)"
 
 
+#***********************************#
+#   the truth goes under each map   #
+#***********************************#
 def test_the_truth_goes_under_each_map():
     spectra, index = mrsi.voxels(_slice())
     results = [FitResult("test", ["NAA", "Cr"], {"raw": {"NAA": float(k), "Cr": 1.0}})

@@ -7,7 +7,7 @@
 # Created: 2026-09-27                                                                              #
 #                                                                                                  #
 # Purpose: The lbfgsb shim and its compiled fast path for Osprey's least-squares problems. The     #
-#          whole point is speed without a change in results, so they are held to bit identity     #
+#          whole point is speed without a change in results, so they are held to bit identity      #
 #          with the lbfgsb.m Osprey ships, in whichever runtime the session uses.                  #
 #                                                                                                  #
 ####################################################################################################

@@ -219,6 +219,9 @@ PADS = [("m, 3, 'post'", [(0, 3), (0, 0)], 0), ("m, [1 2]", [(1, 1), (2, 2)], 0)
         ("v, [0 2], 'zeros', 'pre'", [(0, 0), (2, 0)], 0), ("m, 0", [(0, 0), (0, 0)], 0)]
 
 
+#*********************************#
+#   padarray pads as numpy does   #
+#*********************************#
 def test_padarray_pads_as_numpy_does():
     """Held to numpy's constant pad in every call form, with no reference engine."""
     out = run_octave(f"""
@@ -248,6 +251,9 @@ def test_padarray_pads_as_numpy_does():
                               np.array(got["re"]) + 1j * np.array(got["im"])), call
 
 
+#**************************************************************#
+#   padarray is the image packages own where it is installed   #
+#**************************************************************#
 def test_padarray_is_the_image_packages_own_where_it_is_installed():
     """Where Octave's image package is installed, the shim gives what its padarray gives,
     bit for bit, and refuses what it cannot do instead of padding wrongly."""

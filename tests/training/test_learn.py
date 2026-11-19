@@ -50,6 +50,9 @@ from tests.models.test_models import (MLP_ACQUISITION, MLP_METABOLITES, WAND_ACQ
 class ToySource(Source):
     """One Lorentzian line per metabolite at random amplitude, a broad baseline and noise."""
 
+    #**********#
+    #   init   #
+    #**********#
     def __init__(self, metabolites, acquisition, seed=0):
         self.metabolites, self.acquisition = list(metabolites), dict(acquisition)
         self.rng = np.random.default_rng(seed)
@@ -59,6 +62,9 @@ class ToySource(Source):
         lines = np.exp(2j * np.pi * self.hz[:, None] * self.t - self.t / 0.05)
         self.basis = dict(zip(self.metabolites, lines))
 
+    #**********#
+    #   draw   #
+    #**********#
     def draw(self, n):
         amps = self.rng.uniform(0, 2, (n, len(self.metabolites)))
         components = {m: amps[:, i, None] * self.basis[m]
@@ -83,6 +89,9 @@ class CoilSource(ToySource):
 
     dim_tags = ["DIM_COIL"]
 
+    #**********#
+    #   draw   #
+    #**********#
     def draw(self, n):
         fids, truth = super().draw(n)
         coils = np.array([1.0, 0.5])
@@ -200,6 +209,9 @@ def test_a_model_learns_in_place(tmp_path):
     assert tuned.source is None             # the weights are no longer the ones loaded
 
 
+#*****************************************************#
+#   learning resumes with adams state and counts on   #
+#*****************************************************#
 def test_learning_resumes_with_adams_state_and_counts_on(tmp_path):
     source = ToySource(MLP_METABOLITES, MLP_ACQUISITION)
     MLP(MLP_METABOLITES, 602, 957, MLP_ACQUISITION).learn(source, steps=20, every=10, lr=1e-3,
@@ -215,6 +227,9 @@ def test_learning_resumes_with_adams_state_and_counts_on(tmp_path):
     assert scalars("step-30")["f"] == pytest.approx(1e-4)
 
 
+#***************************************************#
+#   a checkpoint is there only once written whole   #
+#***************************************************#
 def test_a_checkpoint_is_there_only_once_written_whole(tmp_path, monkeypatch):
     source = ToySource(MLP_METABOLITES, MLP_ACQUISITION)
 
@@ -236,12 +251,18 @@ def test_a_checkpoint_is_there_only_once_written_whole(tmp_path, monkeypatch):
     assert (tmp_path / "step-2" / OPTIMIZER).exists()
 
 
+#***********************************************************#
+#   the last checkpoint is the highest step written whole   #
+#***********************************************************#
 def test_the_last_checkpoint_is_the_highest_step_written_whole(tmp_path):
     for name in ("step-10", "step-200", "step-30", "step-400.partial"):
         (tmp_path / name).mkdir()
     assert last_checkpoint(tmp_path) == tmp_path / "step-200"
 
 
+#************************************************#
+#   a converted model learns on from step zero   #
+#************************************************#
 def test_a_converted_model_learns_on_from_step_zero(tmp_path):
     mlp = MLP(MLP_METABOLITES, 602, 957, MLP_ACQUISITION)
     mlp.recipe = {"training": {"model": "mrsuite.models.mlp.MLP", "checkpoint": {}}}  # as convert
@@ -266,6 +287,9 @@ def test_wand_weighs_each_components_error_as_told():
         WAND(["metabolites"], 0, 64, WAND_ACQUISITION, weights={"water": 1.0})
 
 
+#***************************************#
+#   the mlp learns from spectra alone   #
+#***************************************#
 @needs_fsl_mrs
 def test_the_mlp_learns_from_spectra_alone():
     """The 'spectra' objective fits the source's basis through the original signal

@@ -58,6 +58,9 @@ NAA_PRIOR = {
 }
 
 
+#***********#
+#   peaks   #
+#***********#
 def _peaks(n, dwell, f0, lines, damping=20.0):
     """Lorentzian peaks at ppm from the carrier, in NIfTI-MRS's orientation, as 31P data."""
     t = np.arange(n) * dwell
@@ -90,6 +93,9 @@ def test_result_maps_what_the_driver_returns():
     assert result.raw["ppm"]["Pi"] == pytest.approx(4.9)
 
 
+#*****************************************#
+#   one peak and no reference still map   #
+#*****************************************#
 def test_one_peak_and_no_reference_still_map():
     """A single peak comes back from Octave as scalars and a bare name; no reference peak,
     no internal scaling; a bound OXSA could not compute is no percentage."""
@@ -107,6 +113,9 @@ def test_one_peak_and_no_reference_still_map():
     assert result.raw["ppm"]["Peak1"] == 4.65
 
 
+#***************************************#
+#   non finite amplitudes are refused   #
+#***************************************#
 def test_non_finite_amplitudes_are_refused():
     out = {"names": ["A"], "results": {"amplitude": np.array([np.nan]), "chemShift": [0.0],
                                        "linewidth": [1.0], "phase": [0.0]},
@@ -147,6 +156,9 @@ def test_two_peaks_come_back_with_their_amplitudes_and_shifts():
     assert out.qc["relative_norm"] < 0.01
 
 
+#*******************************************************************#
+#   a shipped prior fits a single peak and the history names oxsa   #
+#*******************************************************************#
 @needs_octave
 def test_a_shipped_prior_fits_a_single_peak_and_the_history_names_oxsa():
     n, dwell, f0 = 1024, 1 / 5000.0, 120.3
@@ -160,6 +172,9 @@ def test_a_shipped_prior_fits_a_single_peak_and_the_history_names_oxsa():
     assert out.provenance[-1]["Program"] == "OXSA"
 
 
+#********************************************#
+#   naa is found where naa is on real data   #
+#********************************************#
 @needs_octave
 def test_naa_is_found_where_naa_is_on_real_data(spectrum):
     """The challenge spectrum as stored, centred at 4.65 ppm: OXSA's shift from the carrier
@@ -171,6 +186,9 @@ def test_naa_is_found_where_naa_is_on_real_data(spectrum):
     assert out.conc("raw")["NAA"] > 0
 
 
+#***************************************#
+#   priors offered stand on their own   #
+#***************************************#
 @needs_octave
 def test_priors_offered_stand_on_their_own():
     offered = oxsa.priors()
@@ -178,6 +196,9 @@ def test_priors_offered_stand_on_their_own():
     assert not any(name.endswith("_chooseInit") for name in offered)
 
 
+#*************************************************#
+#   a prior oxsa lacks is refused with its list   #
+#*************************************************#
 @needs_octave
 def test_a_prior_oxsa_lacks_is_refused_with_its_list():
     data = _peaks(512, 1 / 5000.0, 120.3, ((0.0, 1.0),))

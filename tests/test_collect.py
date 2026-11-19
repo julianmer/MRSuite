@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 2026-10-09                                                                              #
 #                                                                                                  #
-# Purpose: Data discovered and loaded: BIDS names and plain names give each file its name and     #
-#          group, truth files too; images and derivatives are left out; any name may be given;    #
+# Purpose: Data discovered and loaded: BIDS names and plain names give each file its name and      #
+#          group, truth files too; images and derivatives are left out; any name may be given;     #
 #          the names load in group order, spectra as batches and truth as lists.                   #
 #                                                                                                  #
 ####################################################################################################
@@ -38,6 +38,9 @@ def test_files_are_told_their_name_and_group_by_their_file_names(study):
     assert not any("T1w" in str(e.path) or "derivatives" in str(e.path) for e in entries)
 
 
+#******************************************************************#
+#   raw files and dicom folders are found by what spec2nii takes   #
+#******************************************************************#
 def test_raw_files_and_dicom_folders_are_found_by_what_spec2nii_takes(tmp_path):
     (tmp_path / "s1").mkdir()
     (tmp_path / "s1" / "T1w.nii.gz").symlink_to("not/fetched/T1w.nii.gz")   # git-annex, no content
@@ -59,6 +62,9 @@ def test_raw_files_and_dicom_folders_are_found_by_what_spec2nii_takes(tmp_path):
         ("s1/sub-01_acq-02_slaser_PFL", "mm", "twix", "sub-01_acq-02_svs_slaser_mm_PFL.dat")]
 
 
+#*****************************************************************#
+#   truth in a folder is found by its name and a sidecar is not   #
+#*****************************************************************#
 def test_truth_in_a_folder_is_found_by_its_name_and_a_sidecar_is_not(study):
     (study / "sub-02" / "mrs" / "sub-02_acq-press_truth.json").write_text('{"NAA": 12.0}')
     (study / "sub-02" / "mrs" / "sub-02_acq-press_svs.json").write_text('{"EchoTime": 0.03}')
@@ -71,6 +77,9 @@ def test_truth_in_a_folder_is_found_by_its_name_and_a_sidecar_is_not(study):
         ("truth", "truth", "sub-02_acq-press_truth.json")]
 
 
+#***********************************************#
+#   names and groups can be set right by hand   #
+#***********************************************#
 def test_names_and_groups_can_be_set_right_by_hand(study):
     """A name that misled is put right by the file's relative path, to any name; '' drops
     the file."""
@@ -82,6 +91,9 @@ def test_names_and_groups_can_be_set_right_by_hand(study):
         ("extra/press_PFL", "data"), ("mm-run", "macro")]
 
 
+#*****************************************************#
+#   files chosen anywhere and tuples become entries   #
+#*****************************************************#
 def test_files_chosen_anywhere_and_tuples_become_entries(study):
     chosen = [study / "extra/press_mm_PFL.nii.gz", study / "sub-02/mrs/sub-02_acq-press_svs.nii.gz",
               study / "nothing.txt", study / "conc.csv"]
@@ -102,11 +114,17 @@ def test_files_chosen_anywhere_and_tuples_become_entries(study):
         collect.as_entries([(str(chosen[0]), "", "x")])
 
 
+#***************************************************#
+#   names come out known ones first then as given   #
+#***************************************************#
 def test_names_come_out_known_ones_first_then_as_given():
     assert collect.order(["metab", "truth", "data", "metab", "water", "extra"]) == \
         ["data", "water", "truth", "metab", "extra"]
 
 
+#******************************************************************************#
+#   a file named after its spectrum groups with it and numbers sort by value   #
+#******************************************************************************#
 def test_a_file_named_after_its_spectrum_groups_with_it_and_numbers_sort_by_value(tmp_path):
     """sub-1_svs_truth with sub-1_svs; sub-1_press_ref with sub-1_press, not with sub-10;
     dataset2 before dataset10, so a truth table in dataset order lines up."""
@@ -128,6 +146,9 @@ def test_a_file_named_after_its_spectrum_groups_with_it_and_numbers_sort_by_valu
         ["dataset1", "dataset2", "dataset10"]
 
 
+#***************************************************************#
+#   a folder never runs a python file but one chosen is truth   #
+#***************************************************************#
 def test_a_folder_never_runs_a_python_file_but_one_chosen_is_truth(tmp_path):
     (tmp_path / "plot_gt.py").write_text("raise SystemExit('ran')")
 
@@ -135,6 +156,9 @@ def test_a_folder_never_runs_a_python_file_but_one_chosen_is_truth(tmp_path):
     assert [e.format for e in collect.entries([tmp_path / "plot_gt.py"])] == ["truth"]
 
 
+#************************************************#
+#   a folder a format reads whole is one entry   #
+#************************************************#
 def test_a_folder_a_format_reads_whole_is_one_entry(tmp_path):
     """A Varian .fid, a DICOM series whose files have no extension; a Philips .SPAR goes
     with its .SDAT and is read with it."""
@@ -152,6 +176,9 @@ def test_a_folder_a_format_reads_whole_is_one_entry(tmp_path):
     assert found == chosen == [("scan.fid", "varian"), ("series", "dicom"), ("x.SDAT", "philips")]
 
 
+#*****************************************************************************#
+#   raw files load as spec2nii takes them and a reference inside goes apart   #
+#*****************************************************************************#
 def test_raw_files_load_as_spec2nii_takes_them_and_a_reference_inside_goes_apart(tmp_path,
                                                                                  monkeypatch,
                                                                                  spectrum):
@@ -177,6 +204,9 @@ def test_raw_files_load_as_spec2nii_takes_them_and_a_reference_inside_goes_apart
     assert list(collect.load([(tmp_path / "P1.7", "data", "p")])) == ["data", "water"]
 
 
+#*******************************************#
+#   entries given load in the order given   #
+#*******************************************#
 def test_entries_given_load_in_the_order_given(study, monkeypatch, spectrum):
     """Not sorted again: a truth table in the caller's order must stay lined up."""
     from nifti_mrs_plus import NIfTI_MRS_Plus
@@ -208,6 +238,9 @@ def test_a_study_loads_name_by_name_in_group_order(study, spectrum):
         ["group", "name", "format", "path"]
 
 
+#***************************************************#
+#   files only named apart pair without a warning   #
+#***************************************************#
 def test_files_only_named_apart_pair_without_a_warning(tmp_path, spectrum):
     """data.nii.gz and water.nii.gz share no group; there is nothing to line up by."""
     import warnings
@@ -220,6 +253,9 @@ def test_files_only_named_apart_pair_without_a_warning(tmp_path, spectrum):
     assert [len(v.list()) for v in out.values()] == [1, 1]
 
 
+#*********************************************************#
+#   as many of each but not group by group is warned of   #
+#*********************************************************#
 def test_as_many_of_each_but_not_group_by_group_is_warned_of(study):
     """One subject without its reference, another without its spectrum: the numbers
     agree, and by position the first's spectrum would get the second's reference."""
@@ -233,6 +269,9 @@ def test_as_many_of_each_but_not_group_by_group_is_warned_of(study):
     assert [len(v.list()) for v in out.values()] == [2, 2]
 
 
+#*************************************************************#
+#   truth loads as a list in group order beside its spectra   #
+#*************************************************************#
 def test_truth_loads_as_a_list_in_group_order_beside_its_spectra(study):
     for k, sub in enumerate(("sub-01/ses-01/mrs/sub-01_ses-01", "sub-02/mrs/sub-02")):
         (study / f"{sub}_acq-press_gt.json").write_text(f'{{"NAA": {10 + k}}}')
@@ -248,6 +287,9 @@ def test_truth_loads_as_a_list_in_group_order_beside_its_spectra(study):
         collect.load([(e.path, "data", e.group, e.format) for e in chosen])
 
 
+#**************************************#
+#   a folder without spectra says so   #
+#**************************************#
 def test_a_folder_without_spectra_says_so(tmp_path):
     with pytest.raises(ValueError, match="no MRS files found"):
         collect.load(tmp_path)
@@ -260,6 +302,9 @@ COWS = Path(__file__).resolve().parents[1] / "data" / "openneuro_ds006812" / "su
     / "sourcedata"
 
 
+#****************************************************#
+#   a cows subjects twix files load by their names   #
+#****************************************************#
 @pytest.mark.skipif(not (COWS / "sub-01_acq-01_svs_slaser_vapor7_metab_PFL.dat").exists(),
                     reason="COWS raw data not fetched (git annex get)")
 def test_a_cows_subjects_twix_files_load_by_their_names():

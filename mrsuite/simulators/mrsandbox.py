@@ -8,8 +8,8 @@
 #                                                                                                  #
 # Purpose: MRSandbox as a simulator of MRSuite: pulse sequences from its library or a Pulseq file, #
 #          drawn as diagrams, acquisitions of its virtual scanner on its virtual brain as          #
-#          NIfTI-MRS+ with the concentrations that made them as truth, and the basis set of the   #
-#          same simulation. MRSandbox is Julian Merkofer's own package (github.com/julianmer/     #
+#          NIfTI-MRS+ with the concentrations that made them as truth, and the basis set of the    #
+#          same simulation. MRSandbox is Julian Merkofer's own package (github.com/julianmer/      #
 #          MRSandbox); it says how to install itself when missing.                                 #
 #                                                                                                  #
 ####################################################################################################

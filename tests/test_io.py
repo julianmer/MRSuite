@@ -263,6 +263,9 @@ def test_a_measured_spectrum_becomes_a_basis_function_on_the_basis_own_axis():
                                            dim_tags=["DIM_COIL", None, None])})
 
 
+#****************************************************************************#
+#   basis sets merge on the first ones axis and a shared name is kept once   #
+#****************************************************************************#
 def test_basis_sets_merge_on_the_first_ones_axis_and_a_shared_name_is_kept_once():
     """Another set at twice the bandwidth lands where it was; a name in both is refused
     until keep says which one, and keep leaves out what it does not name."""
@@ -292,6 +295,9 @@ def test_basis_sets_merge_on_the_first_ones_axis_and_a_shared_name_is_kept_once(
                keep={"NAA": "basis"})
 
 
+#***************#
+#   naa basis   #
+#***************#
 def naa_basis():
     """One function, NAA at 2.01 ppm, 2048 points at 4000 Hz."""
     from mrsuite.core.basis import Basis
@@ -301,6 +307,9 @@ def naa_basis():
                  4000.0, sf)
 
 
+#*****************#
+#   mm spectrum   #
+#*****************#
 def mm_spectrum():
     """A measured spectrum, a peak at 0.9 ppm, 4096 points at 8000 Hz."""
     from nifti_mrs.create_nmrs import gen_nifti_mrs
@@ -343,6 +352,9 @@ def test_ground_truth_is_read_from_every_file_it_comes_in(tmp_path):
         assert io.truth(tmp_path / name) == expected, name
 
 
+#***************************************************************************#
+#   truth tables and variables in every layout give the spectra they hold   #
+#***************************************************************************#
 def test_truth_tables_and_variables_in_every_layout_give_the_spectra_they_hold(tmp_path):
     """A metabolite column with a concentration column per spectrum, in CSV too; a row per
     spectrum with an index and an id column left out; a variable per metabolite."""
@@ -362,6 +374,9 @@ def test_truth_tables_and_variables_in_every_layout_give_the_spectra_they_hold(t
         assert io.truth(tmp_path / name) == expected, name
 
 
+#**************************************************#
+#   a table that cannot be read right is refused   #
+#**************************************************#
 def test_a_table_that_cannot_be_read_right_is_refused(tmp_path):
     (tmp_path / "repeated.csv").write_text("spectrum,metabolite,concentration\n1,NAA,12\n"
                                            "2,NAA,11\n")
@@ -373,6 +388,9 @@ def test_a_table_that_cannot_be_read_right_is_refused(tmp_path):
         io.truth(tmp_path / "bare.csv")
 
 
+#**************************************************#
+#   truth that cannot be told says what it found   #
+#**************************************************#
 def test_truth_that_cannot_be_told_says_what_it_found(tmp_path):
     from scipy.io import savemat
 
@@ -661,6 +679,9 @@ def test_reading_a_basis_set_leaves_basics_folder_as_it_was():
     assert sorted(SAMPLES.parent.rglob("*")) == before
 
 
+#*******************************************************#
+#   what the caller gave a basis set is on its record   #
+#*******************************************************#
 ##############
 #   record   #
 ##############
@@ -673,6 +694,9 @@ def test_what_the_caller_gave_a_basis_set_is_on_its_record():
     assert io.basis(files, te=30).source["given"] == {"te": 30}
 
 
+#*****************************************************#
+#   a basis file is written anew when basic changes   #
+#*****************************************************#
 ####################
 #   basic commit   #
 ####################
@@ -690,6 +714,9 @@ def test_a_basis_file_is_written_anew_when_basic_changes(monkeypatch):
     assert naa.lcmodel() != path and naa.lcmodel().is_file()
 
 
+#*************************************************************#
+#   a basis built by hand from numpy numbers has a checksum   #
+#*************************************************************#
 ###############
 #   by hand   #
 ###############

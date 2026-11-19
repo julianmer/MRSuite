@@ -6,9 +6,9 @@
 #                                                                                                  #
 # Created: 10/11/26                                                                                #
 #                                                                                                  #
-# Purpose: Fits compared with each other, without a truth, by SpecVis (Zöllner et al., NMR        #
+# Purpose: Fits compared with each other, without a truth, by SpecVis (Zöllner et al., NMR         #
 #          Biomed 2021): the Osprey group's R functions over the results of several linear-        #
-#          combination algorithms, vendors or groups, run as published in an R process of their   #
+#          combination algorithms, vendors or groups, run as published in an R process of their    #
 #          own. Its raincloud, box, violin, correlation and Bland-Altman plots and its             #
 #          statistics take one table, which MRSuite writes from its fit results, or which SpecVis  #
 #          reads from Osprey's, LCModel's and TARQUIN's own files.                                 #

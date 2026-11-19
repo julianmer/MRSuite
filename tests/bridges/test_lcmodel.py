@@ -87,6 +87,9 @@ def test_a_basis_lcmodel_cannot_read_is_an_error_not_an_empty_fit(spectrum, tmp_
         lcmodel.fit(spectrum, str(broken))
 
 
+#***************************#
+#   a fit runs end to end   #
+#***************************#
 def test_a_fit_runs_end_to_end(spectrum):
     """Asserted on physiology, not on stored numbers: a mis-scaled or mirrored spectrum
     still fits and still returns finite values, but not with these ratios."""

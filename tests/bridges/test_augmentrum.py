@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Augmentrum's modules run as steps on a batch, record themselves, and are listed and    #
-#          described from its own registry.                                                       #
+# Purpose: Augmentrum's modules run as steps on a batch, record themselves, and are listed and     #
+#          described from its own registry.                                                        #
 #                                                                                                  #
 ####################################################################################################
 import numpy as np
@@ -19,6 +19,9 @@ pytest.importorskip("augmentrum")
 from mrsuite.bridges import augmentrum                                   # noqa: E402
 
 
+#*************#
+#   spectra   #
+#*************#
 def _spectra(n: int = 2) -> NIfTI_MRS_Plus:
     t = np.arange(512) * 2.5e-4
     fid = np.exp(2j * np.pi * (2.0 - 4.65) * 123.2 * t - t / 0.05)
@@ -28,6 +31,9 @@ def _spectra(n: int = 2) -> NIfTI_MRS_Plus:
     return NIfTI_MRS_Plus(spectra)
 
 
+#***************************************************#
+#   a module runs on the batch and records itself   #
+#***************************************************#
 def test_a_module_runs_on_the_batch_and_records_itself():
     clean = _spectra()
     noisy = augmentrum.bridge.noise(clean, sigma_frac=0.05, seed=0)
@@ -46,6 +52,9 @@ def test_a_module_runs_on_the_batch_and_records_itself():
     assert many.list()[0].shape[-1] == 4 and "DIM_DYN" in many.list()[0].dim_tags
 
 
+#***********************************#
+#   the registry is the catalogue   #
+#***********************************#
 def test_the_registry_is_the_catalogue():
     names = augmentrum.bridge.available()
     assert "noise" in names and "baseline_bspline" in names, "modules and their fixed forms"

@@ -952,6 +952,9 @@ DIMS = {"DIM_COIL": "coils", "DIM_DYN": "transients", "DIM_EDIT": "sub-spectra",
         "DIM_MEAS": "measurements", "DIM_ISIS": "ISIS", "DIM_INDIRECT_0": "indirect"}
 
 
+#***********#
+#   thumb   #
+#***********#
 def thumb(value: Any, points: int = 120, limit: int = 32, mask: Any = None) -> Dict[str, Any]:
     """
     A small picture of a value, for its block, with a line saying what it is.

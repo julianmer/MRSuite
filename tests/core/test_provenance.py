@@ -117,6 +117,9 @@ def test_an_entry_records_files_portably(tmp_path):
     assert details["kwargs"] == {"basis": file}
 
 
+#*******************************************************#
+#   an entry records folders and paths to be portably   #
+#*******************************************************#
 def test_an_entry_records_folders_and_paths_to_be_portably(tmp_path):
     """A fit's output folder, given or yet to be made, is a path too."""
     details = json.loads(provenance.entry("LCModel", "6.3", "fit", {"kwargs": {

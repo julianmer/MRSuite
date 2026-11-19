@@ -56,6 +56,9 @@ CHALLENGES = [pytest.param(challenge2016, {}, id="ismrm2016", marks=needs_2016),
                            marks=needs_mrsi)]
 
 
+#*******************************************#
+#   each prior names every basis function   #
+#*******************************************#
 @pytest.mark.parametrize("challenge, where", CHALLENGES)
 def test_each_prior_names_every_basis_function(challenge, where, tmp_path):
     names = set(challenge.basis_fids(**where))

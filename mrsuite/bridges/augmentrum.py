@@ -6,10 +6,10 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: Bridge onto Augmentrum's augmentation modules as pipeline steps: a registry name       #
-#          makes the module with the arguments given and runs it on the batch, and on its water   #
-#          reference where one is wired in. Augmentrum takes NIfTI-MRS+ as MRSuite holds it and   #
-#          records every module in ProcessingApplied itself.                                      #
+# Purpose: Bridge onto Augmentrum's augmentation modules as pipeline steps: a registry name        #
+#          makes the module with the arguments given and runs it on the batch, and on its water    #
+#          reference where one is wired in. Augmentrum takes NIfTI-MRS+ as MRSuite holds it and    #
+#          records every module in ProcessingApplied itself.                                       #
 #                                                                                                  #
 ####################################################################################################
 

@@ -177,6 +177,9 @@ def test_fsl_mrs_gives_what_its_command_line_gives(spectrum, tmp_path):
     same(fsl_mrs.fit(spectrum, CHALLENGE_BASIS).conc("internal"), own, rel=1e-9)
 
 
+#*******************************************************#
+#   fsl mrs gives what its command line gives in vivo   #
+#*******************************************************#
 @in_vivo
 def test_fsl_mrs_gives_what_its_command_line_gives_in_vivo(vivo, tmp_path):
     # the basis set as published, a folder of FSL-MRS' own files; the bridge fits with it
@@ -198,6 +201,9 @@ def test_tarquin_gives_what_its_command_line_gives(spectrum, tmp_path):
     same(tarquin.fit(spectrum, CHALLENGE_BASIS).conc("raw"), own, rel=1e-6)
 
 
+#*******************************************************#
+#   tarquin gives what its command line gives in vivo   #
+#*******************************************************#
 @in_vivo
 @needs_tarquin
 def test_tarquin_gives_what_its_command_line_gives_in_vivo(vivo, tmp_path):
@@ -220,6 +226,9 @@ def test_lcmodel_gives_what_its_binary_gives(spectrum, tmp_path):
     same(lcmodel.fit(spectrum, CHALLENGE_BASIS).conc("raw"), own, rel=1e-6)
 
 
+#*************************************************#
+#   lcmodel gives what its binary gives in vivo   #
+#*************************************************#
 @in_vivo
 @needs_lcmodel
 def test_lcmodel_gives_what_its_binary_gives_in_vivo(vivo, tmp_path):
@@ -242,6 +251,9 @@ def test_spant_gives_what_its_functions_give(spectrum, tmp_path):
     same(ours, {name: float(row[name]) for name in ours}, rel=1e-3)
 
 
+#*************************************************#
+#   spant gives what its functions give in vivo   #
+#*************************************************#
 @in_vivo
 def test_spant_gives_what_its_functions_give_in_vivo(vivo, tmp_path):
     # ABfit's answer depends on the size of the numbers it is handed: these data, of

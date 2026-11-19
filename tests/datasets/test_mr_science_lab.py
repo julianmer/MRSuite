@@ -6,8 +6,8 @@
 #                                                                                                  #
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
-# Purpose: The MR SCIENCE Lab's basis sets and synthetic spectra read the right way round, named  #
-#          as the repository names them; fetched once, so these run on what is already here.      #
+# Purpose: The MR SCIENCE Lab's basis sets and synthetic spectra read the right way round, named   #
+#          as the repository names them; fetched once, so these run on what is already here.       #
 #                                                                                                  #
 ####################################################################################################
 import numpy as np
@@ -24,6 +24,9 @@ needs_spectrum = pytest.mark.skipif(
     reason="the imperfect 20 Hz² spectrum is not fetched")
 
 
+#*************************************************#
+#   a marss basis set reads the right way round   #
+#*************************************************#
 @needs_set
 def test_a_marss_basis_set_reads_the_right_way_round():
     basis = lab.basis("press", "siemens", 30, 4000, 2048, metabolites=["NAA", "Cr", "Cho"])
@@ -34,6 +37,9 @@ def test_a_marss_basis_set_reads_the_right_way_round():
     assert basis.te == 30 and basis.seq == "PRESS" and "mrs-basis-sets" in basis.source["repository"]
 
 
+#*************************************************************#
+#   a synthetic spectrum reads as nifti mrs with its source   #
+#*************************************************************#
 @needs_spectrum
 def test_a_synthetic_spectrum_reads_as_nifti_mrs_with_its_source():
     spectra = lab.spectrum("imperfect", 20)
@@ -45,6 +51,9 @@ def test_a_synthetic_spectrum_reads_as_nifti_mrs_with_its_source():
     assert step["Method"].endswith("mr_science_lab.spectrum") and "INSPECTOR" in step["Details"]
 
 
+#*********************************#
+#   names follow the repository   #
+#*********************************#
 def test_names_follow_the_repository():
     assert lab._plain(16.5) == "16.5" and lab._plain(30) == "30" and lab._plain(4000.0) == "4000"
     with pytest.raises(KeyError):

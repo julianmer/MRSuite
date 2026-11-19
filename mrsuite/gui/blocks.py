@@ -1022,6 +1022,9 @@ DEFAULTS = {"augmentrum": "augment"}
 PREFIXES["suspect"] = {"load_": "data"}
 
 
+#****************#
+#   categories   #
+#****************#
 def categories(bridge: str) -> Dict[str, str]:
     """Every function of a toolbox with the group it belongs to, a key of GROUPS: 'other'
     where nothing says."""

@@ -363,6 +363,9 @@ def test_a_node_states_its_parameters_as_its_gui_does():
     assert "from 1 to 50" in help_
 
 
+#********************************************************#
+#   a parameter python cannot spell still goes by name   #
+#********************************************************#
 def test_a_parameter_python_cannot_spell_still_goes_by_name():
     signature, help_ = mrspeclab.bridge.about("AverageBlock")
 

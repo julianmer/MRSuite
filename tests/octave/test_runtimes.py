@@ -99,6 +99,9 @@ def test_sessions_keep_their_exchange_files_apart(runtime):
         b.exit()
 
 
+#***************************#
+#   shims are on the path   #
+#***************************#
 @runtimes
 def test_shims_are_on_the_path(runtime, bridges):
     """The shims are added last so they sit at the front, on either runtime.

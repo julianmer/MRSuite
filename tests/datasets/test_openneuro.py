@@ -6,7 +6,7 @@
 #                                                                                                  #
 # Created: 2026-10-15                                                                              #
 #                                                                                                  #
-# Purpose: The OpenNeuro datasets load one subject at a time by what their files are, and say     #
+# Purpose: The OpenNeuro datasets load one subject at a time by what their files are, and say      #
 #          plainly when the subject's content is not fetched from the annex.                       #
 #                                                                                                  #
 ####################################################################################################
@@ -118,6 +118,9 @@ def test_a_file_spec2nii_cannot_read_is_left_out_and_named(tmp_path, monkeypatch
     assert len(data) == len(water) == len(mm) == len(mm_water) == 1
 
 
+#*************#
+#   spectra   #
+#*************#
 def _spectra(n):
     """Spectra as COWS' come from spec2nii: the water reference beside the suppressed
     transients on DIM_USER_0."""
@@ -149,6 +152,9 @@ def _snapshot(tmp_path, monkeypatch, sizes):
     return openneuro.DATA / "openneuro_ds006812"
 
 
+#****************************************************************#
+#   an install downloads a subject at the pinned snapshot once   #
+#****************************************************************#
 def test_an_install_downloads_a_subject_at_the_pinned_snapshot_once(tmp_path, monkeypatch):
     root = _snapshot(tmp_path, monkeypatch, {"a.dat": 1000, "b.dat": 1000})
     monkeypatch.setattr(collect, "discover", lambda folder: [])
@@ -165,6 +171,9 @@ def test_an_install_downloads_a_subject_at_the_pinned_snapshot_once(tmp_path, mo
         openneuro.load("ds006812", "sub-99")
 
 
+#*******************************************#
+#   a subject half downloaded is not kept   #
+#*******************************************#
 def test_a_subject_half_downloaded_is_not_kept(tmp_path, monkeypatch):
     root = _snapshot(tmp_path, monkeypatch, {"a.dat": 1000, "b.dat": 999})
 
@@ -173,6 +182,9 @@ def test_a_subject_half_downloaded_is_not_kept(tmp_path, monkeypatch):
     assert not list(root.iterdir())
 
 
+#**********************************************************#
+#   an install downloads the snapshot the submodule pins   #
+#**********************************************************#
 @pytest.mark.parametrize("dataset", sorted(openneuro.DATASETS))
 def test_an_install_downloads_the_snapshot_the_submodule_pins(dataset):
     import subprocess
@@ -193,6 +205,9 @@ def test_a_datasets_basis_is_pinned_to_a_commit_and_named_by_function():
         assert dataset in openneuro.DATASETS and len(commit) == 40 and len(names) == len(set(names))
 
 
+#**************************************************#
+#   the cows basis reads with where it came from   #
+#**************************************************#
 @pytest.mark.skipif(not (openneuro.DATA / "basis_sets" / "TE26_basis_summed").is_dir(),
                     reason="the ds006812 basis is not fetched")
 def test_the_cows_basis_reads_with_where_it_came_from():
@@ -203,6 +218,9 @@ def test_the_cows_basis_reads_with_where_it_came_from():
     assert basis.source["origin"] == "Converted from SLASER_Siemens26.basis"
 
 
+#***************************************#
+#   a dataset without a basis says so   #
+#***************************************#
 def test_a_dataset_without_a_basis_says_so():
     with pytest.raises(ValueError, match="no basis set for 'ds005371'"):
         openneuro.basis("ds005371")

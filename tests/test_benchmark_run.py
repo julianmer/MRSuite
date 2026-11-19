@@ -150,6 +150,9 @@ def test_an_osprey_fit_is_given_half_an_hour(tmp_path):
     assert CALLS == [] and run.read(tmp_path / "challenge2016" / "toy")[1] == {}
 
 
+#*****************************************************************#
+#   a failed spectrum is recorded scored as omitted and retried   #
+#*****************************************************************#
 def test_a_failed_spectrum_is_recorded_scored_as_omitted_and_retried(tmp_path):
     data, _, _ = challenge2016.load(3)
     BROKEN.add(float(abs(data.list()[1][:].ravel()[0])))
@@ -169,6 +172,9 @@ def test_a_failed_spectrum_is_recorded_scored_as_omitted_and_retried(tmp_path):
     assert len(CALLS) == 1 and run.read(tmp_path / "challenge2016" / "toy")[1] == {}
 
 
+#**************************************************************#
+#   a named group of spectra is scored in a table of its own   #
+#**************************************************************#
 @needs_2016
 def test_a_named_group_of_spectra_is_scored_in_a_table_of_its_own(tmp_path):
     _toy_run(tmp_path)
@@ -179,6 +185,9 @@ def test_a_named_group_of_spectra_is_scored_in_a_table_of_its_own(tmp_path):
     assert used == {"challenge2016": 9, "challenge2016-first": 6}      # 3 metabolites each
 
 
+#***************************************************************#
+#   a group may be given lazily and the tables picked by glob   #
+#***************************************************************#
 @needs_2016
 def test_a_group_may_be_given_lazily_and_the_tables_picked_by_glob(tmp_path):
     """The MRSI groups read the release when scored, not when the config loads; a glob
@@ -192,6 +201,9 @@ def test_a_group_may_be_given_lazily_and_the_tables_picked_by_glob(tmp_path):
     assert sorted(p.stem for p in (tmp_path / "scores").glob("*.csv")) == ["challenge2016-first"]
 
 
+#****************************************************************************#
+#   a group where no spectrum was fitted is left out and the others scored   #
+#****************************************************************************#
 @needs_2016
 def test_a_group_where_no_spectrum_was_fitted_is_left_out_and_the_others_scored(tmp_path):
     data, _, _ = challenge2016.load(3)
@@ -202,6 +214,9 @@ def test_a_group_where_no_spectrum_was_fitted_is_left_out_and_the_others_scored(
     assert sorted(tables) == ["challenge2016"]
 
 
+#********************************************************************#
+#   where one workers part fails only its spectra are fitted again   #
+#********************************************************************#
 @needs_2016
 def test_where_one_workers_part_fails_only_its_spectra_are_fitted_again(tmp_path, monkeypatch):
     data, _, _ = challenge2016.load(3)
@@ -299,6 +314,9 @@ def _scaled(factor):
     return step
 
 
+#******************************************************#
+#   changed water or step output is not resumed into   #
+#******************************************************#
 @needs_2016
 def test_changed_water_or_step_output_is_not_resumed_into(tmp_path):
     _toy_run(tmp_path / "step", methods={"toy": config.Fit(toy, before=(_scaled(1.0),))})
@@ -359,6 +377,9 @@ def test_every_stage_names_what_the_config_defines():
     assert config.METHODS["tarquin-water"].water == challenge2016.WATER["tarquin"]
 
 
+#*********************************************#
+#   each wand run is a step of its own name   #
+#*********************************************#
 def test_each_wand_run_is_a_step_of_its_own_name():
     """A job records its steps by name, so two WANDs never pass for one another."""
     for wand, remove in config.WANDS.items():
@@ -369,6 +390,9 @@ def test_each_wand_run_is_a_step_of_its_own_name():
         len(config.WANDS)
 
 
+#*********************************************************#
+#   a trained model is its runs last checkpoint by step   #
+#*********************************************************#
 def test_a_trained_model_is_its_runs_last_checkpoint_by_step(tmp_path):
     for step in (942208, 7537664, 471104):
         (tmp_path / "run" / f"step-{step}").mkdir(parents=True)

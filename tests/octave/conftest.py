@@ -98,6 +98,9 @@ COMPUTER = """
 """
 
 
+#**********************#
+#   spm12 for matlab   #
+#**********************#
 @lru_cache(maxsize=None)
 def spm12_for_matlab():
     """SPM12 with MEX files for this MATLAB. It ships them for Intel Macs, Linux and
@@ -112,6 +115,9 @@ def spm12_for_matlab():
     return spm
 
 
+#****************#
+#   run matlab   #
+#****************#
 def run_matlab(body, datafile=None, timeout=900):
     """Run ``body`` in MATLAB, with no shims on the path.
 

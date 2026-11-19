@@ -121,6 +121,9 @@ def test_a_noise_window_on_the_metabolites_is_refused():
         vespa.fit(data, SINGLETS)
 
 
+#*********************************************#
+#   the noise window moves to the free tail   #
+#*********************************************#
 @needs_vespa
 def test_the_noise_window_moves_to_the_free_tail():
     """At 1000 Hz the upfield tail holds the metabolites but the downfield one is free,
@@ -134,6 +137,9 @@ def test_the_noise_window_moves_to_the_free_tail():
     assert 0.0 < out.crlb("percentage")["NAA"] < 20.0
 
 
+#*************************************************************#
+#   the noise window takes the upfield tail when it is free   #
+#*************************************************************#
 @needs_vespa
 def test_the_noise_window_takes_the_upfield_tail_when_it_is_free():
     """A line downfield of the water at 7 ppm and none below 3 ppm: at 1000 Hz only the

@@ -1,6 +1,6 @@
 ####################################################################################################
 # Publishes MRSuite to PyPI when a version tag ("v0.1.0"; mrsuite/__init__.py's __version__ is
-# the source of truth) is pushed. Trusted publishing: PyPI trusts this workflow in the "pypi"
+# the source of truth) is pushed and the tests pass on it. Trusted publishing: PyPI trusts this workflow in the "pypi"
 # environment, so no token is stored. The wheel holds MRSuite alone; the toolboxes, models and
 # datasets it uses come on first use (see mrsuite/externals.py).
 ####################################################################################################
@@ -14,8 +14,12 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   pypi:
     name: publish to PyPI
+    needs: tests
     runs-on: ubuntu-24.04
     environment: pypi
     permissions:

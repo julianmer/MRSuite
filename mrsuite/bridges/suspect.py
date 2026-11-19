@@ -97,7 +97,7 @@ class SuspectBridge(Bridge):
 
     def __init__(self):
         super().__init__()
-        self._like: Optional[NIFTI_MRS] = None       # the spectrum of the call under way
+        self._like: Optional[NIFTI_MRS] = None       # the data of the call under way
 
     #*************#
     #   resolve   #
@@ -112,16 +112,30 @@ class SuspectBridge(Bridge):
     #   to toolbox   #
     #****************#
     def _to_toolbox(self, obj):
-        self._like = obj
+        if self._like is None:                       # the first spectrum is the data
+            self._like = obj
         return _suspect(obj)
 
     #******************#
     #   from toolbox   #
     #******************#
     def _from_toolbox(self, obj):
-        if isinstance(obj, np.ndarray) and np.iscomplexobj(obj) and obj.ndim:
-            return _nifti(obj, self._like) if self._like is not None else _read(obj)
+        """The data's spectra back on the data's header, a reader's on its own; anything
+        else (the weights of svd_weighting, an estimate) as suspect gave it."""
+        like = self._like
+        if like is None and isinstance(obj, suspect.MRSData):      # a reader took no data
+            return _read(obj)
+        if like is not None and isinstance(obj, np.ndarray) and np.iscomplexobj(obj) \
+                and obj.ndim and obj.shape[-1] == like.shape[3]:
+            return _nifti(obj, like)
         return obj
+
+    #*********#
+    #   run   #
+    #*********#
+    def _run(self, func, target, *args, **kwargs):
+        self._like = None                            # each call's own, never the last one's
+        return super()._run(func, target, *args, **kwargs)
 
     #***************#
     #   available   #
@@ -221,7 +235,7 @@ def read(files: Union[str, Path, Sequence[Union[str, Path]]], format: str = "twi
     """
     items = []
     for file in [files] if isinstance(files, (str, Path)) else files:
-        item = bridge._from_toolbox(FUNCTIONS[READERS[format]](str(file)))
+        item = _read(FUNCTIONS[READERS[format]](str(file)))
         provenance.append(item, provenance.entry("suspect", bridge.version(), READERS[format],
                                                  {"file": str(file)}))
         items.append(item)

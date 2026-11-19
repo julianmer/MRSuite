@@ -41,6 +41,32 @@ def test_the_coils_combine_and_the_axes_come_back():
     assert mrs.shape == (4, 2, 512) and mrs.te == 30.0 and mrs.ppm0 == 4.65
 
 
+def test_a_file_read_after_a_call_keeps_its_own_header(monkeypatch):
+    """A reader has no spectrum to take the header from, and must not take the last call's."""
+    import suspect as toolbox
+
+    suspect.bridge.combine_channels(_acquired())
+    read = toolbox.MRSData(np.ones((3, 256), dtype=complex), 5e-4, 297.2, te=20.0)
+    monkeypatch.setitem(suspect.FUNCTIONS, "load_twix", lambda file: read)
+    item = suspect.read("scan.dat").list()[0]
+    assert item.shape == (1, 1, 1, 256, 3) and item.dwelltime == 5e-4
+    assert item.spectrometer_frequency[0] == 297.2 and item.hdr_ext["EchoTime"] == 0.02
+    called = suspect.bridge.load_twix("scan.dat")           # the reader itself, as a block calls it
+    assert called.shape == (1, 1, 1, 256, 3) and called.hdr_ext["EchoTime"] == 0.02
+
+
+def test_the_weights_stay_weights_and_combine_the_data():
+    """svd_weighting's result is one number a coil, not a spectrum; handed on, the result
+    is the data's, on the data's axes."""
+    raw = _acquired()
+    weights = suspect.bridge.svd_weighting(raw)[0]
+    assert isinstance(weights, np.ndarray) and weights.shape == (2,)
+    item = suspect.bridge.combine_channels(raw, weights).list()[0]
+    assert item.shape == (1, 1, 1, 512, 4) and list(item.dim_tags)[:1] == ["DIM_DYN"]
+    assert np.allclose(np.asarray(item[:]),
+                       np.asarray(suspect.bridge.combine_channels(raw).list()[0][:]))
+
+
 def test_the_written_steps_apply_what_suspect_estimates():
     turned = _acquired(coils=1, transients=1, phase=0.8)
     phased = suspect.phasing(turned, method="mag_real")

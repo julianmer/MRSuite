@@ -129,6 +129,11 @@ def test_fid_a_dispatches_a_function_mrsuite_never_wraps(spectrum):
     out = fid_a.op_freqrange(spectrum, 1.0, 4.0)
 
     assert out.shape[3] < spectrum.shape[3], "frequency range should have cropped the FID"
+    # on the axis the result states, as FID-A's own struct has it: NAA where NAA is
+    struct = fid_a.bridge.codec.nifti2fida(out)
+    ppm, spec = np.asarray(struct["ppm"]).ravel(), np.asarray(struct["specs"]).ravel()
+    assert 1.0 < ppm.min() < 1.02 and 3.98 < ppm.max() < 4.0
+    assert abs(ppm[np.argmax(np.abs(spec))] - 2.01) < 0.1
 
 
 #*************#
@@ -250,6 +255,11 @@ def test_an_operation_over_a_dimension_the_data_lacks_declines(spectra, bridge, 
     assert why in module.bridge._skipped[0]
 
 
+def test_a_loaders_own_struct_is_not_declined():
+    """A struct from FID-A's loaders has no NIfTI-MRS tags to read: FID-A decides."""
+    assert fid_a.bridge._skip_reason("op_averaging", ({"fids": np.zeros((8, 4))},), {}) is None
+
+
 @needs_octave
 def test_a_declined_call_gives_back_as_many_outputs_as_asked_for(spectra):
     out, metric, bad = fid_a.op_rmbadaverages(spectra, 3, "t", nout=3)
@@ -322,6 +332,8 @@ def test_a_fid_a_step_keeps_the_header_and_the_history(spectrum):
     after = fid_a.op_addphase(before, 30.0)
 
     assert after.hdr_ext["EchoTime"] == 0.03 and after.SpecFreqChemShift == 4.70
+    # FID-A builds the padded axis at its own 4.65, which is its label and no move
+    assert fid_a.op_zeropad(before, 2).SpecFreqChemShift == 4.70
     assert [s["Program"] for s in after.hdr_ext["ProcessingApplied"]] == ["FSL-MRS", "FID-A"]
 
 

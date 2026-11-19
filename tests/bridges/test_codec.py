@@ -73,6 +73,47 @@ def test_round_trip_preserves_acquisition_parameters(codec, spectrum):
     assert back.nucleus == spectrum.nucleus
 
 
+#***********#
+#   place   #
+#***********#
+def test_round_trip_preserves_the_voxels_place(codec, spectrum):
+    """The affine is not in the samples nor in the header extension, so a way back that
+    builds from those alone puts every voxel at the default place."""
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+
+    affine = np.array([[0., -20., 0., 12.], [30., 0., 0., -7.], [0., 0., 15., 40.],
+                       [0., 0., 0., 1.]])
+    placed = gen_nifti_mrs(np.asarray(spectrum[:]), spectrum.dwelltime,
+                           spectrum.spectrometer_frequency[0], affine=affine)
+    back = codec.fida2nifti(codec.nifti2fida(placed))
+
+    assert np.allclose(back.voxToWorldMat, affine)
+
+
+#************#
+#   centre   #
+#************#
+def test_a_cut_band_comes_back_on_its_own_centre(codec, spectrum):
+    """What op_freqrange does to a struct: the band from 1 to 4 ppm, with its axis and
+    dwell time. The centre is nowhere but in that axis; lost, NAA lands 2 ppm off."""
+    struct = codec.nifti2fida(spectrum)
+    ppm = np.asarray(struct["ppm"]).ravel()
+    band = (ppm > 1.0) & (ppm < 4.0)
+    specs = np.asarray(struct["specs"]).ravel()[band]
+    width = (abs(ppm[band][-1] - ppm[band][0]) + abs(ppm[1] - ppm[0])) \
+        * struct["Bo"][0] * 42.577
+    struct.update(specs=specs.reshape(-1, 1), ppm=ppm[band], dwelltime=1 / width,
+                  fids=np.fft.fft(np.fft.ifftshift(specs)).reshape(-1, 1),
+                  sz=np.array([band.sum(), 1.0]))
+
+    assert abs(codec.fida2nifti(codec.nifti2fida(spectrum)).SpecFreqChemShift
+               - spectrum.SpecFreqChemShift) < 1e-12, "an axis left alone states nothing new"
+    back = codec.nifti2fida(codec.fida2nifti(struct))
+    again, spec = np.asarray(back["ppm"]).ravel(), np.asarray(back["specs"]).ravel()
+    assert np.allclose(again, ppm[band], atol=1e-6)
+    assert abs(again[np.argmax(np.abs(spec))] - 2.01) < 0.1
+
+
 #*****************#
 #   conjugation   #
 #*****************#

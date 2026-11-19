@@ -319,9 +319,13 @@ class FIDACodec:
             'date': '',
             # the header extension as a plain dict: oct2py makes an Octave struct of an
             # Hdr_Ext object's few attributes only, so its dimension tags would not come back
+            # with the voxel's placement and the centre the axis was built on, which the
+            # way back cannot tell from the samples
             'nii_mrs': {
                 'hdr': hdr,
-                'hdr_ext': hdr_ext.to_dict()
+                'hdr_ext': hdr_ext.to_dict(),
+                'affine': np.asarray(data.voxToWorldMat, dtype=float),
+                'centre': float(centre_ppm)
             },
             'seq': hdr_ext['SequenceName'] if 'SequenceName' in hdr_ext else '',
 
@@ -438,15 +442,27 @@ class FIDACodec:
         # a list from Python, an array from an Octave cell (Osprey hands it back as one)
         nucleus = str(np.asarray(hdr_ext.get('ResonantNucleus', ['1H'])).ravel()[0])
 
-        return gen_nifti_mrs(
+        stash = fida['nii_mrs']
+        out = gen_nifti_mrs(
             fids,
             float(np.asarray(fida['dwelltime']).ravel()[0]),
             float(f0),
             nucleus=nucleus,
+            affine=np.asarray(stash['affine'], dtype=float) if 'affine' in stash else None,
             dim_tags=list(tags) + [None] * (3 - len(tags)),
             # no_conj is left at its default: built from samples as nifti_mrs hands them
             # out, which conjugates them to store them as a file holds them
             no_conj=False)
+
+        # the struct's axis is symmetric about its centre in both dialects, so an operation
+        # that cut the band (op_freqrange) moved the centre with it: state the new one. Not
+        # 4.65 though: FID-A's operations that build the axis anew (op_zeropad, op_leftshift,
+        # ...) write it there whatever the data's centre, and move nothing
+        centre = float(np.mean(np.asarray(fida['ppm'], dtype=float)))
+        if 'centre' in stash and abs(centre - 4.65) > 1e-6 and \
+                abs(centre - float(np.asarray(stash['centre']).ravel()[0])) > 1e-6:
+            out.add_hdr_field('SpecFreqChemShift', centre)
+        return out
 
 
 #**************************************************************************************************#
@@ -578,10 +594,10 @@ class FIDABridge(Bridge):
         """
         over, doing = next((v for k, v in OVER.items() if func.startswith(k)), ((), None))
         data = args[0] if args else None
-        tags = list(getattr(data, "dim_tags", []) or [])
-        found = next((t for t in over if t in tags), None)
-        if not over:
+        if not over or not isinstance(data, NIFTI_MRS):   # a loader's own struct is FID-A's
             return None
+        tags = list(data.dim_tags or [])
+        found = next((t for t in over if t in tags), None)
         if found is None:
             return f"no {' or '.join(over)}: nothing to {doing}"
         n = data.shape[data.dim_position(found)]

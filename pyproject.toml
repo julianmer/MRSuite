@@ -21,6 +21,10 @@ classifiers = [
 
 dependencies = [
     "numpy",
+    "scipy",          # .mat files read and written, and Vespa's baseline splines
+    "matplotlib",     # the radar, the MRSI maps and the toolboxes' own figures
+    "nibabel",        # NIfTI files read as they are (io, the spant and fsl_mrsi bridges)
+    "pyyaml",         # the configs of the published models
     "pandas<3",       # pyAMARES calls DataFrame.applymap, which pandas 3 removed
     "openpyxl",       # pandas needs it to read the challenge ground-truth .xlsx files
     "nifti-mrs",

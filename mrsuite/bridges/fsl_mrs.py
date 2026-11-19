@@ -305,7 +305,7 @@ def _fsl(data: Any) -> Any:
 #*********#
 @method("FSL-MRS", version=lambda: bridge.version(), name="fit_FSLModel", parallel=True)
 def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
-        baseline_order: int = 2, method: str = "Newton",
+        baseline_order: Optional[int] = None, method: str = "Newton",
         te: Optional[float] = None, tr: Optional[float] = None,
         quant: Optional[dict] = None, **kwargs) -> Any:
     """
@@ -324,7 +324,9 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
             spectrum. Without it the result carries raw and internally referenced
             concentrations only.
         ppmlim (tuple): Fit range in ppm.
-        baseline_order (int): Polynomial order of the baseline.
+        baseline_order (Optional[int]): Polynomial order of the baseline, which in
+            FSL-MRS overrides ``baseline``; None leaves the baseline to ``baseline``
+            (in ``**kwargs``; FSL-MRS's default is 'polynomial, 2').
         method (str): 'Newton', 'MH' or 'VB'.
         te (Optional[float]): Echo time in seconds, for water scaling. Read from the
             header when absent.

@@ -400,6 +400,20 @@ def test_fsl_mrs_fits_any_nifti_mrs(spectrum, basis):
     assert fsl_mrs.fit(plain, basis).conc("raw") == fsl_mrs.fit(spectrum, basis).conc("raw")
 
 
+#**************#
+#   baseline   #
+#**************#
+def test_fsl_fit_takes_the_baseline_it_is_given(spectrum, basis):
+    """FSL-MRS's baseline_order overrides its baseline: handed on unasked, it turned every
+    'spline, ...' or 'off' into a second-order polynomial."""
+    off = fsl_mrs.fit(spectrum, basis, baseline="off").conc("raw")
+
+    assert off == fsl_mrs.fit(spectrum, basis, baseline_order=-1).conc("raw")
+    assert off != fsl_mrs.fit(spectrum, basis).conc("raw")
+    assert fsl_mrs.fit(spectrum, basis).conc("raw") == \
+        fsl_mrs.fit(spectrum, basis, baseline_order=2).conc("raw"), "the default, as it was"
+
+
 #***************#
 #   fit batch   #
 #***************#

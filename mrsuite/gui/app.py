@@ -449,8 +449,9 @@ class App:
         background_tasks.create(self._asked(id, before))   # read in a thread, then wired in
         self.select(id)
         if _chooses(blocks.block(key)):
-            ui.timer(0, lambda: self.collect(id) if key == "load" else self.choose_files(id),
-                     once=True)
+            with self.windows:                   # not the palette, whose redraw would end it
+                ui.timer(0, lambda: self.collect(id) if key == "load"
+                         else self.choose_files(id), once=True)
         return id
 
     #***********#
@@ -1062,7 +1063,8 @@ class App:
             add([collect.Entry(Path(p), n, g, f)
                  for p, n, g, f in self.graph.nodes[id].values.get("entries") or []])
         if not rows:
-            ui.timer(0, add_from, once=True)            # nothing yet: straight to the files
+            with self.windows:
+                ui.timer(0, add_from, once=True)        # nothing yet: straight to the files
         loaded = await dialog
         kept = [(r["path"], r["name"], r["group"], r["format"]) for r in rows]
         dialog.delete()

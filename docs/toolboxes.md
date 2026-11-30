@@ -8,7 +8,7 @@ its package.
 
 | Toolbox | Module | Runs in | What MRSuite takes from it |
 |---|---|---|---|
-| [FID-A](https://github.com/CIC-methods/FID-A) | `mrsuite.fid_a` | Octave, MATLAB or Docker | every function as a step; basis simulation; RF pulses |
+| [FID-A](https://github.com/CIC-methods/FID-A) | `mrsuite.fid_a` | Octave, MATLAB or Docker | every function as a step, its MRSI tools (`op_CSI*`) on a grid of spectra; basis simulation; RF pulses |
 | [Osprey](https://github.com/schorschinho/osprey) | `mrsuite.osprey` | Octave, MATLAB or Docker | every function as a step; its fit |
 | [Gannet](https://github.com/markmikkelsen/Gannet) | `mrsuite.bridges.gannet` | Octave, MATLAB or Docker | edited MRS (MEGA-PRESS, HERMES) through GannetLoad and GannetFit, with a T1 through co-registration and segmentation (SPM12) |
 | [MRS4Brain](https://github.com/MRS4Brain/MRS4Brain-toolbox) | `mrsuite.bridges.mrs4brain` | Octave, MATLAB or Docker | a Bruker single-voxel study through its preprocessing and LCModel quantification |

@@ -39,16 +39,20 @@ if TYPE_CHECKING:                   # oct2py starts an Octave when imported, so 
 # Absolute, so the bridge works from any working directory.
 FIDA_ROOT = externals.path("fid-a")
 
+# gyromagnetic ratios in MHz/T, as io_loadspec_niimrs knows them
+GAMMA = {'1H': 42.577, '2H': 6.536, '3HE': -32.434, '7LI': 16.546, '13C': 10.708,
+         '19F': 40.052, '23NA': 11.262, '31P': 17.235, '129XE': -11.777}
+
 
 #**************************************************************************************************#
 #                                         Class FIDACodec                                          #
 #**************************************************************************************************#
 #                                                                                                  #
-# Converts NIfTI-MRS to FID-A structs and back again.                                              #
+# Converts NIfTI-MRS to FID-A structs and back again: a voxel's, or a grid's CSI struct.             #
 #                                                                                                  #
 #**************************************************************************************************#
 class FIDACodec:
-    """Convert NIfTI-MRS to FID-A structs and back."""
+    """Converts NIfTI-MRS to FID-A structs and back again: a voxel's, or a grid's CSI struct."""
 
     #****************#
     #   nifti2fida   #
@@ -101,6 +105,8 @@ class FIDACodec:
         """
         if centre_ppm is None:
             centre_ppm = data.SpecFreqChemShift
+        if np.prod(data.header['dim'][1:4]) > 1:         # a grid: FID-A's CSI struct
+            return self.nifti2csi(data, centre_ppm)
         hdr = data.header   # extract the header and header extensions
         hdr_ext = data.hdr_ext  # extract the header extension
         # the time-domain data, as doubles as FID-A's own loaders give them: Octave solves no
@@ -266,26 +272,10 @@ class FIDACodec:
                 specs = specs.reshape(-1, 1)
                 sz = fids.shape
 
-        else:
-            raise ValueError("Data dimensions do not match expected single-voxel format."
-                             "FID-A is primarily tailored towards single-voxel data. Maybe see "
-                             "the csi_mod branch of the FID-A GitHub repository to modify this "
-                             "code...")
 
         # calculate B0 from spectrometer frequency depending on nucleus
-        nucleus = hdr_ext['ResonantNucleus'] if 'ResonantNucleus' in hdr_ext else '1H'
-        gamma = {
-            '1H': 42.577,
-            '2H': 6.536,
-            '3HE': -32.434,
-            '7LI': 16.546,
-            '13C': 10.708,
-            '19F': 40.052,
-            '23NA': 11.262,
-            '31P': 17.235,
-            '129XE': -11.777
-        }
-        Bo = [f0[i] / gamma.get(n, 42.577) for i, n in enumerate(nucleus)]
+        nucleus = hdr_ext['ResonantNucleus'] if 'ResonantNucleus' in hdr_ext else ['1H']
+        Bo = [f0[i] / GAMMA.get(n, 42.577) for i, n in enumerate(nucleus)]
 
         # calculate t and ppm arrays using the calculated parameters
         f = [(-sw / 2) + (sw / (2 * n_pts)) + i * sw / n_pts for i in range(n_pts)]
@@ -387,14 +377,12 @@ class FIDACodec:
         if 'nii_mrs' not in fida:
             raise KeyError("FID-A struct has no 'nii_mrs' header provenance; it did not "
                            "come from nifti2fida and cannot be converted back.")
+        if 'data' in fida and 'fids' not in fida:        # a CSI struct
+            return self.csi2nifti(fida)
 
         # a mapping: nifti2fida stores it as one, and oct2py's Struct is a dict subclass
         hdr_ext = dict(fida['nii_mrs']['hdr_ext'])
-
-        def as_int(v):
-            return int(np.asarray(v).ravel()[0])
-
-        dims = {k: as_int(v) for k, v in dict(fida['dims']).items()}
+        dims = _dims(fida)
 
         # FID-A's convention is nifti_mrs' own (see nifti2fida), so the samples go back as they are
         fids = np.asarray(fida['fids'])
@@ -407,7 +395,31 @@ class FIDACodec:
         fids = fids.reshape([fids.shape[i] if i < fids.ndim else 1
                              for i in range(len(order))])
 
-        # which original tag fed each FID-A slot, in the order the header declared them
+        surviving, tags, singleton = self._higher(dims, order, hdr_ext)
+        target = ['t'] + surviving
+        fids = np.transpose(fids, [order.index(name) for name in target])
+        fids = fids.reshape((1, 1, 1) + fids.shape)      # restore x, y, z
+        for pos in singleton:                            # re-insert squeezed length-1 axes
+            fids = np.expand_dims(fids, axis=4 + pos)
+
+        return self._nifti(fida, fids, tags, float(np.asarray(fida['dwelltime']).ravel()[0]))
+
+    #**************#
+    #   higher     #
+    #**************#
+    def _higher(self, dims: Dict[str, int], order: List[str],
+                hdr_ext: dict) -> Tuple[List[str], List[str], List[int]]:
+        """Which original tag fed each FID-A slot, in the order the header declared them:
+        the slots still there, their tags, and where a tag's axis has to come back as a
+        singleton.
+
+        FID-A marks an absent dimension with 0 and squeezes length-1 axes, so a single
+        coil or a single average disappears from its bookkeeping entirely. The axis
+        carried no data, but dropping the tag would still change the header, so it is
+        restored as a singleton. A dimension that an operation genuinely collapsed
+        (averaging 32 -> 1) is not restored, because its slot is only cleared once FID-A
+        has consumed it.
+        """
         surviving, tags, singleton = [], [], []
         for n in (5, 6, 7):
             tag = hdr_ext.get(f'dim_{n}')
@@ -418,21 +430,17 @@ class FIDACodec:
                 surviving.append(slot)
                 tags.append(tag)
             elif dims.get(slot, 0) == 0:
-                # FID-A marks an absent dimension with 0 and squeezes length-1 axes, so
-                # a single coil or a single average disappears from its bookkeeping
-                # entirely. The axis carried no data, but dropping the tag would still
-                # change the header, so it is restored as a singleton. A dimension that
-                # an operation genuinely collapsed (averaging 32 -> 1) is not restored,
-                # because its slot is only cleared once FID-A has consumed it.
                 tags.append(tag)
                 singleton.append(len(tags) - 1)
+        return surviving, tags, singleton
 
-        target = ['t'] + surviving
-        fids = np.transpose(fids, [order.index(name) for name in target])
-        fids = fids.reshape((1, 1, 1) + fids.shape)      # restore x, y, z
-        for pos in singleton:                            # re-insert squeezed length-1 axes
-            fids = np.expand_dims(fids, axis=4 + pos)
-
+    #***********#
+    #   nifti   #
+    #***********#
+    def _nifti(self, fida: dict, samples: np.ndarray, tags: List[str], dt: float) -> NIFTI_MRS:
+        """The NIfTI-MRS of samples already in NIfTI order, with the stashed header's
+        placement and these tags; the centre stated anew when FID-A moved it."""
+        hdr_ext = dict(fida['nii_mrs']['hdr_ext'])
         for n in (5, 6, 7):                              # rewrite the tag list
             hdr_ext.pop(f'dim_{n}', None)
         for i, tag in enumerate(tags):
@@ -444,9 +452,7 @@ class FIDACodec:
 
         stash = fida['nii_mrs']
         out = gen_nifti_mrs(
-            fids,
-            float(np.asarray(fida['dwelltime']).ravel()[0]),
-            float(f0),
+            samples, dt, float(f0),
             nucleus=nucleus,
             affine=np.asarray(stash['affine'], dtype=float) if 'affine' in stash else None,
             dim_tags=list(tags) + [None] * (3 - len(tags)),
@@ -463,6 +469,150 @@ class FIDACodec:
                 abs(centre - float(np.asarray(stash['centre']).ravel()[0])) > 1e-6:
             out.add_hdr_field('SpecFreqChemShift', centre)
         return out
+
+    # the CSI struct's axes in FID-A's order (io_CSIload_twix's permuteDims, the spatial
+    # ones once transformed), and its dimension slots
+    _CSI_ORDER = ('t', 'coils', 'averages', 'subSpecs', 'x', 'y', 'z', 'extras')
+    _CSI_DIMS = ('t', 'coils', 'averages', 'subSpecs', 'kx', 'ky', 'kz', 'x', 'y', 'z', 'extras')
+
+    #***************#
+    #   nifti2csi   #
+    #***************#
+    def nifti2csi(self, data: NIFTI_MRS, centre_ppm: float) -> dict:
+        """
+        A grid of spectra as FID-A's CSI struct, the one its MRSI tools take.
+
+        FID-A has no loader for it from a file: io_CSIload_twix builds it from raw
+        Siemens data, and its NIfTI readers return the file's header and samples
+        untouched. So this follows io_CSIload_twix's struct field by field, for data that
+        is already where that loader's Fourier transforms put it: in image space
+        (``flags.spatialFT``), in the time domain (not ``spectralFT``), on a Cartesian
+        grid, with the axes in FID-A's order (time, coils, averages, sub-spectra, x, y, z,
+        extras) and, as FID-A keeps them, only the axes that hold more than one element
+        beyond x and y. The geometry (field of view, voxel size, coordinates, origin,
+        affine) is the NIfTI-MRS placement in FID-A's terms, and ``ppm`` is set so that
+        op_CSItoMRS hands out a voxel on the data's own axis rather than one centred on
+        zero.
+
+        Args:
+            data (NIFTI_MRS): A spatial NIfTI-MRS.
+            centre_ppm (float): ppm at the centre of the spectrum.
+
+        Returns:
+            dict: The CSI struct, with the source header stashed under ``nii_mrs`` for
+            the way back.
+        """
+        hdr, hdr_ext = data.header, data.hdr_ext
+        samples = np.asarray(data[:], dtype=np.complex128)     # (x, y, z, t, ...)
+        f0 = hdr_ext['SpectrometerFrequency']
+        dt = float(hdr['pixdim'][4])
+        sw = 1 / dt
+
+        axes = {'x': 0, 'y': 1, 't': 3}
+        if samples.shape[2] > 1:
+            axes['z'] = 2
+        for n in (5, 6, 7):
+            if f'dim_{n}' not in hdr_ext or n > samples.ndim or samples.shape[n - 1] == 1:
+                continue
+            tag = hdr_ext[f'dim_{n}']
+            slot = self._TAG_TO_FIDA.get(tag, 'extras')
+            if slot in axes:
+                raise ValueError(f"FID-A's CSI struct has one slot for {slot}, and dim_{n} "
+                                 f"({tag}) would be its second")
+            axes[slot] = n - 1
+        order = [name for name in self._CSI_ORDER if name in axes]
+        kept = [axes[name] for name in order]
+        arr = np.transpose(samples, kept + [a for a in range(samples.ndim) if a not in kept])
+        arr = arr.reshape([samples.shape[a] for a in kept])
+        dims = {name: order.index(name) + 1 if name in order else 0 for name in self._CSI_DIMS}
+
+        n_av = arr.shape[dims['averages'] - 1] if dims['averages'] else 1
+        n_ss = arr.shape[dims['subSpecs'] - 1] if dims['subSpecs'] else 1
+        if dims['subSpecs']:
+            averages, raw_averages = n_av * n_ss, n_av * n_ss if dims['averages'] else 1
+        else:
+            averages = raw_averages = n_av
+
+        nucleus = hdr_ext['ResonantNucleus'] if 'ResonantNucleus' in hdr_ext else ['1H']
+        gamma = GAMMA.get(nucleus[0], 42.577)
+        bo = f0[0] / gamma
+        n_pts = arr.shape[0]
+        f = -sw / 2 + sw / (2 * n_pts) + np.arange(n_pts) * sw / n_pts
+        t = np.arange(n_pts) * dt
+
+        # the geometry as io_CSIload_twix writes it, from the NIfTI placement
+        affine = np.asarray(data.voxToWorldMat, dtype=float)
+        n_vox = [int(v) for v in hdr['dim'][1:4]]
+        size = {k: float(np.linalg.norm(affine[:3, i])) for i, k in enumerate('xyz')}
+        fov = {k: size[k] * n_vox[i] for i, k in enumerate('xyz')}
+        centre = affine @ np.array([(n - 1) / 2 for n in n_vox] + [1.0])
+        coordinates = {k: (-fov[k] / 2 + size[k] / 2 + np.arange(n_vox[i]) * size[k]).tolist()
+                       for i, k in enumerate('xyz')}
+
+        return {
+            'data': arr,
+            'sz': np.asarray(arr.shape, dtype=float),
+            'adcTime': t, 'spectralTime': t,
+            'spectralWidth': sw, 'spectralDwellTime': dt, 'adcDwellTime': dt,
+            'txfrq': [f * 1e6 for f in f0],
+            'scanDate': '',
+            'dims': dims,
+            'Bo': bo, 'nucleus': nucleus[0], 'gamma': gamma,
+            'seq': hdr_ext['SequenceName'] if 'SequenceName' in hdr_ext else '',
+            'te': hdr_ext['EchoTime'] if 'EchoTime' in hdr_ext else 0,
+            'tr': hdr_ext['RepetitionTime'] if 'RepetitionTime' in hdr_ext else 0,
+            'pointsToLeftshift': 0,
+            'fov': fov, 'voxelSize': size, 'coordinates': coordinates,
+            'imageOrigin': centre[:3], 'affineMatrix': affine,
+            'averages': averages, 'rawAverages': raw_averages,
+            'subspecs': n_ss, 'rawSubspecs': n_ss,
+            'ppm': (-f / (bo * 42.577) + centre_ppm).tolist(),
+            'centerFreq': centre_ppm,
+            'nii_mrs': {'hdr': hdr, 'hdr_ext': hdr_ext.to_dict(), 'affine': affine,
+                        'centre': float(centre_ppm)},
+            'flags': {
+                'writtentostruct': 1, 'gotparams': 1, 'leftshifted': 0, 'filtered': 0,
+                'zeropadded': 0, 'freqcorrected': 0, 'phasecorrected': 0,
+                'averaged': 1 if dims['averages'] == 0 else 0,
+                'addedrcvrs': 1 if dims['coils'] == 0 else 0,
+                'coilCombined': 1 if dims['coils'] == 0 else 0,
+                'subtracted': 0, 'writtentotext': 0, 'downsampled': 0,
+                'spatialFT': 1, 'spectralFT': 0, 'isCartesian': 1,
+                'isFourSteps': 1 if n_ss == 4 else 0,
+            },
+        }
+
+    #***************#
+    #   csi2nifti   #
+    #***************#
+    def csi2nifti(self, fida: dict) -> NIFTI_MRS:
+        """
+        A CSI struct back to a spatial NIfTI-MRS, the inverse of :meth:`nifti2csi`.
+
+        The surviving axes are read from ``dims``, as FID-A keeps them up to date when an
+        operation combines coils or averages; a slice gets its z axis back; a spectrally
+        transformed grid (op_CSIFourierTransform) goes back to the time domain the way
+        op_CSItoMRS does it.
+        """
+        dims = _dims(fida)
+        data = np.asarray(fida['data'])
+        order = [name for _, name in sorted((pos, name) for name, pos in dims.items()
+                                            if name in self._CSI_ORDER and pos > 0)]
+        data = data.reshape([data.shape[i] if i < data.ndim else 1 for i in range(len(order))])
+        flags = dict(fida['flags'])
+        if int(np.asarray(flags.get('spectralFT', 0)).ravel()[0]):
+            axis = order.index('t')
+            data = np.fft.fft(np.fft.fftshift(data, axes=axis), axis=axis)
+
+        hdr_ext = dict(fida['nii_mrs']['hdr_ext'])
+        surviving, tags, singleton = self._higher(dims, order, hdr_ext)
+        target = ['x', 'y'] + (['z'] if 'z' in order else []) + ['t'] + surviving
+        data = np.transpose(data, [order.index(name) for name in target])
+        if 'z' not in order:
+            data = data[:, :, None]
+        for pos in singleton:
+            data = np.expand_dims(data, axis=4 + pos)
+        return self._nifti(fida, data, tags, float(np.asarray(fida['spectralDwellTime']).ravel()[0]))
 
 
 #**************************************************************************************************#
@@ -577,7 +727,21 @@ class FIDABridge(Bridge):
             # several outputs: oct2py hands back a list, MATLAB's runtime a tuple
             return tuple(out) if nout > 1 else out
 
-        return target
+        if func not in SPECTRA:
+            return target
+
+        def on_spectra(data, *args, **kwargs):
+            """The CSI functions that read spectra get the grid transformed by FID-A's own
+            op_CSIFourierTransform first: NIfTI-MRS holds the time domain, so the struct
+            arrives there every time (the spatial transform is done already, so only the
+            spectral one runs), and a grid they hand back goes to the time domain again on
+            the way out (see the codec)."""
+            if isinstance(data, dict) and "data" in data \
+                    and not int(np.asarray(dict(data["flags"])["spectralFT"]).ravel()[0]):
+                data = self.octave.feval("op_CSIFourierTransform", data, nout=1)
+            return target(data, *args, **kwargs)
+
+        return on_spectra
 
     #****************#
     #   to toolbox   #
@@ -625,7 +789,7 @@ class FIDABridge(Bridge):
     def _from_toolbox(self, obj: Any):
         # a FID-A struct carries the provenance stashed by nifti2fida; anything else
         # (metrics, index vectors) is a plain result and passes straight through
-        if isinstance(obj, dict) and "nii_mrs" in obj and "fids" in obj:
+        if isinstance(obj, dict) and "nii_mrs" in obj and ("fids" in obj or "data" in obj):
             return self.codec.fida2nifti(obj)
         return obj
 
@@ -670,11 +834,22 @@ class FIDABridge(Bridge):
 bridge = FIDABridge()
 
 
+# the CSI functions that want spectra (they check flags.spectralFT), where NIfTI-MRS brings FIDs
+SPECTRA = {"op_CSIB0Correction", "op_CSIB0Correction_v2", "op_CSIgetSNR", "op_CSIintegrate"}
+
 # the operations over one dimension of the data (as the codec maps FID-A's), and what they do
 SUBSPECS = ("DIM_EDIT", "DIM_ISIS")
 OVER = {"op_addrcvrs": (("DIM_COIL",), "combine"), "op_averaging": (("DIM_DYN",), "average"),
         "op_rmbadaverages": (("DIM_DYN",), "remove"), "op_alignAverages": (("DIM_DYN",), "align"),
         "op_combinesubspecs": (SUBSPECS, "combine"), "op_alignMPSubspecs": (SUBSPECS, "align")}
+
+
+#**********#
+#   dims   #
+#**********#
+def _dims(fida: dict) -> Dict[str, int]:
+    """A struct's dimension slots as ints: MATLAB-style, 0 for an absent one."""
+    return {k: int(np.asarray(v).ravel()[0]) for k, v in dict(fida['dims']).items()}
 
 
 #***********#

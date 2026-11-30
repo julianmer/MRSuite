@@ -106,6 +106,9 @@ class OspreyCodec(FIDACodec):
         out = super().nifti2fida(data, centre_ppm=self.centre_ppm if centre_ppm is None
                                  else centre_ppm)
         centre = out["centerFreq"]                    # resolved, from the data if not given
+        if "data" in out:                             # a grid: FID-A's CSI struct, which Osprey has no use for
+            raise ValueError("Osprey takes one voxel at a time: take the grid apart with "
+                             "mrsuite.mrsi.voxels first")
 
         fids = np.asarray(out["fids"])
         out["specs"] = np.fft.fftshift(np.fft.fft(fids, axis=0), axes=0)

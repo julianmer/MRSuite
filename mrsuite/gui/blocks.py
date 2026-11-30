@@ -111,8 +111,7 @@ GROUPS = {g.key: g for g in [
           "Spectroscopic imaging on a spatial NIfTI-MRS: spant's k-space, mask and voxel "
           "tools and FSL-MRS's alignment, phasing and lipid removal across the voxels; then "
           "the voxels apart, so every step and fitter takes them, and the fits back on the "
-          "grid as metabolite maps. FID-A's CSI functions are under All functions (they need "
-          "the MATLAB runtime)."),
+          "grid as metabolite maps; FID-A's CSI tools on the whole grid."),
     Group("other", "Other", "#6f7f99",
           "Further operations the toolboxes offer: modelling peaks, cropping, conjugating, "
           "shifting, matching linewidths, resampling, adding and selecting."),

@@ -141,7 +141,7 @@ def test_the_transients_given_come_first_when_asked(vae, scan):
 
     assert result.shape[4] == 2 * scan.shape[4]
     assert np.asarray(result.image[:])[..., :scan.shape[4], :] == pytest.approx(
-        scan.image.data, abs=1e-6 * np.abs(scan.image.data).max())
+        scan.image.data, abs=1e-6 * float(np.abs(scan.image.data).max()))
     history = scan.hdr_ext["ProcessingApplied"]          # the header goes along: its steps
     assert result.hdr_ext["ProcessingApplied"][:len(history)] == history
 

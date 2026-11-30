@@ -770,8 +770,8 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           help="Affine transformations of an MRSI volume and its coil sensitivities."),
     # fit
     Block("lcm-fit", "fit", "Linear-combination fit", out=RESULTS,
-          options=(("fsl_mrs", "fit"), ("lcmodel", "fit"), ("osprey", "fit"), ("spant", "fit"),
-                   ("tarquin", "fit")),
+          options=(("fsl_mrs", "fit"), ("lcmodel", "fit"), ("osprey", "fit"),
+                   ("osprey_glcm", "fit"), ("spant", "fit"), ("tarquin", "fit")),
           help="Model the spectrum as a combination of basis spectra."),
     Block("peak-fit", "fit", "Peak fit (AMARES)", out=RESULTS,
           options=(("pyamares", "fit"), ("oxsa", "fit")),
@@ -1067,7 +1067,8 @@ def label(option: Tuple[str, str]) -> str:
     offers several."""
     where, function = option
     where = "MRSValidate" if where.startswith(f"{_MRSV}.") else where
-    return {"fsl_mrs": "FSL-MRS", "fid_a": "FID-A", "osprey": "Osprey", "spant": "spant",
+    return {"fsl_mrs": "FSL-MRS", "fid_a": "FID-A", "osprey": "Osprey", "osprey_glcm": "Osprey gLCM",
+            "spant": "spant",
             "mrspeclab": "MRSpecLAB", "lcmodel": "LCModel", "tarquin": "TARQUIN",
             "pyamares": "pyAMARES", "vespa": "Vespa", "pastis": "PASTIS", "oxsa": "OXSA",
             "wat_lip_l2": "Wat_Lip_Removal_L2", "specvis": "SpecVis",

@@ -2,6 +2,7 @@ function opts = optimset(varargin)
 % OPTIMSET  Octave stand-in for MATLAB's optimset, for the optimisers MRSuite shims.
 %
 %   opts = optimset('lsqnonlin')            defaults for a named solver
+%   opts = optimset('lsqnonlin', 'Name', val, ...)   as optimoptions names the solver first
 %   opts = optimset(opts, 'Name', val, ...) override fields
 %
 % Octave ships an optimset of its own, but it validates option names against its own
@@ -20,8 +21,10 @@ function opts = optimset(varargin)
                   'FinDiffRelStep', eps^(1/3));
 
     args = varargin;
-    if numel(args) == 1 && (ischar(args{1}) || isa(args{1}, 'function_handle'))
-        return;                                   % optimset('lsqnonlin')
+    % optimset('lsqnonlin') or optimset('lsqnonlin', 'Name', val, ...): the solver's name leads
+    % an odd count; optimset('TolX', 1e-6) is pairs
+    if mod(numel(args), 2) == 1 && (ischar(args{1}) || isa(args{1}, 'function_handle'))
+        args = args(2:end);
     end
     if ~isempty(args) && isstruct(args{1})
         base = args{1};

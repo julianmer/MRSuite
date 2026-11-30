@@ -19,13 +19,17 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
     if nargin < 5 || isempty(options), options = optimset('lsqnonlin'); end
 
     getopt = @(n, d) local_get(options, n, d);
-    maxiter   = getopt('MaxIter', 400);
-    tolfun    = getopt('TolFun', 1e-8);
-    tolx      = getopt('TolX', 1e-8);
+    % the older names, or optimoptions' newer ones (Osprey's gLCM sets those)
+    maxiter   = getopt('MaxIter', getopt('MaxIterations', 400));
+    tolfun    = getopt('TolFun', getopt('FunctionTolerance', 1e-8));
+    tolx      = getopt('TolX', getopt('StepTolerance', 1e-8));
     derivstep = getopt('FinDiffRelStep', eps^(1/3));
+    % the objective's own Jacobian, when the options say it returns one (either name)
+    userjac = strcmpi(getopt('Jacobian', 'off'), 'on') || ...
+              isequal(getopt('SpecifyObjectiveGradient', false), true);
 
     [x, residual, jacobian, iter, exitflag] = ...
-        mrsuite_lm(fun, x0, lb, ub, maxiter, tolfun, tolx, derivstep);
+        mrsuite_lm(fun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac);
 
     resnorm = sum(residual(:).^2);
     output = struct('iterations', iter, 'funcCount', NaN, ...

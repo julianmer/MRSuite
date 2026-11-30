@@ -1098,6 +1098,15 @@ def test_a_call_blocks_line_fits_its_function(key):
     inspect.signature(function).bind(*call.args, **{k.arg: k.value for k in call.keywords})
 
 
+#******************#
+#   osprey's glcm   #
+#******************#
+def test_ospreys_glcm_is_a_linear_combination_fit():
+    """The gLCM joins the fitters of the linear-combination block, labelled as Osprey's."""
+    assert ("osprey_glcm", "fit") in blocks.BLOCKS["lcm-fit"].options
+    assert blocks.label(("osprey_glcm", "fit")) == "Osprey gLCM · fit"
+
+
 #********************#
 #   osprey on a grid  #
 #********************#

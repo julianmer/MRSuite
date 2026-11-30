@@ -318,6 +318,7 @@ class FIDACodec:
                 'centre': float(centre_ppm)
             },
             'seq': hdr_ext['SequenceName'] if 'SequenceName' in hdr_ext else '',
+            'nucleus': list(nucleus),           # a cell, as io_loadspec_niimrs sets it
 
             'flags': {
                 'writtentostruct': 1,

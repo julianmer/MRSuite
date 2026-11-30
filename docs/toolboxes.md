@@ -10,6 +10,7 @@ its package.
 |---|---|---|---|
 | [FID-A](https://github.com/CIC-methods/FID-A) | `mrsuite.fid_a` | Octave, MATLAB or Docker | every function as a step, its MRSI tools (`op_CSI*`) on a grid of spectra; basis simulation; RF pulses |
 | [Osprey](https://github.com/schorschinho/osprey) | `mrsuite.osprey` | Octave, MATLAB or Docker | every function as a step; its fit; its MRSI fit, voxel by voxel from the first voxel's priors |
+| [Osprey gLCM](https://github.com/schorschinho/osprey/tree/Osprey3.0) | `mrsuite.osprey_glcm` | Octave, MATLAB or Docker | the generalized linear-combination model of Osprey's 3.0 branch (Zöllner et al. 2024), from one of its model procedures or a changed copy |
 | [Gannet](https://github.com/markmikkelsen/Gannet) | `mrsuite.bridges.gannet` | Octave, MATLAB or Docker | edited MRS (MEGA-PRESS, HERMES) through GannetLoad and GannetFit, with a T1 through co-registration and segmentation (SPM12) |
 | [MRS4Brain](https://github.com/MRS4Brain/MRS4Brain-toolbox) | `mrsuite.bridges.mrs4brain` | Octave, MATLAB or Docker | a Bruker single-voxel study through its preprocessing and LCModel quantification |
 | [Oryx-MRSI](https://github.com/Computational-Imaging-LAB/Oryx-MRSI) | `mrsuite.bridges.oryx` | Octave, MATLAB or Docker | metabolite maps from an LCModel-fitted MRSI exam |

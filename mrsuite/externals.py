@@ -55,6 +55,9 @@ REGISTRY = {
                   "0b6ae5e56cdb457cf29bc00f3930998ab24f8056"),
     "osprey": ("https://github.com/schorschinho/osprey.git",
                "f8ab1e33d9daca3043c66d243a6f670f2478dd9a"),
+    # the Osprey3.0 branch, unreleased: Osprey_gLCM, the generalized linear-combination model
+    "osprey-3": ("https://github.com/schorschinho/osprey.git",
+                 "b7656c4e21a56a8148e3f7aabd8be3ba60482630"),
     "oxsa": ("https://github.com/OXSAtoolbox/OXSA.git",
              "7cf1fdd30d9f4775f52c41af70cf9960d2db6cd7"),
     "pastis": ("https://github.com/tngrssl/pastis.git",

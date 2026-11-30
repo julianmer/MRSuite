@@ -8,6 +8,8 @@
 
 ::: mrsuite.bridges.osprey
 
+::: mrsuite.bridges.osprey_glcm
+
 ::: mrsuite.bridges.spant
 
 ::: mrsuite.bridges.lcmodel

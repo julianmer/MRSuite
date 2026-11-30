@@ -1,12 +1,14 @@
-function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter, tolfun, tolx, derivstep)
+function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac)
 % MRSUITE_LM  Bounded Levenberg-Marquardt on a residual vector.
 %
 % Shared core behind the lsqnonlin / lsqcurvefit shims. Minimises sum(resfun(x).^2)
 % subject to lb <= x <= ub, using a forward-difference Jacobian and adaptive damping.
 %
-%   resfun     function of x returning a residual column vector
+%   resfun     function of x returning a residual column vector, and with userjac its
+%              Jacobian as a second output (MATLAB's 'Jacobian' / 'SpecifyObjectiveGradient')
 %   x0         starting point
 %   lb, ub     bounds; [] means unbounded on that side
+%   userjac    take the Jacobian from resfun rather than by finite differences
 %   exitflag   1 converged, 0 hit maxiter
 %
 % Bounds are handled by projection: each trial point is clamped into the box before the
@@ -17,6 +19,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
 % Not used by the nlinfit shim, which keeps its own unbounded loop: that one is verified
 % against MATLAB to ~1e-8 and is deliberately left undisturbed.
 
+    if nargin < 9, userjac = false; end
     x = x0(:);
     n = numel(x);
     % as MATLAB: missing bounds are unbounded and extra ones ignored (op_creChoFit passes
@@ -36,7 +39,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
     lambda = 1e-2;
     exitflag = 0;
     for iter = 1:maxiter
-        J = local_jac(resfun, x, derivstep, numel(resid));
+        J = jacobian(resfun, x, derivstep, numel(resid), userjac);
         A = J' * J;
         g = -J' * resid;                 % steepest-descent direction for 0.5*||r||^2
         dA = diag(A);
@@ -81,8 +84,15 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
         end
     end
 
-    J = local_jac(resfun, x, derivstep, numel(resid));
+    J = jacobian(resfun, x, derivstep, numel(resid), userjac);
     x = reshape(x, size(x0));
+end
+function J = jacobian(resfun, x, derivstep, m, userjac)
+    if userjac
+        [~, J] = resfun(x);
+    else
+        J = local_jac(resfun, x, derivstep, m);
+    end
 end
 
 

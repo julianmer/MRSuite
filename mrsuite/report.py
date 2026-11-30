@@ -54,6 +54,10 @@ CITATIONS: Dict[str, str] = {
     "Osprey": "Oeltzschner G, Zöllner HJ, Hui SCN, et al. Osprey: Open-source processing, "
               "reconstruction & estimation of magnetic resonance spectroscopy data. J Neurosci "
               "Methods. 2020;343:108827. doi:10.1016/j.jneumeth.2020.108827",
+    "Osprey gLCM": "Zöllner HJ, Davies-Jenkins C, Simicic D, Tal A, Sulam J, Oeltzschner G. "
+                   "Simultaneous multi-transient linear-combination modeling of MRS data improves "
+                   "uncertainty estimation. Magn Reson Med. 2024;92(3):916-925. "
+                   "doi:10.1002/mrm.30110",
     "FSL-MRS": "Clarke WT, Stagg CJ, Jbabdi S. FSL-MRS: An end-to-end spectroscopy analysis "
                "package. Magn Reson Med. 2021;85(6):2950-2964. doi:10.1002/mrm.28630",
     "Vespa": "Soher BJ, Semanchuk P, Todd D, et al. Vespa: Integrated applications for RF pulse "

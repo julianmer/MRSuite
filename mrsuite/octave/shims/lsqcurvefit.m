@@ -15,8 +15,20 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqcurvefi
     if nargin < 7, options = []; end
 
     yv = ydata(:);
-    resfun = @(p) reshape(fun(p, xdata), [], 1) - yv;
+    resfun = @(p) curve_residual(fun, p, xdata, yv);
 
     [x, resnorm, residual, exitflag, output, lambda, jacobian] = ...
         lsqnonlin(resfun, x0, lb, ub, options);
+end
+
+
+function [r, J] = curve_residual(fun, p, xdata, yv)
+% the residual, and asked for a second output the model's own Jacobian, which is the
+% residual's: lsqnonlin takes it when the options say 'Jacobian' (OXSA's AMARES does)
+    if nargout > 1
+        [m, J] = fun(p, xdata);
+    else
+        m = fun(p, xdata);
+    end
+    r = reshape(m, [], 1) - yv;
 end

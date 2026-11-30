@@ -42,6 +42,13 @@ from `mrsuite/octave/dockerfile` and `mrsuite/r/dockerfile`, and SpecVis's R pac
 latter from `mrsuite/r/dockerfile.specvis`. A local R runs SpecVis once it has those packages;
 the first call names any it lacks.
 
+Under Octave, MATLAB-only functions the toolboxes call are stood in for by the shims in
+`mrsuite/octave/shims`, and a function that declares its inputs in a MATLAB `arguments` block,
+which Octave parses at best and never runs, is rewritten by `mrsuite.octave.arguments` into
+plain code when the session starts: a copy with the block's defaults, name-value options,
+conversions and validators spelled out goes on the path ahead of the toolbox, whose own
+files are never touched. FID-A's CSI tools and Osprey's gLCM are written that way.
+
 ## What this machine has
 
 ```bash

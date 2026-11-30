@@ -26,7 +26,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Optional
 
 from mrsuite import externals
-from mrsuite.octave import docker, matlab
+from mrsuite.octave import arguments, docker, matlab
 
 if TYPE_CHECKING:                   # oct2py starts an Octave when imported, so only a session does
     from oct2py import Oct2Py
@@ -165,9 +165,13 @@ def session(root: str, runtime: Optional[str] = None, verbose: bool = False) -> 
     # ./octave-workspace; parallel workers sharing a folder race to delete it
     oc.eval("crash_dumps_octave_core(false);")
     oc.eval(f"addpath(genpath('{root}'));")
-    # shims and this runtime's MEX last: addpath prepends, so they end up at the front,
-    # where they stand in for the MATLAB-only functions the toolboxes expect and shadow
-    # any MEX built for the other runtime
+    # the toolbox's functions with MATLAB arguments blocks, rewritten for Octave, then the
+    # shims and this runtime's MEX: addpath prepends, so they end up at the front, where
+    # they stand in for the MATLAB-only code the toolboxes expect and shadow any MEX built
+    # for the other runtime
+    copies = arguments.rewritten(root)
+    if copies:
+        oc.eval(f"addpath('{copies}');")
     oc.eval(f"addpath('{shim_path()}');")
     mex = mex_path(which)
     if os.path.isdir(mex):

@@ -1098,6 +1098,24 @@ def test_a_call_blocks_line_fits_its_function(key):
     inspect.signature(function).bind(*call.args, **{k.arg: k.value for k in call.keywords})
 
 
+#********************#
+#   osprey on a grid  #
+#********************#
+def test_an_osprey_mrsi_fit_is_a_call_with_the_grid_and_the_basis():
+    """The block writes osprey.fit_mrsi with what it is wired and set, and its two outputs
+    are the fits and their indices, as the FSL-MRS one's are."""
+    graph = Graph()
+    fit = graph.add("osprey-mrsi-fit")
+    graph.connect(graph.add("ismrm2016"), "spectra", fit, "spectra")
+    graph.connect(graph.add("basis"), "basis", fit, "basis")
+
+    code = graph.code(fit)[0]
+    assert "osprey.fit_mrsi(" in code and "mask" not in code and "workers" not in code
+    graph.set(fit, "workers", 4)
+    assert "workers=4" in graph.code(fit)[0]
+    assert [p.name for p in blocks.BLOCKS["osprey-mrsi-fit"].outputs] == ["results", "index"]
+
+
 #*************#
 #   no mask   #
 #*************#

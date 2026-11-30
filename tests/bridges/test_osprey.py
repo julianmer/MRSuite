@@ -511,6 +511,57 @@ def test_spectral_registration_starts_from_oprefs_frequency_and_finds_known_shif
     assert "op_preref" not in asked
 
 
+#**************#
+#   grid fit   #
+#**************#
+@needs_octave
+@pytest.mark.skipif(not BASIS.exists(), reason="osprey not fetched")
+def test_a_grid_is_fitted_from_the_first_voxels_priors(spectrum, monkeypatch):
+    """Osprey's MRSI loop hands each voxel the fit before it as fitOpts.MRSIpriors, and
+    fit_Osprey then starts from those preliminary parameters instead of running its
+    reduced-basis step. fit_mrsi does that from the strongest voxel: the first fit carries
+    no priors, every other one that fit, and a primed fit is the same fit called by hand."""
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+    from mrsuite.bridges import osprey
+
+    one = np.asarray(spectrum[:]).reshape(-1)
+    grid = np.stack([one, 2 * one, 0 * one, 3 * one]).reshape(2, 2, 1, -1)
+    item = gen_nifti_mrs(grid, spectrum.dwelltime, spectrum.spectrometer_frequency[0])
+    for key, value in spectrum.hdr_ext.to_dict().items():
+        if not key.startswith("dim_") and key not in item.hdr_ext.to_dict():
+            item.add_hdr_field(key, value)
+    basis = osprey.bridge.basis(str(BASIS))
+    seen = []
+    original = osprey.bridge.fit_runFit
+    monkeypatch.setattr(osprey.bridge, "fit_runFit",
+                        lambda data, b, model, opts, **kw: seen.append("MRSIpriors" in opts)
+                        or original(data, b, model, opts, **kw))
+
+    results, index = osprey.fit_mrsi(item, basis, fit_opts={"range": [0.5, 4.0]})
+
+    assert len(results) == 3 and index[0].tolist() == [1, 1, 0], "the strongest first, the empty one left out"
+    assert seen == [False, True, True], "no priors for the first voxel, the first's for the rest"
+    assert results[1].provenance[-1]["Method"] == "fit_runFit"
+    assert '"priors": {"type": "mrsuite.core.result.FitResult"}' in results[1].provenance[-1]["Details"]
+    assert '"priors"' not in results[0].provenance[-1]["Details"]
+    assert np.all(np.isfinite(np.ravel(results[1].raw["fitParams"]["ampl"])))
+
+    again = osprey.fit(item_voxel(item, index[1]), basis, fit_opts={"range": [0.5, 4.0]},
+                       priors=results[0])
+    np.testing.assert_allclose(np.ravel(again.raw["fitParams"]["ampl"]),
+                               np.ravel(results[1].raw["fitParams"]["ampl"]))
+
+
+#**************#
+#   one voxel  #
+#**************#
+def item_voxel(item, at):
+    """The grid's voxel ``at`` as mrsi.voxels hands it out."""
+    from mrsuite import mrsi
+    spectra, index = mrsi.voxels(item)
+    return spectra.list()[index.tolist().index(list(at))]
+
+
 #************#
 #   curves   #
 #************#

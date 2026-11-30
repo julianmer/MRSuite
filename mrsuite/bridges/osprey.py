@@ -20,12 +20,13 @@ import os
 import re
 import warnings
 from functools import lru_cache
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List, Optional, Tuple
 
 import numpy as np
 
 from mrs_tools.constants import PPM_SHIFT
 from nifti_mrs.nifti_mrs import NIFTI_MRS
+from nifti_mrs_plus import NIfTI_MRS_Plus
 
 from mrsuite import __version__, externals
 from mrsuite.bridges.base import dispatch
@@ -105,10 +106,10 @@ class OspreyCodec(FIDACodec):
         """
         out = super().nifti2fida(data, centre_ppm=self.centre_ppm if centre_ppm is None
                                  else centre_ppm)
-        centre = out["centerFreq"]                    # resolved, from the data if not given
         if "data" in out:                             # a grid: FID-A's CSI struct, which Osprey has no use for
             raise ValueError("Osprey takes one voxel at a time: take the grid apart with "
                              "mrsuite.mrsi.voxels first")
+        centre = out["centerFreq"]                    # resolved, from the data if not given
 
         fids = np.asarray(out["fids"])
         out["specs"] = np.fft.fftshift(np.fft.fft(fids, axis=0), axes=0)
@@ -489,7 +490,8 @@ def _basis(path: str, mtime: float) -> Any:
 @method("Osprey", version=lambda: bridge.version(), runtime=lambda: bridge.runtime(),
         name="fit_runFit", parallel=True)      # per call: a caller may swap in a MATLAB bridge
 def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
-        crlb: bool = False, timeout: Optional[float] = None) -> Any:
+        crlb: bool = False, timeout: Optional[float] = None,
+        priors: Optional[FitResult] = None) -> Any:
     """
     Fit with Osprey, as MRSuite's uniform result.
 
@@ -514,6 +516,11 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
             routine does not stand alone. An Osprey result therefore carries
             concentrations and QC but no uncertainties - enough to compare values
             against another method, not enough to weight that comparison.
+        priors (Optional[FitResult]): An Osprey fit of a neighbouring spectrum, as
+            Osprey's own MRSI loop hands each voxel the one before (``fitOpts.MRSIpriors``
+            in osp_fitMultiVoxel): fit_Osprey then skips its preliminary step with the
+            reduced basis set and starts from that fit's preliminary parameters, with its
+            phases and Gaussian linewidth. See ``fit_mrsi``.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
     Returns:
@@ -524,6 +531,8 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
     if isinstance(basis, (str, os.PathLike)):
         basis = _basis(os.path.abspath(basis), os.path.getmtime(basis))
     opts = bridge.fit_options(**(fit_opts or {}))
+    if priors is not None:
+        opts["MRSIpriors"] = priors.raw["fitParams"]
 
     struct = bridge.codec.nifti2fida(data)
     reference = basis["specs_max"] if "specs_max" in basis else np.max(np.real(
@@ -545,6 +554,48 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
             struct, basis, opts["bLineKnotSpace"], opts["range"], params,
             float(np.asarray(params["refShift"]).ravel()[0]), nout=3, timeout=timeout)
     return to_result(params, res_basis, bounds, scale=scale, model=model)
+
+
+#**************#
+#   fit mrsi   #
+#**************#
+def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] = None,
+             crlb: bool = False, workers: int = 1,
+             timeout: Optional[float] = None) -> Tuple[List[FitResult], np.ndarray]:
+    """
+    Osprey on a spatial NIfTI-MRS, voxel by voxel, the way its own MRSI loop fits: one
+    voxel in full, every other one primed with that fit (see ``fit``'s ``priors``), so the
+    preliminary step with the reduced basis set runs once rather than per voxel.
+
+    Osprey's osp_fitMultiVoxel starts at the centre voxel of the grid (of the mask), spirals
+    outward, hands each voxel the fit before it, with the running medians of the phases and
+    the Gaussian linewidth, and drops a voxel whose fit fails. Here the first voxel is the
+    strongest, as ``mrsi.voxels`` orders them, the priors are its fit for every other voxel
+    (so the voxels are independent of each other, and of their order, and run in parallel),
+    and a failing voxel raises.
+
+    Args:
+        data: NIfTI-MRS+ holding the slice or volume, or the NIfTI-MRS itself.
+        basis: As ``fit`` takes it.
+        mask: The voxels to fit, on the grid (a brain mask); every voxel with signal when
+            None, as ``mrsi.voxels`` chooses them.
+        fit_opts (Optional[dict]): Overrides for ``bridge.fit_options()``.
+        crlb (bool): As ``fit`` takes it.
+        workers (int): Processes for the primed voxels.
+        timeout (Optional[float]): Seconds a voxel's fit may take in Octave.
+
+    Returns:
+        Tuple[List[FitResult], np.ndarray]: The fits, the first voxel's first, and the
+        (n, 3) voxel indices on the grid, in the fits' order, for ``mrsi.maps``.
+    """
+    from mrsuite import mrsi
+
+    spectra, index = mrsi.voxels(data, mask)
+    items = spectra.list()
+    first = fit(items[0], basis, fit_opts, crlb, timeout)
+    rest = fit(NIfTI_MRS_Plus(items[1:]), basis, fit_opts, crlb, timeout, priors=first,
+               workers=workers) if len(items) > 1 else []
+    return [first, *rest], index
 
 
 #*************#

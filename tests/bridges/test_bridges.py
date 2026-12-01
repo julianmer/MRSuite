@@ -716,7 +716,7 @@ def test_the_help_is_the_files_first_comment_block():
 def test_an_fsl_mrs_fit_keeps_the_curves_it_drew(fsl_mrs_fit):
     """FSL-MRS keeps its prediction, baseline and residual as FIDs on the result; the
     curves lay them along its own ppm axis, over its fit range, the fit on the data."""
-    curves = fsl_mrs.to_result(fsl_mrs_fit).curves()
+    curves = fsl_mrs.to_result(*fsl_mrs_fit).curves()
 
     ppm, data, fit, baseline = (curves[k] for k in ("ppm", "data", "fit", "baseline"))
     assert len(ppm) == len(data) == len(fit) == len(baseline) > 100

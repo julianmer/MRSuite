@@ -23,7 +23,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("fsl_mrs")
-from fsl_mrs.utils.misc import calculateAxes
+from nifti_mrs.axes import Axes
 
 from mrsuite.core import provenance
 from mrsuite.simulators import mrs_sim
@@ -125,8 +125,7 @@ def test_the_spectra_are_nifti_mrs_in_its_orientation():
     item = data.list()[0]
 
     spectrum = np.fft.fftshift(np.fft.fft(truth.components["NAA"][0]))
-    axis = calculateAxes(1 / item.dwelltime, item.spectrometer_frequency[0], item.shape[3],
-                         item.SpecFreqChemShift)["ppmshift"]
+    axis = Axes.from_nifti_mrs(item).ppmAxisShift
     assert axis[np.argmax(np.abs(spectrum))] == pytest.approx(2.01, abs=0.02)
     step = item.hdr_ext["ProcessingApplied"][-1]
     assert step["Program"] == "MRS-Sim" and step["Version"] == mrs_sim.version()

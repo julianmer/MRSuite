@@ -407,7 +407,7 @@ def test_a_real_fit_scores_against_the_real_truth(fsl_mrs_fit):
     from mrsuite.datasets import challenge2016
 
     truth = challenge2016.load(n=1)[2]
-    true, fit = observations([to_result(fsl_mrs_fit)], truth, "tCr")
+    true, fit = observations([to_result(*fsl_mrs_fit)], truth, "tCr")
 
     assert len(true.parameters) > 15, f"only {len(true.parameters)} metabolites matched"
     assert not any("+" in m for m in true.parameters.names)

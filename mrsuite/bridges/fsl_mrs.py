@@ -389,22 +389,25 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
                 raise
             warnings.warn(f"FSL-MRS could not scale this fit ({err}); it keeps its raw values")
 
-    return to_result(res)
+    return to_result(res, mrs)
 
 
 #***************#
 #   to result   #
 #***************#
-def to_result(res: Any) -> FitResult:
+def to_result(res: Any, mrs: Any) -> FitResult:
     """
     Map an FSL-MRS ``FitRes`` onto MRSuite's uniform result.
 
     Args:
         res: An ``fsl_mrs.utils.results.FitRes``.
+        mrs: The ``fsl_mrs.core.MRS`` it was fitted on, as FSL-MRS's own plot_fit takes
+            the two: the ppm axis of the fit lives there, not on the result.
 
     Returns:
-        FitResult: The comparable fields, with ``res`` itself kept as ``raw`` so the
-        curves and the sampler output are not lost.
+        FitResult: The comparable fields, with ``res`` itself kept in ``raw`` ("fit") so
+        the curves and the sampler output are not lost, beside the ppm axis the installed
+        FSL-MRS fitted on ("ppm", its ``getAxes``).
     """
     def collect(get, kinds):
         """Keep the kinds this fit actually has.
@@ -437,7 +440,7 @@ def to_result(res: Any) -> FitResult:
         uncertainties=collect(lambda k: res.getUncertainties(type=k),
                               ("percentage", "raw", "internal", "molarity", "molality")),
         qc=qc,
-        raw=res)
+        raw={"fit": res, "ppm": np.asarray(mrs.getAxes())})
 
 
 #**************#
@@ -559,29 +562,27 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
 #************#
 #   curves   #
 #************#
-def curves(res: Any) -> Dict[str, np.ndarray]:
+def curves(raw: Dict[str, Any]) -> Dict[str, np.ndarray]:
     """What FSL-MRS fitted, as its result keeps it: the prediction, baseline and residual
-    are FIDs on the ``FitRes``, laid along the ppm axis FSL-MRS builds from the bandwidth
-    and centre frequency it kept, and cut to its fit range. An ``fsl_mrsi`` voxel's come
-    from the fit, residual and baseline volumes in its fit folder, while that is there."""
-    from fsl_mrs.utils.misc import H2O_PPM_TO_TMS, FIDToSpec, calculateAxes
+    are FIDs on the ``FitRes``, laid along the ppm axis the installed FSL-MRS fitted on,
+    and cut to its fit range. An ``fsl_mrsi`` voxel's come from the fit, residual and
+    baseline volumes in its fit folder, while that is there, along the axis FSL-MRS gives
+    that voxel's ``MRS``."""
+    from fsl_mrs.utils.misc import FIDToSpec
 
-    if isinstance(res, dict) and "folder" in res:       # an fsl_mrsi voxel: its fit folder's
+    if "folder" in raw:                                 # an fsl_mrsi voxel: its fit folder's
         from fsl_mrs.core.nifti_mrs import NIFTI_MRS     # fit, residual and baseline volumes
-        folder, at = Path(res["folder"]) / "fit", tuple(res["voxel"])
+        folder, at = Path(raw["folder"]) / "fit", tuple(raw["voxel"])
         volumes = {name: NIFTI_MRS(str(folder / f"{name}.nii.gz"))
                    for name in ("fit", "residual", "baseline")}
         fids = {name: np.asarray(v[:])[at] for name, v in volumes.items()}
-        ppm = calculateAxes(1.0 / volumes["fit"].dwelltime,
-                            volumes["fit"].spectrometer_frequency[0] * 1e6, len(fids["fit"]),
-                            H2O_PPM_TO_TMS)["ppmshift"]
-        keep = (ppm >= res["ppmlim"][0]) & (ppm <= res["ppmlim"][1])
+        ppm = np.asarray(next(volumes["fit"].generate_mrs(spatial_index=at)).getAxes())
+        keep = (ppm >= raw["ppmlim"][0]) & (ppm <= raw["ppmlim"][1])
         return {"ppm": ppm[keep],
                 "data": np.real(FIDToSpec(fids["fit"] + fids["residual"]))[keep],
                 "fit": np.real(FIDToSpec(fids["fit"]))[keep],
                 "baseline": np.real(FIDToSpec(fids["baseline"]))[keep]}
-    ppm = calculateAxes(res.bandwidth, res.hzperppm * 1e6, len(res.pred),
-                        H2O_PPM_TO_TMS)["ppmshift"]
+    res, ppm = raw["fit"], raw["ppm"]
     keep = (ppm >= res.ppmlim[0]) & (ppm <= res.ppmlim[1])
 
     def spectrum(fid):

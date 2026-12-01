@@ -15,6 +15,8 @@
 #*************#
 #   imports   #
 #*************#
+import ast
+import importlib
 import json
 
 import numpy as np
@@ -24,7 +26,7 @@ import torch
 pytest.importorskip("fsl_mrs")
 from fsl_mrs.core.nifti_mrs import gen_nifti_mrs
 from fsl_mrs.utils import mrs_io
-from fsl_mrs.utils.misc import calculateAxes
+from fsl_mrs.utils.misc import hz2ppm
 from fsl_mrs.utils.preproc import nifti_mrs_proc as proc
 
 from mrsuite.models import VAEMRS, load
@@ -87,14 +89,52 @@ def _spectra(result):
     return np.fft.fftshift(np.fft.fft(fids, axis=0, norm="ortho"), axes=0).transpose(2, 1, 0)
 
 
+#************************#
+#   original's fsl-mrs   #
+#************************#
+def _missing_from_fsl_mrs(path):
+    """The FSL-MRS names a file of the original imports that the installed FSL-MRS lacks."""
+    missing = set()
+    for node in ast.walk(ast.parse(path.read_text())):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("fsl_mrs"):
+            module = importlib.import_module(node.module)
+            missing |= {f"{node.module}.{alias.name}" for alias in node.names
+                        if not _has(module, alias.name)}
+    return sorted(missing)
+
+
+#*********#
+#   has   #
+#*********#
+def _has(module, name):
+    """Whether a module offers a name, as an attribute or as a submodule of its own."""
+    if hasattr(module, name):
+        return True
+    try:
+        importlib.import_module(f"{module.__name__}.{name}")
+    except ImportError:
+        return False
+    return True
+
+
 #********************#
 #   reconstruction   #
 #********************#
 def test_the_reconstruction_is_the_notebooks(vae, scan):
+    """The notebook's table came out of the original's preprocessing on the FSL-MRS it was
+    written for; where its own preprocessing (modules/dataloader.py) cannot import under
+    the installed FSL-MRS, there is no notebook to match (FSL-MRS 3.0.0's shift to the
+    creatine reference, for one, misplaces the peak)."""
+    missing = _missing_from_fsl_mrs(vae.repo / "modules" / "dataloader.py")
+    if missing:
+        pytest.skip(f"the original's preprocessing needs {', '.join(missing)}, which this "
+                    "FSL-MRS lacks")
     result = vae(scan, method="reconstruction")
     inputs, scale = _original(scan)
-    ppm = np.flip(calculateAxes(scan.bandwidth, scan.spectrometer_frequency[0], scan.shape[3],
-                                4.65)["ppmshift"])
+    # the notebook's axis, as its utils.py builds it with FSL-MRS 2's calculateAxes: an even
+    # grid from -bw/2 to bw/2, shifted by 4.65 ppm
+    hz = np.linspace(-scan.bandwidth / 2, scan.bandwidth / 2, scan.shape[3])
+    ppm = np.flip(hz2ppm(scan.spectrometer_frequency[0] * 1e6, hz, shift_amount=4.65))
     window = (ppm >= 0) & (ppm <= 7)
 
     assert result.shape == scan.shape and list(result.dim_tags) == list(scan.dim_tags)

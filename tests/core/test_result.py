@@ -66,14 +66,15 @@ def test_an_absent_scaling_says_what_is_there():
 #   adapter   #
 #*************#
 def test_the_fsl_mrs_adapter_fills_the_uniform_fields(fsl_mrs_fit):
-    out = to_result(fsl_mrs_fit)
+    out = to_result(*fsl_mrs_fit)
 
     assert out.method == "fsl_mrs:Newton"
     assert "NAA" in out.metabolites
     assert out.conc("raw")["NAA"] > 0
     assert 0 < out.crlb("percentage")["NAA"] < 100
     assert out.qc["mse"] > 0
-    assert out.raw is fsl_mrs_fit, "the method's own object must be kept"
+    assert out.raw["fit"] is fsl_mrs_fit[0], "the method's own object must be kept"
+    assert np.array_equal(out.raw["ppm"], fsl_mrs_fit[1].getAxes()), "and the axis it fitted on"
 
 
 #**************#
@@ -85,7 +86,7 @@ def test_only_the_scalings_the_fit_calculated_are_reported(fsl_mrs_fit):
     This fit has no water reference, so molarity and molality cannot exist; claiming
     them would be worse than omitting them.
     """
-    out = to_result(fsl_mrs_fit)
+    out = to_result(*fsl_mrs_fit)
 
     assert "raw" in out.concentrations
     assert "molarity" not in out.concentrations
@@ -96,7 +97,7 @@ def test_only_the_scalings_the_fit_calculated_are_reported(fsl_mrs_fit):
 #   names   #
 #***********#
 def test_every_metabolite_has_a_concentration(fsl_mrs_fit):
-    out = to_result(fsl_mrs_fit)
+    out = to_result(*fsl_mrs_fit)
 
     assert set(out.conc("raw")) == set(out.metabolites)
 

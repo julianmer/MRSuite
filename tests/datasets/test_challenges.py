@@ -381,10 +381,9 @@ def _assert_simulates_the_challenge(config, points, bandwidth, frequency, centre
             low, high = config["parameters"][name.lower()]
             assert (low - 1e-6 <= ratios).all() and (ratios <= high + 1e-6).all(), name
 
-    from fsl_mrs.utils.misc import calculateAxes
+    from nifti_mrs.axes import Axes
     spectrum = np.fft.fftshift(np.fft.fft(truth.components["NAA"][0]))
-    axis = calculateAxes(1 / item.dwelltime, item.spectrometer_frequency[0], points,
-                         item.SpecFreqChemShift)["ppmshift"]
+    axis = Axes.from_nifti_mrs(item).ppmAxisShift
     assert axis[np.argmax(np.abs(spectrum))] == pytest.approx(2.01, abs=0.02)
 
 

@@ -102,7 +102,8 @@ def basis():
 #*****************#
 @pytest.fixture(scope="session")
 def fsl_mrs_fit():
-    """A real FSL-MRS fit of the challenge spectrum.
+    """A real FSL-MRS fit of the challenge spectrum: the FitRes and the MRS it was fitted
+    on, as FSL-MRS pairs them (its plot_fit takes both).
 
     Session-scoped and shared: fitting takes seconds, and every test that needs one
     needs the same one. A synthetic stand-in would not exercise the parts of FitRes
@@ -115,7 +116,7 @@ def fsl_mrs_fit():
 
     mrs = mrs_io.read_FID(CHALLENGE).mrs(basis=mrs_io.read_basis(CHALLENGE_BASIS))
     mrs.processForFitting()
-    return fitting.fit_FSLModel(mrs, method="Newton", ppmlim=(0.2, 4.2), baseline_order=2)
+    return fitting.fit_FSLModel(mrs, method="Newton", ppmlim=(0.2, 4.2), baseline_order=2), mrs
 
 
 #***********#

@@ -31,7 +31,7 @@ The LCModel and TARQUIN binaries download on first use too, through `lcmodel-wra
 
 Each says what is missing, and how to get it, when a step first needs it, for instance:
 
-- FSL-MRS: `conda install -c conda-forge -c https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public/ "fsl_mrs<3"`
+- FSL-MRS: `conda install -c conda-forge -c https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public/ fsl_mrs`
 - MATLAB: `pip install <matlabroot>/extern/engines/python` (the MATLAB Engine for Python)
 - Octave: "no Octave available: install one, or start Docker for the containerised runtime"
 - pyAMARES on Apple Silicon: `pip install git+https://github.com/hawkMRS/pyAMARES` (its PyPI

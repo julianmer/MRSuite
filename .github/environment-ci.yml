@@ -11,7 +11,7 @@ channels:
 dependencies:
   - python=3.11
   - pip
-  - fsl_mrs<3          # 3.0 dropped utils.misc.calculateAxes, which the bridge uses
+  - fsl_mrs
   - octave=9.4
   - compilers           # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant
   - make

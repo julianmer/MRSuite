@@ -16,6 +16,8 @@
 #*************#
 #   imports   #
 #*************#
+import copy
+import functools
 import json
 
 import numpy as np
@@ -400,6 +402,23 @@ def test_fsl_mrs_fit_returns_a_uniform_result(spectrum, basis):
     assert out.conc("raw")["NAA"] > 0
 
 
+#*******************************#
+#   fit without its reference   #
+#*******************************#
+def test_a_basis_without_pcr_is_scaled_by_the_creatine_it_has(spectrum, basis):
+    """FSL-MRS scales every fit to its internal reference, Cr and PCr by default, and from
+    version 3 on the raw values too; a basis without PCr (the MRSI challenge's) is scaled
+    by its Cr, said in a warning, rather than left unscaled - or, on FSL-MRS 3, empty."""
+    basis = copy.deepcopy(basis)
+    basis.remove_fid_from_basis("PCr")
+
+    with pytest.warns(UserWarning, match=r"scaling by \['Cr'\]"):
+        out = fsl_mrs.fit(spectrum, basis)
+
+    assert out.conc("raw")["NAA"] > 0
+    assert out.conc("internal")["Cr"] == pytest.approx(1.0)
+
+
 #***************#
 #   fit plain   #
 #***************#
@@ -472,6 +491,7 @@ def test_a_fit_whose_reference_collapsed_keeps_its_raw_values(spectrum, basis, m
     from fsl_mrs.utils.results import FitRes
     internal_only = FitRes.calculateConcScaling
 
+    @functools.wraps(internal_only)                    # FSL-MRS's own signature, defaults
     def collapsed(self, mrs, quant_info=None, **kwargs):
         if quant_info is not None:          # FSL-MRS raises only when scaling to water
             raise FitRes.QuantificationError("Metabolite reference ['Cr', 'PCr'] has not been fit")
@@ -494,6 +514,7 @@ def test_a_water_reference_without_signal_stays_an_error(spectrum, basis, monkey
     from fsl_mrs.utils.results import FitRes
     internal_only = FitRes.calculateConcScaling
 
+    @functools.wraps(internal_only)
     def empty(self, mrs, quant_info=None, **kwargs):
         if quant_info is not None:
             raise FitRes.QuantificationError("Water reference has zero integral. Please check "

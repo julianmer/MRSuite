@@ -307,7 +307,8 @@ def _fsl(data: Any) -> Any:
 def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
         baseline_order: Optional[int] = None, method: str = "Newton",
         te: Optional[float] = None, tr: Optional[float] = None,
-        quant: Optional[dict] = None, **kwargs) -> Any:
+        quant: Optional[dict] = None, internal_reference: Optional[Sequence[str]] = None,
+        **kwargs) -> Any:
     """
     Fit with FSL-MRS, as MRSuite's uniform result.
 
@@ -336,6 +337,10 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
             ``water_ref_metab``, ...) and what it sets (``fractions``, ``densities``,
             ``add_corr``, ``h2o_limits``). Anything not given is FSL-MRS's default.
             Used only with ``water``, as are ``te`` and ``tr``.
+        internal_reference (Optional[Sequence[str]]): The metabolites the internal
+            scaling refers to, as FSL-MRS's ``--internal_ref``. None takes FSL-MRS's own
+            default (Cr and PCr) as far as the basis has it, with a warning when it lacks
+            part of it; FSL-MRS's command would refuse such a basis until told.
         **kwargs: Passed through to ``fit_FSLModel``.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
@@ -358,6 +363,7 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
     res = fitting.fit_FSLModel(mrs, method=method, ppmlim=ppmlim,
                                baseline_order=baseline_order, **kwargs)
 
+    info = None
     if water is not None:
         # hdr_ext is an Hdr_Ext, which supports `in` but has no .get
         hdr = getattr(data, "hdr_ext", None)
@@ -380,8 +386,14 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
                 getattr(info, f"set_{name}")(value)
             else:
                 setattr(info, name, value)
+
+    # as FSL-MRS's own fsl_mrs command scales every fit, with or without water: the raw
+    # concentrations (from FSL-MRS 3 on, scaled here too), the internal ones, and with
+    # water the absolute ones
+    reference = _internal_reference(internal_reference, mrs.names)
+    if reference:
         try:
-            res.calculateConcScaling(mrs, quant_info=info)
+            res.calculateConcScaling(mrs, quant_info=info, internal_reference=reference)
         except res.QuantificationError as err:
             # the reference metabolite fitted to zero: a failed fit keeps its raw values;
             # the same error for a water reference with no integral stays an error
@@ -390,6 +402,27 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
             warnings.warn(f"FSL-MRS could not scale this fit ({err}); it keeps its raw values")
 
     return to_result(res, mrs)
+
+
+#************************#
+#   internal reference   #
+#************************#
+def _internal_reference(given: Optional[Sequence[str]], names: Sequence[str]) -> List[str]:
+    """The internal reference to scale by: the one given, else FSL-MRS's own default (read
+    from its calculateConcScaling) as far as the basis has it. None of it in the basis: no
+    reference, and a warning that the fit cannot be scaled without one."""
+    if given is not None:
+        return list(given)
+    from fsl_mrs.utils.results import FitRes
+
+    default = list(inspect.signature(FitRes.calculateConcScaling)
+                   .parameters["internal_reference"].default)
+    present = [name for name in default if name in names]
+    if present != default:
+        warnings.warn(f"the basis lacks part of FSL-MRS's internal reference {default}: "
+                      + (f"scaling by {present}" if present else
+                         "the fit is not scaled; pass internal_reference"))
+    return present
 
 
 #***************#

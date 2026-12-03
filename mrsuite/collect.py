@@ -157,7 +157,10 @@ def _format(path: Path) -> Optional[str]:
             return None
         try:
             NIFTI_MRS(str(path))
-        except Exception:                              # noqa: BLE001 - an image, the T1 say
+        except NotNIFTI_MRS:                           # an image, the T1 say
+            return None
+        except Exception as err:                       # noqa: BLE001 - said, then passed over
+            warnings.warn(f"{path} cannot be read, so it is left out: {err}")
             return None
         return "nifti"
     return FORMATS.get(path.suffix.lower())
@@ -360,7 +363,10 @@ def load(what: Union[str, Path, List[Any]], names: Optional[Dict[str, str]] = No
                                          **options).items():
                 if not isinstance(value, NIfTI_MRS_Plus):     # an image, e.g. DICOM's voi
                     continue
-                words = set(re.split(r"[^a-z0-9]+", output.lower()))
+                # only what spec2nii added to the file's own name tells: that name was
+                # read already, and may have been named otherwise on purpose
+                added = output.lower().removeprefix(e.path.name.split(".")[0].lower())
+                words = set(re.split(r"[^a-z0-9]+", added))
                 water = "water" if e.name == "data" else f"{e.name}_water"
                 made.append((water if e.name not in ("water", water)
                              and WORDS["water"] & words else e.name, value.list()))

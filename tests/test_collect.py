@@ -204,6 +204,25 @@ def test_raw_files_load_as_spec2nii_takes_them_and_a_reference_inside_goes_apart
     assert list(collect.load([(tmp_path / "P1.7", "data", "p")])) == ["data", "water"]
 
 
+#*****************************************************#
+#   a file named by hand keeps the name it is given   #
+#*****************************************************#
+def test_a_file_named_by_hand_keeps_its_name_whatever_its_own(tmp_path, monkeypatch, spectrum):
+    """Only what spec2nii adds to a file's name tells a reference inside it: the file's own
+    name, h2o in it say, was overruled when it was named by hand."""
+    from nifti_mrs_plus import NIfTI_MRS_Plus
+
+    (tmp_path / "phantom_h2o.dat").write_bytes(b"")
+    (tmp_path / "P1_ref.7").write_bytes(b"")
+    one = NIfTI_MRS_Plus([spectrum])
+    monkeypatch.setattr(collect.io, "load", lambda *files, format, **options:
+                        {"P1_ref": one, "P1_ref_ref": one} if format == "ge"
+                        else {"phantom_h2o": one})
+
+    assert list(collect.load([(tmp_path / "phantom_h2o.dat", "data", "p")])) == ["data"]
+    assert list(collect.load([(tmp_path / "P1_ref.7", "data", "p")])) == ["data", "water"]
+
+
 #*******************************************#
 #   entries given load in the order given   #
 #*******************************************#
@@ -293,6 +312,18 @@ def test_truth_loads_as_a_list_in_group_order_beside_its_spectra(study):
 def test_a_folder_without_spectra_says_so(tmp_path):
     with pytest.raises(ValueError, match="no MRS files found"):
         collect.load(tmp_path)
+
+
+#****************************************#
+#   a file that cannot be read is said   #
+#****************************************#
+def test_a_file_that_cannot_be_read_is_said(tmp_path):
+    """Any failure to read a NIfTI made it 'an image' and left it out without a word; only a
+    NIfTI that is not NIfTI-MRS is one."""
+    (tmp_path / "broken.nii.gz").write_bytes(b"not a nifti at all")
+
+    with pytest.warns(UserWarning, match="broken.nii.gz cannot be read"):
+        assert collect.discover(tmp_path) == []
 
 
 #**********#

@@ -50,6 +50,29 @@ def test_statset_defaults_and_overrides():
     assert out["tolfun2"] == 1e-8                   # untouched field survives
 
 
+#*********************************************#
+#   lsqnonlin takes optimoptions' own names   #
+#*********************************************#
+def test_lsqnonlin_takes_the_options_optimoptions_names():
+    """Osprey's gLCM sets MaxIterations and FunctionTolerance; optimset's own MaxIter and
+    TolFun, always filled in, were read first and the gLCM's never."""
+    out = run_octave("""
+        t = (0:0.05:4)'; y = 3.0*exp(-0.8*t);
+        f = @(p) p(1)*exp(-p(2)*t) - y;
+        o = optimoptions('lsqnonlin', 'Algorithm', 'levenberg-marquardt', 'MaxIterations', 2);
+        [~, ~, ~, ~, capped] = lsqnonlin(f, [1; 0.1], [], [], o);
+        o = optimoptions('lsqnonlin', 'Algorithm', 'levenberg-marquardt');
+        o.FunctionTolerance = 1e-1;
+        [~, ~, ~, ~, loose] = lsqnonlin(f, [1; 0.1], [], [], o);
+        [~, ~, ~, ~, full] = lsqnonlin(f, [1; 0.1], [], [], optimoptions('lsqnonlin'));
+        out = struct('capped', capped.iterations, 'loose', loose.iterations, ...
+                     'full', full.iterations);
+    """)
+
+    assert out["capped"] <= 2 < out["full"]
+    assert out["loose"] < out["full"]
+
+
 #************#
 #   linear   #
 #************#

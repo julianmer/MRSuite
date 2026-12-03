@@ -19,10 +19,11 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
     if nargin < 5 || isempty(options), options = optimset('lsqnonlin'); end
 
     getopt = @(n, d) local_get(options, n, d);
-    % the older names, or optimoptions' newer ones (Osprey's gLCM sets those)
-    maxiter   = getopt('MaxIter', getopt('MaxIterations', 400));
-    tolfun    = getopt('TolFun', getopt('FunctionTolerance', 1e-8));
-    tolx      = getopt('TolX', getopt('StepTolerance', 1e-8));
+    % optimoptions' newer names first (Osprey's gLCM sets those), then the older ones, which
+    % optimset fills in with its defaults and so are always there
+    maxiter   = getopt('MaxIterations', getopt('MaxIter', 400));
+    tolfun    = getopt('FunctionTolerance', getopt('TolFun', 1e-8));
+    tolx      = getopt('StepTolerance', getopt('TolX', 1e-8));
     derivstep = getopt('FinDiffRelStep', eps^(1/3));
     % the objective's own Jacobian, when the options say it returns one (either name)
     userjac = strcmpi(getopt('Jacobian', 'off'), 'on') || ...

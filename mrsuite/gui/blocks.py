@@ -83,13 +83,15 @@ GROUPS = {g.key: g for g in [
           "FSL-MRS's and Vespa's density-matrix simulations, Spinach's in the Liouville space, "
           "FSL-MRS's and spant's synthetic "
           "spectra, MRS-Sim, and MRSandbox's virtual scanner on its virtual brain; the pulse "
-          "sequences they play, from MRSandbox's library or any Pulseq file, and the toolboxes' "
-          "RF pulse tools under All functions."),
+          "sequences they play, from MRSandbox's library or any Pulseq file; and RF pulses, "
+          "sinc and Gaussian with their profiles, the toolboxes' other pulse tools under All "
+          "functions."),
     Group("augment", "Augment", "#7a8ff6",
           "Vary the spectra, physically consistently, with Augmentrum: the signal (noise, line "
           "broadening, baselines, phase and frequency, amplitude), artifacts (residual water, "
           "macromolecules, eddy currents, spurious echoes, contaminant peaks), and what the scan "
-          "sampled (coils, transients, k-space); a water reference wired in is varied alike."),
+          "sampled (coils, transients, k-space); a water reference wired in is varied alike and "
+          "comes out beside them."),
     Group("preprocess", "Preprocess", "#5274f0",
           "Prepare the spectra for analysis: correct imperfections, reduce dimensionality "
           "(Near et al., NMR Biomed 2021, Tables 2-4)."),
@@ -111,7 +113,8 @@ GROUPS = {g.key: g for g in [
           "Spectroscopic imaging on a spatial NIfTI-MRS: spant's k-space, mask and voxel "
           "tools and FSL-MRS's alignment, phasing and lipid removal across the voxels; then "
           "the voxels apart, so every step and fitter takes them, and the fits back on the "
-          "grid as metabolite maps; FID-A's CSI tools on the whole grid."),
+          "grid as metabolite maps; FID-A's CSI tools on the whole grid are under All "
+          "functions."),
     Group("other", "Other", "#6f7f99",
           "Further operations the toolboxes offer: modelling peaks, cropping, conjugating, "
           "shifting, matching linewidths, resampling, adding and selecting."),

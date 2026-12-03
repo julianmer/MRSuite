@@ -22,6 +22,7 @@
 #*************#
 import contextlib
 import hashlib
+import http.client
 import os
 import shutil
 import sys
@@ -176,12 +177,14 @@ def ensure(name: str) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = Path(tempfile.mkdtemp(prefix=".part", dir=dest.parent))
     try:
-        tarball = download(archive(name), part / "archive.tar.gz")
+        with fetching(f"{name} at {commit[:7]}", dest.parent):
+            tarball = download(archive(name), part / "archive.tar.gz")
         with tarfile.open(tarball) as tar:
             tar.extractall(part / "files", filter="data")
         top, = (part / "files").iterdir()            # GitHub's one folder, <repo>-<commit>
         move_in(top, dest)
-    except (OSError, ValueError, tarfile.TarError) as err:
+    except (OSError, ValueError, EOFError, http.client.HTTPException, tarfile.TarError) as err:
+        # a dropped connection is an HTTPException (IncompleteRead), a cut gzip an EOFError
         raise RuntimeError(f"fetching {name} at {commit[:7]} from {url} failed: {err}") from err
     finally:
         shutil.rmtree(part, ignore_errors=True)

@@ -97,6 +97,9 @@ def pair(results: Sequence[FitResult], truth: Sequence[Dict[str, float]], refere
     if reference == "tCr" and not tcr:
         raise KeyError(f"the truth has no {' or '.join(TCR)} to make tCr; "
                        f"it has {sorted(set().union(*truth))}")
+    if reference == "tCr" and tcr == ["PCr"]:    # Cr alone is the MRSI challenge's tCr; PCr is not
+        raise KeyError(f"the truth has PCr but no Cr to make tCr; it has "
+                       f"{sorted(set().union(*truth))}")
     if reference == "tCr" and len(tcr) == 1:   # it is 1 on both sides, always
         metabolites = [m for m in metabolites if m not in tcr]
     if len(metabolites) == 0:

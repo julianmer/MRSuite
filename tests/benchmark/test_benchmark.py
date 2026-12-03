@@ -199,6 +199,9 @@ def test_a_missing_reference_says_what_is_available():
         pair([built(Cr=1.0, NAA=1.0)], [{"Cr": 1.0, "PCr": 1.0, "NAA": 1.0}], "tCr")
     with pytest.raises(KeyError, match=r"no Cr or PCr to make tCr; it has \['NAA'\]"):
         pair([built(NAA=1.0)], [{"NAA": 1.0}], "tCr")
+    # AGNOSTIC calls its creatine Cre: PCr alone was taken for tCr
+    with pytest.raises(KeyError, match="PCr but no Cr"):
+        pair([built(Cr=1.0, PCr=1.0, NAA=1.0)], [{"Cre": 1.0, "PCr": 1.0, "NAA": 1.0}], "tCr")
     with pytest.raises(KeyError, match="no 'molarity'"):
         pair([built(NAA=1.0)], [{"NAA": 1.0}], "water")
 

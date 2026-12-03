@@ -193,6 +193,9 @@ def test_a_source_states_its_recipe(tmp_path):
     assert ranges["NAA"] == config["parameters"]["naa"]        # what was set is what ran
     assert "fixed" in ranges["Cr"] and "fixed" in ranges["PCr"]
     assert report["Artifacts"]["Residual Water"]["Applied"] is True
+    # the basis' Lip functions are what MRS-Sim adds of lipids, whatever 'mm_lip' says
+    assert report["Artifacts"]["Lipid"]["Applied"] is \
+        any("lip" in m.lower() for m in config["metabolites"])
     snr = filled["generation"]["sampled_ranges"]["snr"]
     assert len(snr) == 2 and snr[0] < snr[1]
     assert filled["generation"]["seed"] == 0 and filled["generation"]["basis"]["sha256"]

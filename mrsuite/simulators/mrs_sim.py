@@ -532,7 +532,9 @@ class Source(source.Source):
             "Chemical Shift [ppm]": (water or {}).get("ppm_range"),
             "Amplitude Scaling [a.u.]": (water or {}).get("scale")})
         artifacts["Unsuppressed Water"]["Applied"] = False
-        artifacts["Lipid"]["Applied"] = bool(c.get("mm_lip"))
+        # what MRS-Sim adds of lipids are the basis' own Lip functions; its 'mm_lip' is read
+        # by nothing
+        artifacts["Lipid"]["Applied"] = any("lip" in m.lower() for m in background)
         artifacts["Eddy Currents"].update({
             "Model Used (Equation, Description, or DOI)":
                 "MRS-Sim first_order_eddy_currents (amplitude, time constant)",

@@ -542,7 +542,9 @@ def test_a_grid_is_fitted_from_the_first_voxels_priors(spectrum, monkeypatch):
     assert len(results) == 3 and index[0].tolist() == [1, 1, 0], "the strongest first, the empty one left out"
     assert seen == [False, True, True], "no priors for the first voxel, the first's for the rest"
     assert results[1].provenance[-1]["Method"] == "fit_runFit"
-    assert '"priors": {"type": "mrsuite.core.result.FitResult"}' in results[1].provenance[-1]["Details"]
+    primed = results[1].provenance[-1]["Details"]
+    assert '"priors": {"voxel": [1, 1, 0]}' in primed, "the voxel whose fit primed it"
+    assert results[1].provenance[-1] is not results[2].provenance[-1]
     assert '"priors"' not in results[0].provenance[-1]["Details"]
     assert np.all(np.isfinite(np.ravel(results[1].raw["fitParams"]["ampl"])))
 

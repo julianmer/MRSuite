@@ -16,8 +16,10 @@
 #*************#
 #   imports   #
 #*************#
+import json
 import os
 import re
+import shutil
 import warnings
 from functools import lru_cache
 from typing import Any, Callable, List, Optional, Tuple
@@ -375,31 +377,33 @@ class OspreyBridge(FIDABridge):
         source = os.path.join(folder, "source.basis")
         with open(source, "w") as fh:
             fh.write(text)
-
-        # MATLAB as well as Octave: plain names, as MATLAB's cannot start with an
-        # underscore, and try/catch rather than Octave's unwind_protect
-        self.octave.eval(f"""
-            mrsuite_raw = io_readlcmraw_basis('{source}');
-            mrsuite_mets = fieldnames(mrsuite_raw);
-            for mrsuite_k = 1:numel(mrsuite_mets)
-                b = mrsuite_raw.(mrsuite_mets{{mrsuite_k}});
-                if mod(numel(b.specs), 2) == 0
-                    b.specs = circshift(b.specs, 1);
-                    b.fids = ifft(ifftshift(b.specs, 1), [], 1);
+        try:
+            # MATLAB as well as Octave: plain names, as MATLAB's cannot start with an
+            # underscore, and try/catch rather than Octave's unwind_protect
+            self.octave.eval(f"""
+                mrsuite_raw = io_readlcmraw_basis('{source}');
+                mrsuite_mets = fieldnames(mrsuite_raw);
+                for mrsuite_k = 1:numel(mrsuite_mets)
+                    b = mrsuite_raw.(mrsuite_mets{{mrsuite_k}});
+                    if mod(numel(b.specs), 2) == 0
+                        b.specs = circshift(b.specs, 1);
+                        b.fids = ifft(ifftshift(b.specs, 1), [], 1);
+                    end
+                    save(fullfile('{folder}', [mrsuite_mets{{mrsuite_k}} '.mat']), 'b', '-v7');
                 end
-                save(fullfile('{folder}', [mrsuite_mets{{mrsuite_k}} '.mat']), 'b', '-v7');
-            end
-            mrsuite_here = pwd;
-            cd('{folder}');
-            try
-                mrsuite_basis = fit_makeBasis('{folder}', {int(add_mm)}, 'unedited');
-            catch mrsuite_error
+                mrsuite_here = pwd;
+                cd('{folder}');
+                try
+                    mrsuite_basis = fit_makeBasis('{folder}', {int(add_mm)}, 'unedited');
+                catch mrsuite_error
+                    cd(mrsuite_here);
+                    rethrow(mrsuite_error);
+                end
                 cd(mrsuite_here);
-                rethrow(mrsuite_error);
-            end
-            cd(mrsuite_here);
-        """)
-        return self.octave.pull("mrsuite_basis")
+            """)
+            return self.octave.pull("mrsuite_basis")
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)      # what it read is in the container
 
 
 #***************#
@@ -592,9 +596,18 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] =
 
     spectra, index = mrsi.voxels(data, mask)
     items = spectra.list()
+    if not items:
+        raise ValueError("no voxel to fit: the mask holds none with signal")
     first = fit(items[0], basis, fit_opts, crlb, timeout)
     rest = fit(NIfTI_MRS_Plus(items[1:]), basis, fit_opts, crlb, timeout, priors=first,
                workers=workers) if len(items) > 1 else []
+    # the history says which voxel's fit primed each, so it can be fitted again from it
+    for result in rest:
+        entry = dict(result.provenance[-1])
+        details = json.loads(entry["Details"])
+        details["kwargs"]["priors"] = {"voxel": index[0].tolist()}
+        entry["Details"] = json.dumps(details, sort_keys=True)
+        result.provenance = [*result.provenance[:-1], entry]
     return [first, *rest], index
 
 

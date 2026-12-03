@@ -124,7 +124,7 @@ def _sha256(path: str, mtime: int, size: int) -> str:
     """A file's SHA-256, read once per version of the file: a method records its basis
     for every spectrum of a batch."""
     with open(path, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()
+        return hashlib.file_digest(fh, "sha256").hexdigest()     # in chunks, not whole
 
 
 #**************#

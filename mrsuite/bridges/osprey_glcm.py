@@ -19,6 +19,7 @@
 #*************#
 import json
 import os
+import shutil
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Union
 
@@ -106,7 +107,7 @@ def procedure(name: str = DEFAULT) -> Dict[str, Any]:
     Returns:
         Dict[str, Any]: The procedure: its ``basisset`` and its ``Steps``.
     """
-    with open(procedures().get(name, name)) as fh:
+    with open(procedures().get(name.removesuffix(".json"), name)) as fh:
         return json.load(fh)
 
 
@@ -152,13 +153,18 @@ def adapted(steps: Dict[str, Any], names: List[str]) -> Dict[str, Any]:
         sc = step.get("parametrizations", {}).get("metAmpl", {}).get("sc")
         if not sc:
             continue
-        keep = [i for i, (adj, fix) in enumerate(zip(sc["adj"][0], sc["fix"][0]))
+        # Osprey writes the constraints as one row ("adj": [[...]]) or flat ("adj": [...])
+        flat = isinstance(sc["adj"][0], str)
+        rows = {key: sc[key] if flat else sc[key][0]
+                for key in ("adj", "fix", "fix_factor", "ex", "sd")}
+        keep = [i for i, (adj, fix) in enumerate(zip(rows["adj"], rows["fix"]))
                 if set(_flat(adj)) | set(_flat(fix)) <= set(names)]
         if not keep:
             del step["parametrizations"]["metAmpl"]["sc"]
             continue
-        for key in ("adj", "fix", "fix_factor", "ex", "sd"):
-            sc[key] = [[sc[key][0][i] for i in keep]]
+        for key, row in rows.items():
+            kept = [row[i] for i in keep]
+            sc[key] = kept if flat else [kept]
     return steps
 
 
@@ -244,27 +250,30 @@ def fit(data: Any, basis: Any, model: Union[str, Dict[str, Any]] = DEFAULT, mm: 
     if mm == "basis":
         steps = {**steps, "basisset": {k: v for k, v in steps.get("basisset", {}).items()
                                        if k != "mmdef"}}
+    fitted = adapted(steps, names if mm == "basis" else [n for n in names if not _mm(n)] + MM_LIP)
     folder = scratch("mrsuite_glcm_")
     path = os.path.join(folder, "model.json")
-    with open(path, "w") as fh:
-        json.dump(adapted(steps, names if mm == "basis" else
-                          [n for n in names if not _mm(n)] + MM_LIP), fh, indent=1)
-
-    out = bridge.mrsuite_glcm(bridge.codec.nifti2fida(data), path, basis, timeout=timeout)
-    return to_result(out, model=path if isinstance(model, dict) else model)
+    try:
+        with open(path, "w") as fh:
+            json.dump(fitted, fh, indent=1)
+        out = bridge.mrsuite_glcm(bridge.codec.nifti2fida(data), path, basis, timeout=timeout)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    return to_result(out, model=fitted if isinstance(model, dict) else model)
 
 
 #***************#
 #   to result   #
 #***************#
-def to_result(out: dict, model: str) -> FitResult:
+def to_result(out: dict, model: Union[str, Dict[str, Any]]) -> FitResult:
     """
     Map the parameters of a gLCM fit onto MRSuite's uniform result.
 
     Args:
         out (dict): The names, the included functions, the final parameters, the raw
             CRLBs, the scale and the criteria, as ``fit`` reads them off the fit object.
-        model (str): The model procedure, recorded on the result.
+        model (Union[str, Dict[str, Any]]): The model procedure, recorded on the result:
+            its name, or the procedure itself as it was fitted.
 
     Returns:
         FitResult: Raw amplitudes multiplied back by the scale, creatine-referenced

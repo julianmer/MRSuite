@@ -16,9 +16,6 @@
 #*************#
 #   imports   #
 #*************#
-import json
-import os
-
 import numpy as np
 import pytest
 
@@ -66,6 +63,25 @@ def test_a_procedure_is_fitted_to_the_basis_set():
     assert len(original["Steps"][0]["basisset"]["include"]) == 18, "the original untouched"
     assert "sc" not in osprey_glcm.adapted(original, ["Cr", "NAA"])["Steps"][2][
         "parametrizations"]["metAmpl"], "no constraint left: none"
+
+
+#**************************************************#
+#   constraints written flat are adapted as well   #
+#**************************************************#
+def test_constraints_written_flat_are_adapted_as_well():
+    """Some of Osprey's procedures write their constraints flat, not as one row; read as a
+    row, each name went apart into letters and every constraint was dropped."""
+    from mrsuite.bridges import osprey_glcm
+
+    original = osprey_glcm.procedure("1Step_Spline_invivo_Reg_soft_constraint")
+    assert isinstance(original["Steps"][0]["parametrizations"]["metAmpl"]["sc"]["adj"][0], str)
+
+    sc = osprey_glcm.adapted(original, CHALLENGE_NAMES)["Steps"][0]["parametrizations"][
+        "metAmpl"]["sc"]
+
+    assert "NAAG" in sc["adj"] and "Lip09" not in sc["adj"], "kept where the basis has them"
+    assert sc["fix"][sc["adj"].index("NAAG")] == "NAA"
+    assert len({len(sc[key]) for key in ("adj", "fix", "fix_factor", "ex", "sd")}) == 1
 
 
 #*********************************************#
@@ -124,9 +140,9 @@ def test_a_changed_procedure_is_taken(spectrum):
     changed = osprey_glcm.procedure(ONE_STEP)
     changed["Steps"][0]["fit_opts"]["baseline"]["dkntmn"] *= 2
     result = osprey_glcm.fit(spectrum, CHALLENGE_BASIS, model=changed)
-    assert result.raw["steps"] == 1 and os.path.basename(result.raw["model"]) == "model.json"
-    with open(result.raw["model"]) as fh:
-        assert json.load(fh)["Steps"][0]["fit_opts"]["baseline"]["dkntmn"] == pytest.approx(0.1334)
+    assert result.raw["steps"] == 1, "the procedure as fitted, its file gone with its folder"
+    assert result.raw["model"]["Steps"][0]["fit_opts"]["baseline"]["dkntmn"] == \
+        pytest.approx(0.1334)
 
 
 #*****************************************#

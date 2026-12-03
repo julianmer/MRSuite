@@ -49,7 +49,7 @@ HAVE_MRSI = all((mrsi_challenge.DATA_DIR / s).exists() for s in ("Sub1", "Sub2")
 def test_each_run_checkpoints_sixteen_times():
     """The published runs' steps, which the default checkpoint interval divides."""
     for _, _, _, steps in challenge_models.MODELS.values():
-        assert steps % (steps // 16) == 0
+        assert steps % 16 == 0, "17 steps passed the old check, by an interval of 1"
 
 
 #*************************************#

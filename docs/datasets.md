@@ -3,7 +3,8 @@
 ## Datasets
 
 Each dataset loads as NIfTI-MRS+, with its ground truth where it has one, and is fetched on
-first use (`mrsuite.datasets`).
+first use (`mrsuite.datasets`); AGNOSTIC's shard is downloaded by hand, as Dryad asks for a
+login (see `mrsuite.datasets.agnostic`).
 
 | Module | Dataset |
 |---|---|

@@ -133,9 +133,9 @@ class FitResult:
                 loaded without its ``raw``.
         """
         toolbox = self.method.partition(":")[0]
-        try:
-            drawn = importlib.import_module(f"mrsuite.bridges.{toolbox}").curves
-        except (ModuleNotFoundError, AttributeError):
+        try:      # the module's own, never its toolbox's by dispatch (which starts a session)
+            drawn = vars(importlib.import_module(f"mrsuite.bridges.{toolbox}"))["curves"]
+        except (ModuleNotFoundError, KeyError):
             raise ValueError(f"{self.method} keeps no curves") from None
         if self.raw is None:
             raise ValueError(f"this {self.method} result was loaded without its raw "

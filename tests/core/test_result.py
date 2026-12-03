@@ -250,3 +250,22 @@ def test_a_method_without_curves_says_so():
         FitResult(method="mrsuite:MLP", raw={}).curves()
     with pytest.raises(ValueError, match="without its raw"):
         FitResult(method="fsl_mrs:Newton", raw=None).curves()
+
+
+#*******************************************#
+#   curves are never asked of the toolbox   #
+#*******************************************#
+def test_curves_are_never_asked_of_the_toolbox(monkeypatch):
+    """A bridge module without curves of its own dispatches any name to its toolbox, which
+    for Osprey's gLCM started Octave only to learn there were none."""
+    import sys
+    import types
+
+    box = types.ModuleType("mrsuite.bridges.somebox")
+    def dispatch(name):
+        raise AssertionError(f"the toolbox was asked for {name}")
+    box.__getattr__ = dispatch
+    monkeypatch.setitem(sys.modules, "mrsuite.bridges.somebox", box)
+
+    with pytest.raises(ValueError, match="keeps no curves"):
+        FitResult(method="somebox:fit", raw={}).curves()

@@ -736,10 +736,14 @@ class FIDABridge(Bridge):
             op_CSIFourierTransform first: NIfTI-MRS holds the time domain, so the struct
             arrives there every time (the spatial transform is done already, so only the
             spectral one runs), and a grid they hand back goes to the time domain again on
-            the way out (see the codec)."""
+            the way out (see the codec). The transform builds its ppm axis about 4.65 for 1H
+            and 0 otherwise, whatever the data's centre; it is put back on the data's own."""
             if isinstance(data, dict) and "data" in data \
                     and not int(np.asarray(dict(data["flags"])["spectralFT"]).ravel()[0]):
+                centre = float(np.asarray(dict(data["nii_mrs"])["centre"]).ravel()[0])
                 data = self.octave.feval("op_CSIFourierTransform", data, nout=1)
+                own = 4.65 if str(data["nucleus"]) == "1H" else 0.0     # as FID-A adds it
+                data["ppm"] = np.asarray(data["ppm"], dtype=float) + centre - own
             return target(data, *args, **kwargs)
 
         return on_spectra

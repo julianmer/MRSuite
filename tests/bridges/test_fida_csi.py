@@ -132,6 +132,22 @@ def test_a_voxel_comes_out_as_a_single_voxel_nifti():
     assert voxel.dwelltime == pytest.approx(5e-4)
 
 
+#***************************************************#
+#   spectra are read on the data's own ppm centre   #
+#***************************************************#
+@needs_octave
+def test_spectra_are_read_on_the_datas_own_ppm_centre():
+    """FID-A's transform rebuilds the ppm axis about 4.65 whatever the data says, so a window
+    in ppm missed the peak of data centred elsewhere; the single-voxel path keeps the data's."""
+    item, moved = _grid(coils=1, ny=4), _grid(coils=1, ny=4)
+    moved.add_hdr_field("SpecFreqChemShift", 4.0)            # the 2 ppm peak now at 1.35
+
+    expected = np.asarray(fid_a.op_CSIintegrate(NIfTI_MRS_Plus([item]), 1.8, 2.2)[0])
+    shifted = np.asarray(fid_a.op_CSIintegrate(NIfTI_MRS_Plus([moved]), 1.15, 1.55)[0])
+
+    np.testing.assert_allclose(shifted, expected, rtol=0.02)
+
+
 #***************************#
 #   a map is a plain array  #
 #***************************#

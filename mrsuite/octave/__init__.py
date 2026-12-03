@@ -312,7 +312,8 @@ def build_spm12(spm_root: str, runtime: Optional[str] = None) -> str:
 
     Args:
         spm_root (str): An SPM12 checkout.
-        runtime (Optional[str]): 'local', 'docker' or 'auto'; where it is compiled.
+        runtime (Optional[str]): 'local', 'docker', 'matlab' or 'auto'; where it is
+            compiled (for MATLAB nothing is: SPM12 ships its MEX files).
 
     Returns:
         The checkout, built.
@@ -321,6 +322,8 @@ def build_spm12(spm_root: str, runtime: Optional[str] = None) -> str:
         RuntimeError: If the build fails.
     """
     which = resolve_runtime(runtime)
+    if which == "matlab":                       # SPM12 ships MATLAB's MEX files
+        return spm_root
     src = os.path.join(spm_root, "src")
     marker, tag = os.path.join(src, ".mrsuite-platform"), platform_tag(which)
     built = os.path.exists(os.path.join(spm_root, "spm_bsplinc.mex"))

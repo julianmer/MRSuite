@@ -169,3 +169,17 @@ def test_spm12_is_built_again_for_a_runtime_it_was_not_built_for(tmp_path, monke
     assert len(builds) == 2
     assert all(b.startswith("make PLATFORM=octave distclean && ") for b in builds)
     assert (tmp_path / "src" / ".mrsuite-platform").read_text() == "linux-x86_64-octave10\n"
+
+
+#*******************************#
+#   spm12 as it is for matlab   #
+#*******************************#
+def test_spm12_is_taken_as_it_is_for_matlab(tmp_path, monkeypatch):
+    """SPM12 ships MATLAB's MEX files; under MATLAB it was built for Octave all the same,
+    and on a machine without Octave that failed."""
+    import mrsuite.octave as octave
+
+    monkeypatch.setattr(octave, "resolve_runtime", lambda runtime=None: "matlab")
+    monkeypatch.setattr(octave.subprocess, "run", lambda *a, **k: pytest.fail("built"))
+
+    assert octave.build_spm12(str(tmp_path), runtime="matlab") == str(tmp_path)

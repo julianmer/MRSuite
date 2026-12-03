@@ -23,6 +23,7 @@ os.environ.setdefault("KERAS_BACKEND", "torch")         # the loss parity runs k
 os.environ.setdefault("KERAS_TORCH_DEVICE", "cpu")      # MPS has no float64
 
 import hashlib
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -85,12 +86,23 @@ def _inputs(kind):
 
 
 #************#
+#   folder   #
+#************#
+@pytest.fixture
+def folder():
+    """A scratch folder the original's process sees, gone after the test: the weights and
+    inputs written for it ran to gigabytes left behind."""
+    made = Path(scratch("mrsuite_parity_"))
+    yield made
+    shutil.rmtree(made, ignore_errors=True)
+
+
+#************#
 #   parity   #
 #************#
-def _parity(model, kind):
+def _parity(model, kind, folder):
     """The wrapper's output and the original's, on the same inputs and weights."""
     x = _inputs(kind)
-    folder = Path(scratch("mrsuite_parity_"))
     torch.save(model.net.state_dict(), folder / "weights.pt")
     np.save(folder / "input.npy", x)
     convert.run_reference(type(model), {**JOBS[kind], "task": "forward",
@@ -107,8 +119,8 @@ def _parity(model, kind):
 #************#
 @needs_reference
 @pytest.mark.parametrize("kind", ["mlp", "wand"])
-def test_same_output_as_the_original(kind):
-    ours, theirs = _parity(_random(kind), kind)
+def test_same_output_as_the_original(kind, folder):
+    ours, theirs = _parity(_random(kind), kind, folder)
 
     assert ours.shape == theirs.shape
     np.testing.assert_allclose(ours, theirs, rtol=1e-5, atol=1e-6 * np.abs(theirs).max())
@@ -118,12 +130,11 @@ def test_same_output_as_the_original(kind):
 #   spectra loss   #
 #******************#
 @needs_reference
-def test_same_spectra_loss_as_the_original():
+def test_same_spectra_loss_as_the_original(folder):
     """The 'spectra' objective is the original's self-supervised 'mse_specs',
     re-expressed: the same basis and axes give the same number."""
     x = spectra(_spectra(8).list())
     theta = 0.1 * np.random.default_rng(0).standard_normal((8, len(MLP_METABOLITES) + 11))
-    folder = Path(scratch("mrsuite_parity_"))
     np.save(folder / "input.npy", x)
     np.save(folder / "theta.npy", theta)
     convert.run_reference(MLP, {**JOBS["mlp"], "task": "loss", "loss": "mse_specs",
@@ -154,12 +165,12 @@ def test_same_spectra_loss_as_the_original():
 @needs_reference
 @pytest.mark.parametrize("kind, checkpoint",
                          [(k, c) for k, cs in PUBLISHED.items() for c in cs])
-def test_same_output_with_the_published_weights(kind, checkpoint):
+def test_same_output_with_the_published_weights(kind, checkpoint, folder):
     if not (CHECKPOINTS / checkpoint).exists():
         pytest.skip(f"{CHECKPOINTS / checkpoint} not there")
     cls = MLP if kind == "mlp" else WAND
     model = convert.convert(cls, str(CHECKPOINTS / checkpoint), JOBS[kind])
-    ours, theirs = _parity(model, kind)
+    ours, theirs = _parity(model, kind, folder)
 
     np.testing.assert_allclose(ours, theirs, rtol=1e-5, atol=1e-6 * np.abs(theirs).max())
     # the recipe says where the weights came from

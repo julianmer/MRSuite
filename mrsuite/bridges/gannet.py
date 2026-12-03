@@ -20,7 +20,7 @@
 import json
 import os
 import shutil
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -43,7 +43,8 @@ SCALINGS = {"ConcIU": "water", "ConcCr": "internal", "ConcIU_TissCorr": "water_t
 #   fit   #
 #*********#
 def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
-        settings: Optional[Dict[str, Any]] = None, output: Optional[str] = None) -> FitResult:
+        settings: Optional[Dict[str, Any]] = None,
+        output: Optional[str] = None) -> List[FitResult]:
     """
     One edited acquisition through Gannet, as its documentation runs it: GannetLoad and
     GannetFit; with a T1, also GannetCoRegister, GannetSegment (SPM12's segmentation) and
@@ -65,10 +66,11 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
             voxel mask, the segmentation); by default it is removed.
 
     Returns:
-        FitResult: Per metabolite Gannet fits (``GABA`` is GABA+, with the macromolecules
-        under it), its concentrations by scaling: 'water' (i.u.), 'internal' (to Cr), and
-        with a T1 the tissue-corrected ones; Gannet's fit error (%) as 'fit_error'; the
-        water linewidth and the tissue fractions as QC; Gannet's ``MRS_struct.out`` as raw.
+        List[FitResult]: One result, as a fit gives one per spectrum: per metabolite Gannet
+        fits (``GABA`` is GABA+, with the macromolecules under it), its concentrations by
+        scaling: 'water' (i.u.), 'internal' (to Cr), and with a T1 the tissue-corrected
+        ones; Gannet's fit error (%) as 'fit_error'; the water linewidth and the tissue
+        fractions as QC; Gannet's ``MRS_struct.out`` as raw.
 
     Raises:
         ValueError: A T1 without a water reference: Gannet quantifies against water.
@@ -115,7 +117,7 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
         raise RuntimeError(f"Gannet fitted nothing in {metabolite}")
     result.provenance = [provenance.entry("Gannet", toolbox.version(), ", ".join(stages),
                                           details)]
-    return result
+    return [result]
 
 
 #************#

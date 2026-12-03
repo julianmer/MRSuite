@@ -37,7 +37,7 @@ MRSI = DEMO / "1_MRSI_Data" / "MRSI_Data_14p1T" / "20220531_122600_FID"
 @pytest.mark.skipif(not SVS.is_dir(), reason="mrs4brain not fetched")
 def test_the_svs_demo_through_preprocessing_and_lcmodel(tmp_path):
     """The values MRS4Brain gives on its demo under Octave, from its own GUI's calls."""
-    result = mrs4brain.quantify(str(SVS / "20240306_153617_SPECIAL"), 12, 11,
+    result, = mrs4brain.quantify(str(SVS / "20240306_153617_SPECIAL"), 12, 11,
                                 str(SVS / "14p1T_SPECIAL_SVS_TE9ms_Demo.BASIS"),
                                 config="Demo_SVS_14p1T_SPECIAL", output=str(tmp_path))
     mm, crlb = result.conc("molarity"), result.crlb()

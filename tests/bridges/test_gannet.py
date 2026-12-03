@@ -67,7 +67,7 @@ def test_a_t1_without_water_is_refused_at_once():
 def test_mega_press_from_load_to_tissue_corrected_quantification(tmp_path):
     """The values Gannet 3.5.4 gives on this example under Octave, from its own drivers."""
     mrs = MEGA / "mrs"
-    result = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
+    result, = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
                         str(mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat"),
                         t1=str(MEGA / "anat" / "sub-01" / "sub-01_ses-01_T1w.nii.gz"),
                         output=str(tmp_path))
@@ -93,7 +93,7 @@ def test_mega_press_from_load_to_tissue_corrected_quantification(tmp_path):
 @pytest.mark.skipif(not HERMES.with_name(HERMES.name + "_svs.nii.gz").exists(),
                     reason="ds005371 sub-01 not fetched from the annex")
 def test_hermes_gaba_and_gsh_with_settings_given():
-    result = gannet.fit(str(HERMES.with_name(HERMES.name + "_svs.nii.gz")),
+    result, = gannet.fit(str(HERMES.with_name(HERMES.name + "_svs.nii.gz")),
                         str(HERMES.with_name(HERMES.name + "_mrsref.nii.gz")),
                         settings={"HERMES": 1, "target": ["GABAGlx", "GSH"]})
 
@@ -249,7 +249,7 @@ def same_draws(folder):
 def test_mega_press_tissue_on_draws_alike_in_both(tmp_path):
     mrs = MEGA / "mrs"
     same_draws(tmp_path)
-    result = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
+    result, = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
                         str(mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat"),
                         t1=str(MEGA / "anat" / "sub-01" / "sub-01_ses-01_T1w.nii.gz"),
                         output=str(tmp_path))

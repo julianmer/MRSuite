@@ -19,11 +19,12 @@
 #*************#
 import os
 import shutil
-from typing import Optional
+from typing import Any, List, Optional
 
 import numpy as np
 
 from mrsuite.core import provenance
+from mrsuite.core.basis import as_file
 from mrsuite.core.result import FitResult
 from mrsuite.octave import scratch
 from mrsuite.octave.toolbox import Toolbox
@@ -35,8 +36,8 @@ toolbox = Toolbox("mrs4brain", "MRS4Brain", shims="mrs4brain", behind=("fid-a",)
 #**************#
 #   quantify   #
 #**************#
-def quantify(study: str, metabolite: int, water: int, basis: str, config: Optional[str] = None,
-             output: Optional[str] = None) -> FitResult:
+def quantify(study: str, metabolite: int, water: int, basis: Any, config: Optional[str] = None,
+             output: Optional[str] = None) -> List[FitResult]:
     """
     A Bruker single-voxel study through MRS4Brain, as its GUI's SVS buttons run it (Choose
     selection, Data processing, Quantification): ``create_Bruker_rawstudy``, then
@@ -53,16 +54,17 @@ def quantify(study: str, metabolite: int, water: int, basis: str, config: Option
         study (str): The Bruker study folder, holding the numbered experiments.
         metabolite (int): The water-suppressed experiment's number.
         water (int): The water reference's experiment number.
-        basis (str): An LCModel .BASIS for the field and sequence.
+        basis: An LCModel .BASIS for the field and sequence, or a Basis (written as one).
         config (Optional[str]): A configuration, by name or path.
         output (Optional[str]): A folder to keep MRS4Brain's own output in (its LCModel
             files, the saved experiment); by default it is removed.
 
     Returns:
-        FitResult: LCModel's water-scaled concentrations as 'molarity', its ratios to the
-        configuration's reference (Rel_met, Cr+PCr in the shipped ones) as 'internal', its
-        CRLBs as 'percentage', MRS4Brain's combinations
-        (NAA+NAAG, Glu+Gln, ...) among the metabolites; LCModel's spectra as raw.
+        List[FitResult]: One result, as a fit gives one per spectrum: LCModel's water-scaled
+        concentrations as 'molarity', its ratios to the configuration's reference (Rel_met,
+        Cr+PCr in the shipped ones) as 'internal', its CRLBs as 'percentage', MRS4Brain's
+        combinations (NAA+NAAG, Glu+Gln, ...) among the metabolites; LCModel's spectra as
+        raw.
 
     Raises:
         ValueError: An MRSI experiment.
@@ -70,6 +72,7 @@ def quantify(study: str, metabolite: int, water: int, basis: str, config: Option
     """
     from lcmodel_wrapper import binaries
 
+    basis = as_file(basis)
     acquired = _dimensions(os.path.join(study, str(int(metabolite)), "acqp"))
     if acquired > 1:
         raise ValueError(f"experiment {metabolite} is spatially encoded (ACQ_dim={acquired}): "
@@ -132,7 +135,7 @@ def quantify(study: str, metabolite: int, water: int, basis: str, config: Option
         "MRS4Brain", toolbox.version(), ", ".join(steps),
         {"study": study, "metabolite": metabolite, "water": water, "basis": basis,
          "config": config, "lcmodel": lcmodel, "runtime": toolbox.runtime()})]
-    return result
+    return [result]
 
 
 #****************#

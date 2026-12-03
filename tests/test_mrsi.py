@@ -11,6 +11,7 @@
 #                                                                                                  #
 ####################################################################################################
 import numpy as np
+import pytest
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 from nifti_mrs_plus import NIfTI_MRS_Plus
 
@@ -87,3 +88,18 @@ def test_the_truth_goes_under_each_map():
     assert titles == ["NAA (raw)", "Cr (raw)", "NAA (truth)", "Cr (truth)"], titles
     shown = np.ma.filled(figure.axes[2].images[0].get_array(), np.nan)
     assert np.isnan(shown[1, 2]), "the truth only where a voxel was fitted"
+
+
+#***********************************#
+#   what cannot be mapped is said   #
+#***********************************#
+def test_what_cannot_come_apart_or_be_mapped_is_said():
+    """Two grids at once kept the first and dropped the second without a word; fits that
+    share no name with the truth failed in a division by zero."""
+    two = NIfTI_MRS_Plus(_slice().list() * 2)
+    with pytest.raises(ValueError, match="one grid at a time"):
+        mrsi.voxels(two)
+    spectra, index = mrsi.voxels(_slice())
+    results = [FitResult("test", ["NAA"], {"raw": {"NAA": 1.0}}) for _ in range(len(spectra))]
+    with pytest.raises(ValueError, match="share no name with the truth"):
+        mrsi.maps(results, index, truth={"tNAA": np.ones((3, 2, 1))})

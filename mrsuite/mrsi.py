@@ -73,7 +73,10 @@ def voxels(spectra: Any, mask: Optional[np.ndarray] = None,
         carried over and the voxel noted in each one's history, placed where the voxel is;
         and the (n, 3) voxel indices on the grid, in the spectra's order.
     """
-    item = spectra.list()[0] if isinstance(spectra, NIfTI_MRS_Plus) else spectra
+    items = spectra.list() if isinstance(spectra, NIfTI_MRS_Plus) else [spectra]
+    if len(items) != 1:
+        raise ValueError(f"voxels takes one grid at a time, and the data holds {len(items)}")
+    item = items[0]
     data = np.asarray(item[:])                                  # (x, y, z, points, ...)
     strength = signal(item)
     if mask is not None:
@@ -139,6 +142,9 @@ def maps(results: Sequence[Any], index: np.ndarray, truth: Optional[Dict[str, np
                 if c is not None and np.isfinite(c) and (truth is None or m in truth):
                     means.setdefault(m, []).append(float(c))
         metabolites = sorted(means, key=lambda m: -abs(np.mean(means[m])))[:4 if truth else 8]
+    if not metabolites:
+        raise ValueError(f"no metabolite to map: the fits' {scaling} concentrations"
+                         + (" share no name with the truth" if truth else " are all missing"))
     grid = {m: np.full(shape, np.nan) for m in metabolites}
     for (x, y, z), r in zip(index, results):
         for m in metabolites:

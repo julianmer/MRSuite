@@ -455,6 +455,29 @@ def test_a_failure_is_kept_on_its_block(graph):
     assert graph.nodes["n3"].error is None
 
 
+#*********************************************#
+#   a failure stops only what depends on it   #
+#*********************************************#
+@needs_challenge
+def test_a_failure_stops_only_what_depends_on_it():
+    """One branch failing left the others unrun too: four fitters on one dataset, the first
+    one not installed, and none of the rest ran."""
+    graph = Graph()
+    source = graph.add("ismrm2016")
+    graph.set(source, "n", 1)
+    broken = graph.add("averaging")                       # nothing wired into its data
+    after = graph.add("averaging")
+    graph.connect(broken, "out", after, "data")
+    fine = graph.add("conjugate")
+    graph.connect(source, "spectra", fine, "data")
+
+    with pytest.raises(ValueError, match="wire something into data"):
+        graph.run()
+
+    assert graph.nodes[broken].error and graph.nodes[after].made is None
+    assert graph.nodes[fine].made is not None, "the branch that does not depend on it ran"
+
+
 #***********************************#
 #   an input left unwired is said   #
 #***********************************#

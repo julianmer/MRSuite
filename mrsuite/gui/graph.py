@@ -607,7 +607,8 @@ class Graph:
             progress: Optional[Callable[[str], None]] = None) -> bool:
         """
         Run the blocks that have not run since they or a block before them changed: all, or
-        those one block needs. ``stop`` ends it after the block under way.
+        those one block needs. ``stop`` ends it after the block under way. A block that fails
+        keeps its error, and every block that does not depend on it runs all the same.
 
         Args:
             upto (Optional[str]): The block to run up to.
@@ -618,13 +619,16 @@ class Graph:
                 keeps what the blocks before the edit made.
 
         Raises:
-            Exception: What a block raised, which is kept on it as its error.
+            Exception: What the first block to fail raised, once the rest has run; each
+                failure is kept on its block as its error.
         """
         self._stop.clear()
         changes = self._changes
+        failed: Optional[Exception] = None
+        after: Set[str] = set()                   # the blocks that depend on one that failed
         for k in self.order(None if upto is None else self.ancestors(upto) | {upto}):
             node = self.nodes.get(k)
-            if node is not None and node.made is not None:
+            if node is not None and node.made is not None or k in after:
                 continue
             if progress:
                 progress(k)
@@ -644,7 +648,9 @@ class Graph:
                         return False
                     node.error = f"{type(err).__name__}: {err}"
                 logger.error("%s failed: %s", node.name, node.error, exc_info=err)
-                raise
+                failed = failed or err
+                after |= self.descendants(k)
+                continue
             with self._lock:
                 if node.changes != mine:         # edited while it ran: what it made is stale
                     return False
@@ -652,6 +658,8 @@ class Graph:
             if self._indexed(node):
                 node.found = list(node.made[node.name])
                 self._drop_wires(node)
+        if failed is not None:
+            raise failed
         return True
 
     #**********#

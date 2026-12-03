@@ -187,6 +187,7 @@ def _spectrum(fids: np.ndarray, source: NIFTI_MRS) -> NIFTI_MRS:
     out = gen_nifti_mrs(np.conj(fids).reshape((1, 1, 1) + fids.shape[:1 + len(tags)]),
                         source.dwelltime, source.spectrometer_frequency[0],
                         nucleus=source.nucleus[0], dim_tags=(tags + [None] * 3)[:3],
+                        affine=np.asarray(source.voxToWorldMat),
                         no_conj=False)                  # untouched; see fid_a.fida2nifti
     keep_header(source, out)
     header = source.hdr_ext.to_dict()

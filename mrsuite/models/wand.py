@@ -184,7 +184,8 @@ class WAND(TorchModel, paper_url="https://doi.org/10.1002/nbm.70038"):
         for fid, item in zip(fids, items):
             result = gen_nifti_mrs(fid.reshape(1, 1, 1, *fid.shape), item.dwelltime,
                                    item.spectrometer_frequency[0], nucleus=item.nucleus[0],
-                                   dim_tags=["DIM_USER_0", None, None])
+                                   dim_tags=["DIM_USER_0", None, None],
+                                   affine=np.asarray(item.voxToWorldMat))
             result.set_dim_tag("DIM_USER_0", "DIM_USER_0", info="WAND components", header={
                 "Component": {"Value": self.components,
                               "Description": "The metabolites, any nuisance, then baseline "
@@ -218,7 +219,8 @@ class WAND(TorchModel, paper_url="https://doi.org/10.1002/nbm.70038"):
                 fid = np.asarray(item[:]).reshape(-1) - fid
             results.append(gen_nifti_mrs(fid.reshape(item.shape), item.dwelltime,
                                          item.spectrometer_frequency[0],
-                                         nucleus=item.nucleus[0], dim_tags=item.dim_tags))
+                                         nucleus=item.nucleus[0], dim_tags=item.dim_tags,
+                                         affine=np.asarray(item.voxToWorldMat)))
         return results
 
     #************#

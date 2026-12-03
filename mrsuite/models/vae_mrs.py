@@ -207,7 +207,8 @@ class VAEMRS(TorchModel, paper_url="https://arxiv.org/abs/2603.00736"):
         fids = np.fft.ifft(np.fft.ifftshift(specs, axes=0), axis=0, norm="ortho")
         result = gen_nifti_mrs(fids.reshape(1, 1, 1, *fids.shape), item.dwelltime,
                                item.spectrometer_frequency[0], nucleus=item.nucleus[0],
-                               dim_tags=["DIM_DYN", "DIM_EDIT", None], no_conj=True)
+                               dim_tags=["DIM_DYN", "DIM_EDIT", None],
+                               affine=np.asarray(item.voxToWorldMat), no_conj=True)
         keep_header(item, result)
         return result
 

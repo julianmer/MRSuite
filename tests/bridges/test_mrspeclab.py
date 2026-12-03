@@ -39,6 +39,7 @@ pytestmark = needs_mrspeclab
 
 POINTS, DWELL, FREQUENCY, CENTRE = 2048, 2.5e-4, 123.2, 4.65
 METABOLITES = [(1.0, 2.01), (0.8, 3.03), (0.7, 3.2)]          # NAA, Cr, Cho: (amplitude, ppm)
+PLACED = np.array([[20.0, 0, 0, 5], [0, 20, 0, -30], [0, 0, 20, 12], [0, 0, 0, 1]])  # a voxel
 
 
 #*****************#
@@ -63,7 +64,7 @@ def _acquisition(coils=4, transients=16, seed=0, lines=METABOLITES, drift=3.0, n
     if tags == ("DIM_DYN", "DIM_COIL"):
         fids = fids.transpose(0, 2, 1)
     out = gen_nifti_mrs(fids.reshape((1, 1, 1) + fids.shape), DWELL, FREQUENCY,
-                        dim_tags=list(tags) + [None], no_conj=False)
+                        dim_tags=list(tags) + [None], affine=PLACED, no_conj=False)
     out.add_hdr_field("EchoTime", 0.03)
     return out
 
@@ -142,6 +143,7 @@ def test_averaging_takes_the_mean_over_the_transients(combined):
 
     assert out.shape == spectra.shape[:4] and out.dim_tags == [None, None, None]
     assert np.allclose(out[:], spectra[:].mean(axis=-1))
+    assert np.allclose(out.voxToWorldMat, PLACED), "the voxel where it was"
 
 
 #**********************#

@@ -304,6 +304,26 @@ def test_wand_as_a_processing_step_removes_or_keeps_components():
         wand(data, keep=["NAA"], remove=["baseline"])
 
 
+#***********************************#
+#   wand keeps the voxel in place   #
+#***********************************#
+@pytest.mark.skipif(not challenge2016.BASIS.exists(), reason="challenge submodule not checked out")
+def test_wands_spectra_stay_where_the_voxel_is():
+    """The components and the cleaned spectrum sat at the origin with no geometry."""
+    from mrsuite.core.method import keep_header
+
+    data, _, _ = challenge2016.load(1)
+    one = data.list()[0]
+    affine = np.array([[20.0, 0, 0, 5], [0, 20, 0, -30], [0, 0, 20, 12], [0, 0, 0, 1]])
+    placed = gen_nifti_mrs(np.asarray(one[:]), one.dwelltime, one.spectrometer_frequency[0],
+                           nucleus=one.nucleus[0], affine=affine)
+    keep_header(one, placed)
+    wand = WAND(WAND_METABOLITES, 1792, 2036, WAND_ACQUISITION)
+
+    for out in (wand(placed), wand(placed, remove=["artifacts"])):
+        assert np.allclose(out.voxToWorldMat, affine)
+
+
 #******************#
 #   short window   #
 #******************#

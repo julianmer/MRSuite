@@ -180,7 +180,7 @@ def ratios(results: Sequence[FitResult], to: str = "tCr",
         own = scaling or next((s for s in ("raw", "molarity") if s in r.concentrations),
                               next(iter(r.concentrations), "raw"))
         conc = _molecules(r.conc(own))
-        parts = [m for m in TCR if np.isfinite(conc.get(m, np.nan))]
+        parts = [m for m in TCR if m in conc]    # a part fitted as nan makes tCr nan
         if not parts:
             raise KeyError(f"{r.method} fitted no {' or '.join(TCR)} to reference to")
         total = sum(conc[m] for m in parts) or np.nan   # fitted none: no ratio to take

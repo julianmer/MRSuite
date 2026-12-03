@@ -56,6 +56,10 @@ def test_ratios_need_creatine_and_only_know_it():
     assert np.isnan(scoring.ratios([FitResult(method="m:M", metabolites=["Cr", "NAA"],
                                               concentrations={"raw": {"Cr": 2.0, "NAA": np.nan}})]
                                    )[0].concentrations["tCr"]["NAA"])
+    # a part fitted as nan leaves tCr unknown, as in pair; it was Cr alone, called tCr
+    half = FitResult(method="m:M", metabolites=["Cr", "PCr", "NAA"],
+                     concentrations={"raw": {"Cr": 4.0, "PCr": np.nan, "NAA": 12.0}})
+    assert np.isnan(scoring.ratios([half])[0].concentrations["tCr"]["NAA"])
 
 
 #**********************************************#

@@ -148,9 +148,10 @@ def describe(value: Any, portable: bool = False) -> Any:
     """
     if isinstance(value, (str, os.PathLike)) and os.path.isfile(value):
         return portable_file(value) if portable else file_checksum(value)
-    # a folder, or a Path to write to: never where it lies on this machine
+    # a folder, or a path to write to (a Path, or text naming one absolutely): never where
+    # it lies on this machine
     if portable and (isinstance(value, Path) or isinstance(value, (str, os.PathLike))
-                     and os.path.isdir(value)):
+                     and (os.path.isdir(value) or os.path.isabs(value))):
         return globals()["portable"](value)         # the function; the argument shadows it
     if value is None or isinstance(value, (bool, int, float, str)):
         return value

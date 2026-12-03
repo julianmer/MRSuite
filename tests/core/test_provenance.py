@@ -123,9 +123,10 @@ def test_an_entry_records_files_portably(tmp_path):
 def test_an_entry_records_folders_and_paths_to_be_portably(tmp_path):
     """A fit's output folder, given or yet to be made, is a path too."""
     details = json.loads(provenance.entry("LCModel", "6.3", "fit", {"kwargs": {
-        "save_path": str(tmp_path), "out": tmp_path / "later"}})["Details"])
+        "save_path": str(tmp_path), "out": tmp_path / "later",
+        "kept": str(tmp_path / "kept.fit")}})["Details"])     # as text, and not there yet
 
-    assert details["kwargs"] == {"save_path": tmp_path.name, "out": "later"}
+    assert details["kwargs"] == {"save_path": tmp_path.name, "out": "later", "kept": "kept.fit"}
     assert str(tmp_path) not in json.dumps(details)
 
 

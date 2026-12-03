@@ -49,7 +49,8 @@ class AugmentrumBridge(Bridge):
     ``baseline_bspline`` is ``BaselineAugmentation`` with its mode fixed. The call takes
     the batch, the module's arguments by name, and a water reference, which the module
     augments alike; the batch comes back augmented, every module having written its own
-    entry in the spectra's ProcessingApplied.
+    entry in the spectra's ProcessingApplied, and with a water reference the two come back
+    as a pair, (spectra, water), the water as varied.
     """
     name = "augmentrum"
     program = "Augmentrum"
@@ -67,8 +68,10 @@ class AugmentrumBridge(Bridge):
 
         def call(data, *, water=None, **arguments):
             with _credited():
-                augmented, _ = cls(**fixed, **arguments)(_apart(data), _apart(water))
-            return augmented
+                augmented, varied = cls(**fixed, **arguments)(_apart(data), _apart(water))
+            if water is None:
+                return augmented
+            return list(zip(augmented.list(), varied.list()))    # each spectrum with its water
         call.__name__, call.__doc__ = func, inspect.getdoc(cls)
         call.__signature__ = _signature(cls, fixed)
         return call

@@ -1525,3 +1525,32 @@ def test_an_augment_block_runs_and_is_credited_to_augmentrum():
     assert (step["Program"], step["Method"]) == ("Augmentrum", "Noise")
     assert np.asarray(graph.output(data).list()[0][:]).std() < \
         np.asarray(graph.output(noise).list()[0][:]).std(), "noise added, the input left alone"
+
+
+#***************************************************#
+#   an augment block hands on the water it varied   #
+#***************************************************#
+def test_an_augment_block_hands_on_the_water_it_varied():
+    """With a water reference wired in, the block has a second output, the water as varied,
+    and the script takes both; it was varied and thrown away."""
+    pytest.importorskip("augmentrum")
+    from nifti_mrs_plus import NIfTI_MRS_Plus
+    graph = Graph()
+    data = graph.add("ismrm2016")
+    graph.set(data, "n", 1)
+    scaled = graph.add("amplitude-scaling")
+    graph.connect(data, "spectra", scaled, "data")
+    graph.ask(scaled)
+    assert [p.name for p in graph.ports(scaled)[1]] == ["out"], "no water, no second output"
+
+    graph.show(scaled, "water")
+    graph.connect(data, "water", scaled, "water")
+    graph.run()
+
+    assert [p.name for p in graph.ports(scaled)[1]] == ["out", "water"]
+    line = graph.code(scaled)[0]
+    assert line.startswith(f"{graph.nodes[scaled].name}_out, {graph.nodes[scaled].name}_water = "
+                           "augmentrum.amplitude(")
+    water = graph.output(scaled, "water")
+    assert isinstance(water, NIfTI_MRS_Plus) and isinstance(graph.output(scaled), NIfTI_MRS_Plus)
+    assert len(water) == len(graph.output(data, "water")) == 1

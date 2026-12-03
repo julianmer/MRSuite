@@ -433,6 +433,12 @@ class Graph:
         if b.step:
             where, function = b.options[node.option]
             args = self._args(node, self.fields(id), wires, b.wrap)
+            outputs = self.ports(id)[1]
+            if len(outputs) > 1:              # the spectra and the water, called as it is
+                names = [f"{node.name}_{p.name}" for p in outputs]
+                given = ", ".join(filter(None, [wires["data"], args]))
+                return (f"{', '.join(names)} = {where}.{function}({given})",
+                        {f"from mrsuite.bridges import {where}"}, names)
             if where in catalog.BRIDGES:
                 line = f"Pipeline([{where}.step.{function}({args})]).run({wires['data']})"
                 imports = {f"from mrsuite.bridges import {where}", PIPELINE}

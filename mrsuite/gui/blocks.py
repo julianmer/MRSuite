@@ -1084,7 +1084,8 @@ def label(option: Tuple[str, str]) -> str:
 def ports(b: Block, arguments: List[str]) -> Tuple[List[Port], List[Port]]:
     """
     A block's inputs and outputs: a step takes spectra, and each of its arguments, which
-    a wire gives or else the form; it makes what it makes. An argument named basis takes
+    a wire gives or else the form; it makes what it makes, and an augmentation given a
+    water reference the water as varied besides. An argument named basis takes
     a basis set (every fit's does); one named files takes files, as a block reads them.
     One named sequence takes a pulse sequence. A load's outputs are its names, which the
     graph knows (``Graph.ports``).
@@ -1096,5 +1097,6 @@ def ports(b: Block, arguments: List[str]) -> Tuple[List[Port], List[Port]]:
     kinds = {"basis": BASIS, "files": FILES, "sequence": SEQUENCE}
     given = [Port(n, kinds.get(n, ANY)) for n in arguments]
     if b.step:
-        return [Port("data", SPECTRA), *given], [Port("out", b.out)]
+        varied = [Port("water", SPECTRA)] if b.group == "augment" and "water" in arguments else []
+        return [Port("data", SPECTRA), *given], [Port("out", b.out), *varied]
     return [*b.inputs, *given], list(b.outputs)

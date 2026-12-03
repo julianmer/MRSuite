@@ -52,6 +52,30 @@ def test_a_module_runs_on_the_batch_and_records_itself():
     assert many.list()[0].shape[-1] == 4 and "DIM_DYN" in many.list()[0].dim_tags
 
 
+#**********************************************#
+#   the water reference comes back as varied   #
+#**********************************************#
+def test_the_water_reference_comes_back_as_varied():
+    """A water reference is varied with the spectra (the coils kept are kept on both) and
+    handed back beside them; it was varied and dropped, the caller's left as it was."""
+    t = np.arange(512) * 2.5e-4
+    gains = np.array([1.0, 0.8, 0.6, 0.4])
+
+    def coils(ppm, amplitude):
+        fid = amplitude * np.exp(2j * np.pi * (ppm - 4.65) * 123.2 * t - t / 0.05)
+        return NIfTI_MRS_Plus([gen_nifti_mrs((fid[:, None] * gains).reshape(1, 1, 1, 512, 4),
+                                             2.5e-4, 123.2, dim_tags=["DIM_COIL", None, None])])
+    data, water = coils(2.0, 1.0), coils(4.65, 10.0)
+
+    augmented, varied = augmentrum.bridge.coil_sampling(data, mode="random", n_coils=2, seed=0,
+                                                        water=water)
+
+    assert augmented.list()[0].shape[-1] == varied.list()[0].shape[-1] == 2
+    assert water.list()[0].shape[-1] == 4, "the caller's water is left alone"
+    assert augmentrum.bridge.coil_sampling(data, mode="random", n_coils=2, seed=0) \
+        .list()[0].shape[-1] == 2, "without water, the spectra alone"
+
+
 #***********************************#
 #   the registry is the catalogue   #
 #***********************************#

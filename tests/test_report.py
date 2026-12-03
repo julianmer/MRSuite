@@ -141,6 +141,18 @@ def test_a_tool_without_a_citation_says_so():
     provenance.append(nifti, provenance.entry("MyLab denoiser", "1.2", "denoise", {}))
 
     assert "MyLab denoiser: citation not declared" in report(nifti)
+    # a step that records what it read, not arguments, was said to have none
+    provenance.append(nifti, provenance.entry("spec2nii", "0.8", "spec2nii twix",
+                                              {"files": ["scan.dat"], "options": {}}))
+    assert "`spec2nii twix` (no arguments)" not in report(nifti)
+    assert 'files=["scan.dat"]' in report(nifti)
+    # MRSuite's own datasets too: one without an entry was left out of the references unsaid
+    provenance.append(nifti, provenance.entry("MRSuite", "0", "mrsuite.datasets.newone.load", {}))
+    provenance.append(nifti, provenance.entry("MRSuite", "0",
+                                              "mrsuite.datasets.mr_science_lab.spectrum", {}))
+    text = report(nifti)
+    assert "mrsuite.datasets.newone: citation not declared" in text
+    assert report_.OWN["mrsuite.datasets.mr_science_lab"] in text
 
 
 #***************#

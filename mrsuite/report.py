@@ -142,6 +142,9 @@ OWN: Dict[str, str] = {
         "Gudmundson AT, Davies-Jenkins CW, Özdemir İ, et al. Application of a 1H brain MRS "
         "benchmark dataset to deep learning for out-of-voxel artifacts. Imaging Neurosci (Camb). "
         "2023;1:imag-1-00025. doi:10.1162/imag_a_00025",
+    "mrsuite.datasets.mr_science_lab":
+        "MR SCIENCE Lab. Synthetic MRS spectra (INSPECTOR) and MARSS-simulated basis sets. "
+        "https://github.com/mr-science-lab",
     "mrsuite.models.wand.WAND":
         "Merkofer JP, van de Sande DMJ, Amirrajab S, et al. WAND: Wavelet Analysis-Based Neural "
         "Decomposition of MRS Signals for Artifact Removal. NMR Biomed. 2025;38(6):e70038. "
@@ -457,8 +460,11 @@ def _arguments(entry: Dict[str, str]) -> str:
     details = _details(entry)
     if not details and entry.get("Details"):
         return entry["Details"]
-    shown = [_short(a) for a in details.get("args", [])] + \
-        [f"{k}={_short(v)}" for k, v in details.get("kwargs", {}).items()]
+    if "args" in details or "kwargs" in details:
+        shown = [_short(a) for a in details.get("args", [])] + \
+            [f"{k}={_short(v)}" for k, v in details.get("kwargs", {}).items()]
+    else:                   # what a loader, a simulator or mrsi records: its files, its seed
+        shown = [f"{k}={_short(v)}" for k, v in details.items() if k != "mrsuite"]
     return ", ".join(shown) or "no arguments"
 
 
@@ -545,4 +551,6 @@ def _named(entry: Dict[str, str]) -> List[str]:
         return [entry["Program"]]
     model = _details(entry).get("model")
     module = entry["Method"].rpartition(".")[0]
-    return [found for found in (model, module) if found in OWN]
+    # one of MRSuite's datasets or models with no entry in OWN is said, not left out
+    return [found for found, own in ((model, "mrsuite.models."), (module, "mrsuite.datasets."))
+            if found and (found in OWN or found.startswith(own))]

@@ -76,7 +76,7 @@ weights (SHA-256 `{{ weights }}`).
 {%- set label = {"points": "Points", "bandwidth": "Bandwidth [Hz]",
                  "frequency": "Spectrometer frequency [MHz]", "centre": "Centre [ppm]"} %}
 
-It takes single spectra acquired as its training data, and refuses others:
+It takes spectra acquired as its training data, and refuses others:
 
 | Acquisition | |
 |:---|---:|

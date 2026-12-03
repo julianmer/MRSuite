@@ -189,7 +189,7 @@ def report(spectra: Any, fits: Union[FitResult, Sequence[FitResult], None] = Non
                         _processing(histories), _synthetic(histories),
                         _references(histories)])
     if path is not None:
-        Path(path).write_text(text + "\n")
+        Path(path).write_text(text + "\n", encoding="utf-8")
     return text
 
 

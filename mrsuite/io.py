@@ -217,7 +217,7 @@ def truth(path: Any, key: Optional[str] = None) -> List[Dict[str, float]]:
     if suffix in (".csv", ".tsv", ".xlsx", ".xls"):
         return _concentrations(_table(path))
     if suffix == ".json":
-        held = json.loads(path.read_text())
+        held = json.loads(path.read_text(encoding="utf-8"))
     elif suffix in (".pkl", ".pickle"):
         import pickle
         with open(path, "rb") as f:

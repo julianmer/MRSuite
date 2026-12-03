@@ -1388,7 +1388,7 @@ class App:
         dialog.delete()
         if target:
             try:
-                Path(target).expanduser().write_text(text + "\n")
+                Path(target).expanduser().write_text(text + "\n", encoding="utf-8")
             except OSError as err:
                 _said(err)
                 return
@@ -1467,7 +1467,7 @@ class App:
         dialog.delete()
         if target:
             try:
-                Path(target).expanduser().write_text(code)
+                Path(target).expanduser().write_text(code, encoding="utf-8")
             except OSError as err:
                 _said(err)
                 return

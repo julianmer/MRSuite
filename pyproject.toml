@@ -35,7 +35,7 @@ dependencies = [
     "tarquin-wrapper>=0.1",   # drives the TARQUIN binary
     "h5py",           # reads the MRSI challenge's basis set out of its .mat files
     "torch",          # the published models: WAND and the MLPs
-    "huggingface_hub",   # the model zoo: from_pretrained and push_to_hub
+    "huggingface_hub>=1.0",   # the model zoo: from_pretrained and push_to_hub; 1.0 for its errors
     "safetensors",    # the Hub's format for PyTorch weights
     "ssqueezepy>=0.6.6",   # WAND's wavelet transform; 0.6.4 calls a SciPy function now removed
     "keras>=3.0",     # Model.learn: one Keras loop for PyTorch, TensorFlow and JAX models

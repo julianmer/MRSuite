@@ -86,11 +86,15 @@ def zoo(org: str = "MRSuite", **kwargs) -> Dict[str, str]:
             a repo whose config names none is left out.
     """
     from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub.errors import RemoteEntryNotFoundError
 
     found = {}
     for repo in HfApi(token=kwargs.get("token")).list_models(author=org):
-        path = hf_hub_download(repo_id=repo.id, filename="config.json",
-                               **{k: kwargs[k] for k in DOWNLOAD if k in kwargs})
+        try:
+            path = hf_hub_download(repo_id=repo.id, filename="config.json",
+                                   **{k: kwargs[k] for k in DOWNLOAD if k in kwargs})
+        except RemoteEntryNotFoundError:          # a repo without a config names no class
+            continue
         with open(path) as fh:
             spec = str(json.load(fh).get("model", ""))
         if spec.startswith("mrsuite."):

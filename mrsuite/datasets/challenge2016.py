@@ -266,10 +266,9 @@ def mrs_sim_config(folder: Path = DATA / 'basis_sets') -> Dict:
 
     fetch()
     folder.mkdir(parents=True, exist_ok=True)
-    mat = folder / 'challenge_2016.mat'
-    if not mat.exists():
-        mrs_sim.compile_basis(BASIS, mat, te=30.0, centre=4.65, vendor='Siemens',
-                              pulse_sequence='PRESS', points=2048)
+    mat = folder / 'challenge_2016.mat'          # afresh each time: never from older code
+    mrs_sim.compile_basis(BASIS, mat, te=30.0, centre=4.65, vendor='Siemens',
+                          pulse_sequence='PRESS', points=2048)
     names = [str(name) for name in read_basis(str(BASIS)).names]
 
     truths = [_truth(Path(TRUTH) / f) for f in _listing(TRUTH, '.xlsx')][:24]     # the brain-like ones

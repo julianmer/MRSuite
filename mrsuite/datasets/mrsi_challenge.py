@@ -500,14 +500,13 @@ def mrs_sim_config(folder: Optional[Path] = None,
 
     folder = Path(folder) if folder else data_dir.parent / 'basis_sets'
     folder.mkdir(parents=True, exist_ok=True)
-    mat = folder / 'mrsi_challenge_2024.mat'
-    if not mat.exists():
-        path = folder / 'mrsi_challenge_2024.BASIS'
-        if not path.exists():
-            basis(str(path), data_dir=data_dir)
-        # the .BASIS is zero-filled to twice the data's points, as LCModel stores it
-        mrs_sim.compile_basis(path, mat, te=1.66, centre=4.7, pulse_sequence='FID-MRSI',
-                              points=acquisition['n_points'])
+    mat = folder / 'mrsi_challenge_2024.mat'     # afresh each time: never from older code
+    path = folder / 'mrsi_challenge_2024.BASIS'
+    if not path.exists():
+        basis(str(path), data_dir=data_dir)
+    # the .BASIS is zero-filled to twice the data's points, as LCModel stores it
+    mrs_sim.compile_basis(path, mat, te=1.66, centre=4.7, pulse_sequence='FID-MRSI',
+                          points=acquisition['n_points'])
 
     samples = truth_parameters(subjects, voxels, seed, data_dir)
     span = lambda v: [round(float(np.percentile(v, 1)), 4), round(float(np.percentile(v, 99)), 4)]

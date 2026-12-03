@@ -96,7 +96,7 @@ def compile_basis(basis: Union[str, Path], out: Union[str, Path], te: float,
 
     Args:
         basis (Union[str, Path]): The .BASIS file.
-        out (Union[str, Path]): The .mat to write.
+        out (Union[str, Path]): The .mat to write, whole or not at all.
         te (float): Echo time in ms, which the .BASIS does not state reliably.
         centre (float): The ppm the spectrum is centred on.
         vendor (str): For the header, if known.
@@ -146,7 +146,11 @@ def compile_basis(basis: Union[str, Path], out: Union[str, Path], te: float,
     metabolites = {name.lower(): {"fid": np.stack([fid.real, fid.imag]),
                                   "min": 0.0, "max": 1.0}
                    for name, fid in zip(names, fids.T)}
-    scipy_io.savemat(str(out), {"metabolites": metabolites, "header": header})
+    # whole or not at all: a file cut short by a killed run, or by another writing at once,
+    # would otherwise be taken as the basis from then on
+    part = f"{out}.{os.getpid()}.part"
+    scipy_io.savemat(part, {"metabolites": metabolites, "header": header}, appendmat=False)
+    os.replace(part, out)
     return str(out)
 
 

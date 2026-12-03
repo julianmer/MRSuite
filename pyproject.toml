@@ -66,6 +66,7 @@ mrsuite-gui = "mrsuite.gui.__main__:main"
 
 [project.urls]
 Repository = "https://github.com/julianmer/MRSuite"
+Documentation = "https://julianmer.github.io/MRSuite/"
 
 [tool.setuptools.dynamic]
 version = {attr = "mrsuite.__version__"}

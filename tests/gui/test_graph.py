@@ -455,6 +455,20 @@ def test_a_failure_is_kept_on_its_block(graph):
     assert graph.nodes["n3"].error is None
 
 
+#*****************************************#
+#   a value of another type is a change   #
+#*****************************************#
+def test_a_value_of_another_type_is_a_change():
+    """1 then True, or 5 then 5.0, compared equal: the box showed the new value while the
+    run and the script kept the old one."""
+    graph = Graph()
+    k = graph.add("ismrm2016")
+    graph.set(k, "n", 1)
+    graph.set(k, "n", True)
+
+    assert graph.nodes[k].values["n"] is True
+
+
 #*********************************************#
 #   a failure stops only what depends on it   #
 #*********************************************#

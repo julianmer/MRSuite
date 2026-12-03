@@ -96,8 +96,12 @@ class Tab:
 #   snapshot   #
 #**************#
 def _snapshot(graph: Graph) -> str:
-    """A graph as text, to tell an edit since it was saved."""
-    return json.dumps(graph.to_dict(), sort_keys=True)
+    """A graph as text, to tell an edit since it was saved: what a run found in a block's
+    files is no edit."""
+    saved = graph.to_dict()
+    for node in saved["nodes"]:
+        node.pop("found")
+    return json.dumps(saved, sort_keys=True)
 
 
 #**************************************************************************************************#
@@ -618,6 +622,8 @@ class App:
         if what == "remove":
             self.removed("node", [id])
         elif what == "run":
+            if self.graph.nodes[id].made is not None:     # run again, as it was asked to
+                self.graph.invalidate(id)
             await self.run(id)
         elif what == "preview":
             if id == self.previewed:                   # the eye again: closed
@@ -873,7 +879,7 @@ class App:
                               on_click=lambda _, n=f.name: self._choose_path(node.id, n)) \
                         .props("flat dense round size=sm").tooltip("Choose a file") \
                         .mark(f"path-{f.name}")
-            if f.default:
+            if f.default and any(a.name == f.name for a in self.graph.arguments(node.id)):
                 on = f.name in node.shown
                 ui.button(icon="input", on_click=lambda _, n=f.name, o=on:
                           self._put(node.id, n, not o)) \
@@ -909,7 +915,7 @@ class App:
         if name == catalog.MORE and value is not None and not isinstance(value, dict):
             ui.notify("further arguments are a dictionary: {'name': value}", type="warning")
             return
-        if value != self.graph.nodes[id].values.get(name):
+        if repr(value) != repr(self.graph.nodes[id].values.get(name)):     # True is not 1
             self._set(id, name, value)
 
     #*********#
@@ -1004,7 +1010,7 @@ class App:
             chosen = await self._pick("Add files and folders", both=True)
             if chosen:
                 self.folder = _folder(chosen[0])
-                add(_found(chosen))
+                add(await run.io_bound(_found, chosen))     # a folder is walked whole
 
         def chosen_rows() -> List[Dict[str, str]]:
             picked = {r["path"] for r in table.selected}
@@ -1356,8 +1362,9 @@ class App:
         fits = value if results(value) else None
         spectra = value
         if fits is not None:
-            wire = next((e for e in self.graph.edges if e.target == id and e.input == "data"),
-                        None)
+            given = {p.name for p in self.graph.ports(id)[0] if p.kind == blocks.SPECTRA}
+            wire = next((e for e in self.graph.edges if e.target == id and e.input in given),
+                        None)                    # 'data' for a step, 'spectra' for an MRSI fit
             spectra = wire and self.graph.output(wire.source, wire.output)
         if not isinstance(spectra, (NIFTI_MRS, NIfTI_MRS_Plus)):
             ui.notify("A report is of spectra, or of fits with their spectra wired in",
@@ -1552,7 +1559,9 @@ class App:
         """A tab closed; one edited since its save asks first. The last one closed leaves an
         empty one."""
         if tab.dirty:
-            with ui.dialog() as dialog, ui.card().classes("w-[26rem] max-w-full"):
+            # in the windows, not the tab bar the x sits in: a refresh of that (every tick
+            # of a run) would take the dialog with it
+            with self.windows, ui.dialog() as dialog, ui.card().classes("w-[26rem] max-w-full"):
                 ui.label(f"Save the changes to {tab.name}?").classes("text-base font-semibold")
                 ui.label("They are lost if you don't.").classes("text-sm mr-muted")
                 with ui.row().classes("w-full"):
@@ -1925,7 +1934,7 @@ def drop(event: Any) -> None:
         async def read() -> None:
             xs = [n.position[0] for n in app.graph.nodes.values()]
             id = app.graph.add("load", (min(xs) - 280 if xs else 80, 80))
-            app.graph.set(id, "entries", collect.as_tuples(_found(paths)))
+            app.graph.set(id, "entries", collect.as_tuples(await run.io_bound(_found, paths)))
             app.selected = id
             app._changed()
             await app.run(id)

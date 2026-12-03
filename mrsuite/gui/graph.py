@@ -223,7 +223,7 @@ class Graph:
         node = self.nodes[id]
         if value is not None and not _written(value):
             raise ValueError(f"{name}: {value!r} cannot be written as Python and read back")
-        if node.values.get(name) == value:
+        if repr(node.values.get(name)) == repr(value):     # 1 and True, 5 and 5.0, differ
             return
         if value is None:
             node.values.pop(name, None)
@@ -1253,7 +1253,7 @@ def export(value: Any, folder: Any, name: str, what: str, index: int = 0) -> Lis
     Returns:
         List[Path]: The files written.
     """
-    folder = Path(folder)
+    folder = Path(folder).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
     if what not in exports(value):
         raise ValueError(f"this cannot be written out as {what}")

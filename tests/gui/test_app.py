@@ -31,7 +31,7 @@ from nicegui.testing.user_simulation import user_simulation            # noqa: E
 from mrsuite import collect, externals                                  # noqa: E402
 from mrsuite.datasets import challenge2016                              # noqa: E402
 from mrsuite.gui import blocks, catalog                                 # noqa: E402
-from mrsuite.gui.app import App, _found                                 # noqa: E402
+from mrsuite.gui.app import App, _found, _snapshot                      # noqa: E402
 from tests.conftest import needs_fsl_mrs, needs_mrsvalidate             # noqa: E402
 from mrsuite.gui.canvas import Canvas                                   # noqa: E402
 from mrsuite.gui.graph import Graph                                     # noqa: E402
@@ -1503,6 +1503,46 @@ def test_a_tab_edited_since_its_save_shows_a_dot_and_asks_before_closing():
         await task
         assert len(app.tabs) == 1 and not app.graph.nodes, "closed; an empty tab is left"
         assert app.tab.name == "Untitled 2" and not app.tab.dirty
+
+    simulate(Graph(), script)
+
+
+#*************************************#
+#   what a run found is not an edit   #
+#*************************************#
+def test_what_a_run_found_is_not_an_edit():
+    """A Load block's run notes what it found in the files, which made a saved, unchanged
+    graph look edited: a dot on its tab and a question before closing."""
+    graph = Graph()
+    k = graph.add("load")
+    saved = _snapshot(graph)
+    graph.nodes[k].found = ["data", "water"]
+
+    assert _snapshot(graph) == saved
+
+
+#***************************************************#
+#   the question outlives a redraw of the tab bar   #
+#***************************************************#
+def test_the_question_before_closing_outlives_a_redraw_of_the_tab_bar():
+    """The x sits in the tab bar, which a run redraws every few tenths of a second; the
+    question it asked went with the redraw, and the tab could not be closed while running."""
+    async def script(user, app):
+        app.add("ismrm2016", (0, 0), join=False)
+        await user.should_see("Untitled 1 •")
+        x, = user.find(marker=f"close-{app.tab.number}").elements
+
+        async def close():                    # as the x's own click runs it: in the tab bar
+            with x:                           # (a simulated click does not fire click.stop)
+                await app.close_tab(app.tab)
+        task = asyncio.create_task(close())
+        await user.should_see(marker="close-cancel")
+        with app.client:
+            app.tabbar.refresh()
+        await user.should_see(marker="close-cancel")
+        user.find(marker="close-cancel").click()
+        await task
+        assert len(app.tabs) == 1 and app.graph.nodes, "kept"
 
     simulate(Graph(), script)
 

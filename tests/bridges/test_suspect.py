@@ -32,6 +32,20 @@ def _acquired(coils: int = 2, transients: int = 4, phase: float = 0.0, shift: fl
     return NIfTI_MRS_Plus([item])
 
 
+#******************************************************#
+#   the data is taken as suspect's functions take it   #
+#******************************************************#
+def test_the_data_is_taken_as_suspects_functions_take_it():
+    """Without coils, combine_channels took the transients for coils and summed them into one
+    FID; the denoisers take one FID alone and failed on anything more."""
+    transients = suspect.bridge.combine_channels(_acquired())     # coils combined, 4 left
+    again = suspect.bridge.combine_channels(transients)
+
+    assert again.list()[0].shape == transients.list()[0].shape, "declined, not summed"
+    smooth = suspect.bridge.sliding_window(_acquired(), 3)
+    assert smooth.list()[0].shape == _acquired().list()[0].shape, "each FID in turn"
+
+
 #**********************************************#
 #   the coils combine and the axes come back   #
 #**********************************************#
@@ -93,6 +107,8 @@ def test_the_written_steps_apply_what_suspect_estimates():
     assert aligned.list()[0].shape == averaged.list()[0].shape
     assert aligned.list()[0].hdr_ext["ProcessingApplied"][-1]["Method"].endswith(
         "correct_frequency_and_phase")
+    with pytest.raises(ValueError, match="'sr'"):          # 'rwa' was offered, and cannot run
+        suspect.alignment(averaged, method="rwa")
     broad = suspect.apodization(averaged, line_broadening=8.0)
     assert np.abs(np.asarray(broad.list()[0][:])[..., -1, 0]).max() < \
         np.abs(np.asarray(averaged.list()[0][:])[..., -1, 0]).max()

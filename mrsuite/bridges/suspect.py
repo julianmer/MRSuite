@@ -17,6 +17,7 @@
 #*************#
 #   imports   #
 #*************#
+import functools
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
@@ -74,6 +75,10 @@ READERS = {"twix": "load_twix", "rda": "load_rda", "sdat": "load_sdat",
 # spectra in, spectra out, as dispatched; the steps written below join them
 STEPS = ("combine_channels", "whiten", "sliding_window", "sliding_gaussian", "sift", "svd",
          "spline", "wavelet", "adjust_phase", "adjust_frequency")
+# the denoisers that take one FID alone; data with coils or transients goes FID by FID
+ONE_FID = ("sliding_window", "sliding_gaussian", "svd", "spline", "wavelet")
+# those that work across the coils, meaningless on data without them
+ACROSS_COILS = ("combine_channels", "whiten")
 WRITTEN = ("alignment", "water_removal", "phasing", "apodization")
 
 
@@ -109,7 +114,19 @@ class SuspectBridge(Bridge):
         if func not in FUNCTIONS:
             raise AttributeError(f"suspect has no function '{func}' here. "
                                  f"Available: {', '.join(self.available())}")
-        return FUNCTIONS[func]
+        return _each(FUNCTIONS[func]) if func in ONE_FID else FUNCTIONS[func]
+
+    #*****************#
+    #   skip reason   #
+    #*****************#
+    def _skip_reason(self, func, args, kwargs):
+        """Decline what works across the coils on data without them: suspect would take
+        the transients for coils and combine them into one FID."""
+        data = args[0] if args else kwargs.get("data")
+        if func in ACROSS_COILS and isinstance(data, NIFTI_MRS) \
+                and "DIM_COIL" not in data.dim_tags:
+            return f"{func} works across the coils (DIM_COIL), which the data does not have"
+        return None
 
     #****************#
     #   to toolbox   #
@@ -162,6 +179,20 @@ class SuspectBridge(Bridge):
 bridge = SuspectBridge()
 
 
+#**********#
+#   each   #
+#**********#
+def _each(function: Callable) -> Callable:
+    """A function of one FID, run on each FID of the data in turn."""
+    @functools.wraps(function)
+    def each(data, *args, **kwargs):
+        out = np.empty(np.shape(data), complex)
+        for index in np.ndindex(np.shape(data)[:-1]):
+            out[index] = function(data[index], *args, **kwargs)
+        return out
+    return each
+
+
 #*************#
 #   suspect   #
 #*************#
@@ -194,6 +225,9 @@ def _nifti(out: Any, like: NIFTI_MRS) -> NIFTI_MRS:
     ordered = [t for t in tags if t != "DIM_COIL"] + [t for t in tags if t == "DIM_COIL"]
     kept = ordered[:data.ndim - 1]
     data = np.moveaxis(data, -1, 0)[None, None, None]                   # (1, 1, 1, points, ...)
+    if kept != tags and sorted(kept) == sorted(tags):    # nothing combined away: like's order
+        data = np.transpose(data, [0, 1, 2, 3, *(4 + kept.index(t) for t in tags)])
+        kept = tags
     return gen_nifti_mrs(data, like.dwelltime, like.spectrometer_frequency[0],
                          nucleus=like.nucleus[0], affine=np.asarray(like.voxToWorldMat),
                          dim_tags=kept + [None] * (3 - len(kept)))
@@ -253,13 +287,16 @@ def alignment(data: Any, method: str = "sr",
               frequency_range: Optional[Tuple[float, float]] = None) -> Any:
     """
     Every transient aligned in frequency and phase to their mean, by spectral registration
-    ('sr', Near et al. 2014) or the residual water ('rwa').
+    ('sr', Near et al. 2014). suspect's other methods do not run here: its residual water
+    alignment ('rwa') measures the frequency alone, and RATS fails under NumPy 2.
 
     Args:
         data: The spectra, with their transients (DIM_DYN).
-        method (str): 'sr' or 'rwa'.
-        frequency_range (Optional[Tuple[float, float]]): The Hz range compared, for 'sr'.
+        method (str): 'sr'.
+        frequency_range (Optional[Tuple[float, float]]): The Hz range compared.
     """
+    if method != "sr":
+        raise ValueError(f"suspect aligns here by spectral registration, 'sr', not {method!r}")
     mrs = _suspect(data)
     if mrs.ndim == 1:
         return data                                                     # nothing to align

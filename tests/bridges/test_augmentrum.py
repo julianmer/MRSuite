@@ -17,6 +17,7 @@ from nifti_mrs_plus import NIfTI_MRS_Plus
 
 pytest.importorskip("augmentrum")
 from mrsuite.bridges import augmentrum                                   # noqa: E402
+from tests.conftest import needs_fsl_mrs                                 # noqa: E402
 
 
 #*************#
@@ -55,6 +56,7 @@ def test_a_module_runs_on_the_batch_and_records_itself():
 #**********************************************#
 #   the water reference comes back as varied   #
 #**********************************************#
+@needs_fsl_mrs                          # Augmentrum splits the coils with FSL-MRS's split
 def test_the_water_reference_comes_back_as_varied():
     """A water reference is varied with the spectra (the coils kept are kept on both) and
     handed back beside them; it was varied and dropped, the caller's left as it was."""

@@ -483,6 +483,7 @@ def test_a_failure_stops_only_what_depends_on_it():
     after = graph.add("averaging")
     graph.connect(broken, "out", after, "data")
     fine = graph.add("conjugate")
+    graph.choose(fine, 2)                                 # nifti_mrs's, which every install has
     graph.connect(source, "spectra", fine, "data")
 
     with pytest.raises(ValueError, match="wire something into data"):

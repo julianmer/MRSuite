@@ -370,8 +370,9 @@ def translate(source: str) -> Optional[str]:
 #   skipped   #
 #*************#
 def _skipped(path: str) -> bool:
-    """Folders a flat copy cannot stand in for: a class's, a private one, a hidden one."""
-    return any(part.startswith(("@", ".")) or part == "private"
+    """Folders a flat copy cannot stand in for: a class's, a package's, a private one, a
+    hidden one."""
+    return any(part.startswith(("@", "+", ".")) or part == "private"
                for part in path.split(os.sep) if part not in ("", "."))
 
 

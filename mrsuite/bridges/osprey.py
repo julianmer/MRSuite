@@ -448,7 +448,7 @@ def to_result(params: dict, res_basis: dict, crlb: Any = None,
             uncertainties["percentage"] = dict(zip(names, (float(c) for c in values)))
 
     qc = {}
-    for key, name in (("refFWHM", "fwhm"), ("Res", "residual")):
+    for key, name in (("refFWHM", "fwhm_ppm"), ("Res", "residual")):     # fit_Osprey's, in ppm
         if key in params:
             qc[name] = float(np.asarray(params[key]).ravel()[0])
 

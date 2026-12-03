@@ -80,7 +80,7 @@ def to_result(parsed: tuple, method: str = "lcmodel:LCModel",
         raw={"shift": shift, "phase": phase, "coord": parsed, "fit": fit})
 
     # LCModel reports these itself, so they are its own numbers rather than ours
-    for name, value in (("fwhm", fwhm), ("snr", snr)):
+    for name, value in (("fwhm_ppm", fwhm), ("snr", snr)):          # its FWHM is in ppm
         if value is not None:
             out.qc[name] = float(value)
     return out

@@ -310,7 +310,9 @@ def to_result(row: Dict[str, Any], amplitudes: List[str], method: str,
         concentrations["internal"] = {m: v / raw["tCr"] for m, v in raw.items()}
     uncertainties = {"raw": sd,
                      "percentage": {m: 100 * s / raw[m] for m, s in sd.items() if raw[m]}}
-    qc = {name: float(row[key]) for key, name in (("SNR", "snr"), ("lw", "fwhm"), ("FQN", "fqn"),
+    # tNAA_lw is ABfit's measured tNAA linewidth, in ppm; its lw the fitted damping, kept so
+    qc = {name: float(row[key]) for key, name in (("SNR", "snr"), ("tNAA_lw", "fwhm_ppm"),
+                                                  ("lw", "lw"), ("FQN", "fqn"),
                                                   ("phase", "phase"), ("shift", "shift"))
           if isinstance(row.get(key), (int, float))}
     return FitResult(method=f"spant:{method}", metabolites=list(raw),

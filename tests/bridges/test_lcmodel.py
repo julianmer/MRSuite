@@ -57,7 +57,7 @@ def test_to_result_maps_a_parsed_coord():
     assert out.conc("raw")["NAA"] == 8.33
     assert out.conc("internal")["NAA"] == 1.397     # /Cr+PCr, as LCModel reports it
     assert out.crlb("percentage")["NAA"] == 3.0
-    assert out.qc == {"fwhm": 0.032, "snr": 35.0}
+    assert out.qc == {"fwhm_ppm": 0.032, "snr": 35.0}
     assert out.raw["phase"] == 12.0
 
 

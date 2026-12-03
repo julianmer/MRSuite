@@ -379,7 +379,7 @@ def test_a_fit_becomes_a_uniform_result(spectrum):
     # ~1.5 physiologically; 1.58 on the Mac, 1.65 in MATLAB, 2.25 on Linux MKL, all within the
     # spread 1-ulp changes give Osprey's fit here
     assert 1.0 < tcr["NAA"] < 2.5, f"NAA/tCr = {tcr['NAA']}, physiologically ~1.5"
-    assert out.qc["fwhm"] > 0
+    assert out.qc["fwhm_ppm"] > 0
 
 
 #***********#

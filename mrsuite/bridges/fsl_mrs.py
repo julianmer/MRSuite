@@ -467,7 +467,7 @@ def to_result(res: Any, mrs: Any) -> FitResult:
     qc = {"mse": float(res.mse)}
     try:
         snr, fwhm = res.getQCParams()
-        qc.update(snr=float(np.mean(snr)), fwhm=float(np.mean(fwhm)))
+        qc.update(snr=float(np.mean(snr)), fwhm_hz=float(np.mean(fwhm)))   # Hz, as it says
     except (AttributeError, ValueError, TypeError):
         pass                            # runqc=False, or a method that skips it
 

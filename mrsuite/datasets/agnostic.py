@@ -20,7 +20,6 @@ import importlib.util
 import re
 import tarfile
 from functools import lru_cache
-from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np

@@ -16,8 +16,7 @@
 #*************#
 #   imports   #
 #*************#
-from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Optional, Sequence
 
 import numpy as np
 from nifti_mrs.create_nmrs import gen_nifti_mrs

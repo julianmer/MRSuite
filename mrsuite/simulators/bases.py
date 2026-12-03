@@ -23,11 +23,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Optional, Sequence
 
 import numpy as np
 
-from mrsuite.bridges.pastis import basis as pastis          # PASTIS's, written with its fit
+from mrsuite.bridges.pastis import basis as pastis  # noqa: F401 - bases.pastis, with its fit
 from mrsuite.core.basis import CENTRE, Basis
 
 # the 1H brain metabolites FID-A holds spin systems for (simulationTools/metabolites), as it

@@ -23,7 +23,7 @@
 import inspect
 import sys
 from abc import ABC, abstractmethod
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from nifti_mrs.nifti_mrs import NIFTI_MRS
 

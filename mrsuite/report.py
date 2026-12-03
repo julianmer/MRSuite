@@ -203,7 +203,7 @@ def _checklist(items: List[NIFTI_MRS], fits: List[Optional[FitResult]],
                histories: List[List[Dict[str, str]]]) -> str:
     """Table 1 of MRSinMRS, item by item, each filled for every spectrum."""
     lines = ["## MRSinMRS checklist", "",
-             f"As Lin et al. (NMR Biomed 2021) list it; what the data does not record says so."]
+             "As Lin et al. (NMR Biomed 2021) list it; what the data does not record says so."]
     for section, entries in CHECKLIST:
         lines += ["", f"| {section} | |", "|:---|:---|"]
         for label, read in entries:

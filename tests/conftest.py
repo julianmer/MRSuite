@@ -48,7 +48,7 @@ HAVE_MATLAB = MATLAB is not None
 
 needs_octave = pytest.mark.skipif(not HAVE_OCTAVE, reason="octave-cli not on PATH")
 needs_matlab = pytest.mark.skipif(not HAVE_MATLAB, reason="matlab not found")
-# not on PyPI yet, so not a dependency: a git install, where it is
+# not a dependency pip brings: installed from its repository, where it is
 # (see mrsuite/bridges/mrsvalidate.py)
 needs_mrsvalidate = pytest.mark.skipif(importlib.util.find_spec("mrsvalidate") is None,
                                        reason="MRSValidate not installed")

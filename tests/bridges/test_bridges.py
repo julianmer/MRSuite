@@ -19,6 +19,7 @@
 import copy
 import functools
 import json
+import os
 
 import numpy as np
 import pytest
@@ -446,6 +447,77 @@ def test_fsl_fit_takes_the_baseline_it_is_given(spectrum, basis):
     assert off != fsl_mrs.fit(spectrum, basis).conc("raw")
     assert fsl_mrs.fit(spectrum, basis).conc("raw") == \
         fsl_mrs.fit(spectrum, basis, baseline_order=2).conc("raw"), "the default, as it was"
+
+
+#***************************#
+#   one reference by name   #
+#***************************#
+def test_an_internal_reference_by_name_is_that_one_metabolite(spectrum, basis):
+    """A name alone is one metabolite, not its letters ('NAA' became N, A, A)."""
+    one = fsl_mrs.fit(spectrum, basis, internal_reference="Cr").conc("internal")
+
+    assert one == fsl_mrs.fit(spectrum, basis, internal_reference=["Cr"]).conc("internal")
+    assert one["Cr"] == pytest.approx(1.0)
+
+
+#*********************************#
+#   water without its reference   #
+#*********************************#
+def test_water_scaling_without_an_internal_reference_is_refused(spectrum, basis):
+    """FSL-MRS scales water through the internal reference and its command refuses a basis
+    without one; here it went unscaled with no more than a warning."""
+    basis = copy.deepcopy(basis)
+    for name in ("Cr", "PCr"):
+        basis.remove_fid_from_basis(name)
+
+    with pytest.warns(UserWarning), pytest.raises(ValueError, match="internal reference"):
+        fsl_mrs.fit(spectrum, basis, water=spectrum, te=0.03, tr=2.0)
+
+
+#**************************#
+#   fsl_mrsi as fsl_mrsi   #
+#**************************#
+def test_fsl_mrsi_is_given_its_own_defaults_and_cleans_up_after_a_failure(monkeypatch, spectrum):
+    """fsl_mrsi chooses its fit range by nucleus and its baseline from --baseline; a range
+    or baseline order handed on unasked overrode both. A failed run leaves no folder."""
+    import subprocess
+    from types import SimpleNamespace
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+    from tests.conftest import CHALLENGE_BASIS
+
+    grid = gen_nifti_mrs(np.tile(np.asarray(spectrum[:]).reshape(1, 1, 1, -1), (2, 1, 1, 1)),
+                         spectrum.dwelltime, spectrum.spectrometer_frequency[0])
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda command, **_: calls.append(command)
+                        or SimpleNamespace(returncode=1, stderr="no fit here"))
+
+    with pytest.raises(RuntimeError, match="no fit here"):
+        fsl_mrs.fit_mrsi(grid, CHALLENGE_BASIS, baseline="spline, moderate")
+
+    command = calls[0]
+    assert "--ppmlim" not in command and "--baseline_order" not in command
+    assert command[command.index("--baseline") + 1] == "spline, moderate"
+    assert command[command.index("--internal_ref") + 1:][:2] == ["Cr", "PCr"]
+    output = command[command.index("--output") + 1]
+    assert not os.path.exists(os.path.dirname(output)), "the failed run's folder"
+
+
+#*******************************#
+#   fsl_mrsi one grid at once   #
+#*******************************#
+def test_fsl_mrsi_refuses_what_it_cannot_fit(spectrum):
+    """One grid per call: the rest of a batch was dropped without a word. And a reference
+    to scale by, as fsl_mrsi scales every fit."""
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+    from tests.conftest import CHALLENGE_BASIS
+
+    grid = gen_nifti_mrs(np.asarray(spectrum[:]).reshape(1, 1, 1, -1),
+                         spectrum.dwelltime, spectrum.spectrometer_frequency[0])
+
+    with pytest.raises(ValueError, match="one grid at a time"):
+        fsl_mrs.fit_mrsi(NIfTI_MRS_Plus([grid, grid]), CHALLENGE_BASIS)
+    with pytest.raises(ValueError, match="internal_ref"):
+        fsl_mrs.fit_mrsi(grid, CHALLENGE_BASIS, internal_ref=[])
 
 
 #***************#

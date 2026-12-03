@@ -955,8 +955,8 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
     Block("mrsi-fit", "mrsi", "MRSI fit", call="fsl_mrs.fit_mrsi",
           imports=("from mrsuite.bridges import fsl_mrs",),
           inputs=(Port("spectra", SPECTRA), Port("basis", BASIS)),
-          fields=(_value("mask", "None"), _value("ppmlim", "(0.2, 4.2)"),
-                  _value("baseline_order", "2"),
+          fields=(_value("mask", "None"), _value("ppmlim", "None"),
+                  _value("baseline_order", "None"),
                   _choice("algo", ["Newton", "MH"], "'Newton'"), _value("workers", "None")),
           outputs=(Port("results", RESULTS), Port("index")),
           help="FSL-MRS's fsl_mrsi on the whole grid: every voxel, or those in a mask wired in, "

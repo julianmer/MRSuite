@@ -304,7 +304,7 @@ def _fsl(data: Any) -> Any:
 #   fit   #
 #*********#
 @method("FSL-MRS", version=lambda: bridge.version(), name="fit_FSLModel", parallel=True)
-def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
+def fit(data: Any, basis: Any, water: Any = None, ppmlim: Optional[tuple] = None,
         baseline_order: Optional[int] = None, method: str = "Newton",
         te: Optional[float] = None, tr: Optional[float] = None,
         quant: Optional[dict] = None, internal_reference: Optional[Sequence[str]] = None,
@@ -324,7 +324,8 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
         water: Unsuppressed reference, for molarity and molality scaling, one per
             spectrum. Without it the result carries raw and internally referenced
             concentrations only.
-        ppmlim (tuple): Fit range in ppm.
+        ppmlim (Optional[tuple]): Fit range in ppm; None takes FSL-MRS's own for the
+            nucleus (0.2 to 4.2 ppm for 1H).
         baseline_order (Optional[int]): Polynomial order of the baseline, which in
             FSL-MRS overrides ``baseline``; None leaves the baseline to ``baseline``
             (in ``**kwargs``; FSL-MRS's default is 'polynomial, 2').
@@ -340,7 +341,8 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
         internal_reference (Optional[Sequence[str]]): The metabolites the internal
             scaling refers to, as FSL-MRS's ``--internal_ref``. None takes FSL-MRS's own
             default (Cr and PCr) as far as the basis has it, with a warning when it lacks
-            part of it; FSL-MRS's command would refuse such a basis until told.
+            part of it; FSL-MRS's command would refuse such a basis until told. Water
+            scaling needs one, as FSL-MRS's does.
         **kwargs: Passed through to ``fit_FSLModel``.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
@@ -350,7 +352,8 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
 
     Raises:
         ValueError: If water scaling is asked for but no echo or repetition time can be
-            found, since the T1 and T2 corrections cannot be applied without them.
+            found, since the T1 and T2 corrections cannot be applied without them, or no
+            internal reference is in the basis. Both before the fit.
     """
     from fsl_mrs.utils import fitting, quantify
 
@@ -360,11 +363,16 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
 
     mrs = _fsl(data).mrs(basis=basis, ref_data=None if water is None else water[:])
     mrs.processForFitting()
-    res = fitting.fit_FSLModel(mrs, method=method, ppmlim=ppmlim,
-                               baseline_order=baseline_order, **kwargs)
 
+    # as FSL-MRS's own fsl_mrs command scales every fit, with or without water: the raw
+    # concentrations (from FSL-MRS 3 on, scaled here too), the internal ones, and with
+    # water the absolute ones
+    reference = _internal_reference(internal_reference, mrs.names)
     info = None
     if water is not None:
+        if not reference:
+            raise ValueError("water scaling needs an internal reference, and the basis has "
+                             "none of FSL-MRS's own: pass internal_reference")
         # hdr_ext is an Hdr_Ext, which supports `in` but has no .get
         hdr = getattr(data, "hdr_ext", None)
         def header(field):
@@ -387,10 +395,8 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.2, 4.2),
             else:
                 setattr(info, name, value)
 
-    # as FSL-MRS's own fsl_mrs command scales every fit, with or without water: the raw
-    # concentrations (from FSL-MRS 3 on, scaled here too), the internal ones, and with
-    # water the absolute ones
-    reference = _internal_reference(internal_reference, mrs.names)
+    res = fitting.fit_FSLModel(mrs, method=method, ppmlim=ppmlim,
+                               baseline_order=baseline_order, **kwargs)
     if reference:
         try:
             res.calculateConcScaling(mrs, quant_info=info, internal_reference=reference)
@@ -412,7 +418,7 @@ def _internal_reference(given: Optional[Sequence[str]], names: Sequence[str]) ->
     from its calculateConcScaling) as far as the basis has it. None of it in the basis: no
     reference, and a warning that the fit cannot be scaled without one."""
     if given is not None:
-        return list(given)
+        return [given] if isinstance(given, str) else list(given)
     from fsl_mrs.utils.results import FitRes
 
     default = list(inspect.signature(FitRes.calculateConcScaling)
@@ -479,8 +485,9 @@ def to_result(res: Any, mrs: Any) -> FitResult:
 #**************#
 #   fit mrsi   #
 #**************#
-def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2),
-             baseline_order: int = 2, algo: str = "Newton", workers: Optional[int] = None,
+def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: Optional[tuple] = None,
+             baseline_order: Optional[int] = None, algo: str = "Newton",
+             workers: Optional[int] = None,
              internal_ref: Optional[Sequence[str]] = None,
              **options: Any) -> Tuple[List[FitResult], np.ndarray]:
     """
@@ -494,13 +501,15 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
         basis: A Basis, or a basis file or folder FSL-MRS reads.
         mask: The voxels to fit: an array on the grid (a brain mask), or a NIfTI file;
             every voxel when None.
-        ppmlim (tuple): The fitted ppm range.
-        baseline_order (int): Of FSL-MRS's polynomial baseline.
+        ppmlim (Optional[tuple]): The fitted ppm range; None takes FSL-MRS's own for the
+            nucleus.
+        baseline_order (Optional[int]): Of FSL-MRS's polynomial baseline, overriding
+            ``baseline`` (in ``options``) as in ``fit``; None leaves it to ``baseline``.
         algo (str): 'Newton' or 'MH'.
         workers (Optional[int]): Cores for FSL-MRS's parallel fit; all when None.
         internal_ref (Optional[Sequence[str]]): The metabolites summed as the internal
-            reference; those of Cr and PCr the basis has when None (FSL-MRS's own default
-            names both and refuses a basis missing one).
+            reference; as ``fit``'s ``internal_reference``, FSL-MRS's own default as far as
+            the basis has it when None.
         **options: Further ``fsl_mrsi`` flags by name, e.g. ``h2o='water.nii.gz'``,
             ``tissue_frac=['csf.nii.gz', 'gm.nii.gz', 'wm.nii.gz']``, ``lorentzian=True``.
 
@@ -511,27 +520,40 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
         their provenance; and the (n, 3) voxel indices, in the fits' order.
 
     Raises:
+        ValueError: If the data holds more than one grid, or the basis no internal
+            reference (fsl_mrsi scales every fit by one).
         RuntimeError: If fsl_mrsi fails, with what it said.
     """
+    import shutil
     import subprocess
     import sys
     import tempfile
     import nibabel as nib
+    from fsl_mrs.utils.constants import nucleus_constants
     from mrsuite.core import provenance
     from mrsuite.mrsi import signal
 
-    item = data.list()[0] if isinstance(data, NIfTI_MRS_Plus) else data
-    folder = Path(tempfile.mkdtemp(prefix="mrsuite_fsl_mrsi_"))
-    _fsl(item).save(str(folder / "data.nii.gz"))
+    items = data.list() if isinstance(data, NIfTI_MRS_Plus) else [data]
+    if len(items) != 1:
+        raise ValueError(f"fsl_mrsi fits one grid at a time, and the data holds {len(items)}")
+    item = items[0]
     names = list(basis.names) if isinstance(basis, Basis) else \
         list(mrs_io.read_basis(str(basis)).names)
-    reference = list(internal_ref) if internal_ref else [m for m in ("Cr", "PCr") if m in names]
+    reference = _internal_reference(internal_ref, names)
+    if not reference:
+        raise ValueError("fsl_mrsi scales every fit by an internal reference, and the basis "
+                         "has none of FSL-MRS's own: pass internal_ref")
+    limits = ppmlim if ppmlim is not None else nucleus_constants(item.nucleus[0]).ppm_range
+    folder = Path(tempfile.mkdtemp(prefix="mrsuite_fsl_mrsi_"))
+    _fsl(item).save(str(folder / "data.nii.gz"))
     command = [sys.executable, "-c", "from fsl_mrs.scripts.fsl_mrsi import main; main()",
                "--data", str(folder / "data.nii.gz"), "--basis", str(as_file(basis)),
-               "--output", str(folder / "fit"), "--ppmlim", str(ppmlim[0]), str(ppmlim[1]),
-               "--baseline_order", str(baseline_order), "--algo", algo, "--overwrite"]
-    if reference:
-        command += ["--internal_ref", *reference]
+               "--output", str(folder / "fit"), "--algo", algo, "--overwrite",
+               "--internal_ref", *reference]
+    if ppmlim is not None:
+        command += ["--ppmlim", str(ppmlim[0]), str(ppmlim[1])]
+    if baseline_order is not None:
+        command += ["--baseline_order", str(baseline_order)]
     grid = tuple(item.shape[:3])
     if mask is not None and not isinstance(mask, (str, Path)):
         chosen = np.asarray(mask).reshape(grid).astype(bool)
@@ -554,6 +576,7 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
                                             else [value])]
     run = subprocess.run(command, capture_output=True, text=True)
     if run.returncode != 0:
+        shutil.rmtree(folder, ignore_errors=True)
         raise RuntimeError(f"fsl_mrsi failed:\n{run.stderr[-3000:]}")
 
     def maps(sub: Path, suffix: str = "") -> Dict[str, np.ndarray]:
@@ -572,7 +595,7 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
     index = np.argwhere(chosen)
     index = index[np.argsort(-signal(item)[tuple(index.T)], kind="stable")]
     entry = provenance.entry("FSL-MRS", bridge.version(), "fsl_mrsi",
-                             {"ppmlim": list(ppmlim), "baseline_order": baseline_order,
+                             {"ppmlim": list(limits), "baseline_order": baseline_order,
                               "algo": algo, "workers": workers, "mask": mask is not None,
                               "internal_ref": reference,
                               **{k: str(v) for k, v in options.items()}})
@@ -586,9 +609,10 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: tuple = (0.2, 4.2)
                             for scale, by in concentrations.items()},
             uncertainties={"percentage": {m: float(v[at]) for m, v in percentage.items()}},
             qc={"snr": float(np.mean([v[at] for v in snr.values()])) if snr else float("nan"),
-                "fwhm": float(np.mean([v[at] for v in fwhm.values()])) if fwhm else float("nan")},
+                "fwhm_hz": float(np.mean([v[at] for v in fwhm.values()])) if fwhm
+                else float("nan")},
             provenance=history + [entry],
-            raw={"folder": str(out), "voxel": list(map(int, at)), "ppmlim": list(ppmlim)}))
+            raw={"folder": str(out), "voxel": list(map(int, at)), "ppmlim": list(limits)}))
     return results, index
 
 
@@ -603,6 +627,9 @@ def curves(raw: Dict[str, Any]) -> Dict[str, np.ndarray]:
     that voxel's ``MRS``."""
     from fsl_mrs.utils.misc import FIDToSpec
 
+    if not isinstance(raw, dict):                       # the FitRes alone, as 0.1.3 kept it
+        raise ValueError("this FSL-MRS result was saved by MRSuite 0.1.3 or earlier, without "
+                         "the axis it was fitted on; fit again to draw it")
     if "folder" in raw:                                 # an fsl_mrsi voxel: its fit folder's
         from fsl_mrs.core.nifti_mrs import NIFTI_MRS     # fit, residual and baseline volumes
         folder, at = Path(raw["folder"]) / "fit", tuple(raw["voxel"])

@@ -18,6 +18,7 @@
 #   imports   #
 #*************#
 import functools
+import inspect
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 from nifti_mrs.definitions import standard_defined
@@ -108,6 +109,11 @@ class Method:
     #**********#
     def __call__(self, *args, **kwargs) -> Any:
         """Run the method on one spectrum or a batch; anything else is a plain call."""
+        if not args:                             # the data by its name is the data all the same
+            name = next(iter(inspect.signature(getattr(self, "__wrapped__", self.run))
+                             .parameters), None)
+            if isinstance(kwargs.get(name), (NIFTI_MRS, NIfTI_MRS_Plus)):
+                args = (kwargs.pop(name),)
         data = args[0] if args else None
         if not isinstance(data, (NIFTI_MRS, NIfTI_MRS_Plus)):
             return self.run(*args, **kwargs)     # e.g. a toolbox's loader, given a path

@@ -184,6 +184,19 @@ def test_anything_but_spectra_is_a_plain_call():
     assert load("data.nii.gz") == "loaded data.nii.gz"
 
 
+#********************************#
+#   the data given by its name   #
+#********************************#
+def test_the_data_given_by_its_name_is_the_data(spectrum):
+    """A batch passed by keyword went past the batching, the header and the history."""
+    data = _batch(spectrum)
+
+    out = scale(spectrum=data, factor=3.0)
+
+    assert isinstance(out, NIfTI_MRS_Plus) and len(out) == 3
+    assert out.list()[1].hdr_ext["ProcessingApplied"][-1]["Method"].endswith("scale")
+
+
 #**********#
 #   step   #
 #**********#

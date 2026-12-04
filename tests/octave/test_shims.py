@@ -73,6 +73,56 @@ def test_lsqnonlin_takes_the_options_optimoptions_names():
     assert out["loose"] < out["full"]
 
 
+#*********************************************#
+#   lsqnonlin holds what a bound holds back   #
+#*********************************************#
+def test_lsqnonlin_holds_the_variables_a_bound_holds():
+    """A linear fit with one variable fixed by equal bounds, as Osprey's gLCM fixes its phases
+    and linewidths, and others pressed against a bound. Left in the step they shaped one the
+    projection then cut, and the fit crawled (the gLCM took 712 iterations where MATLAB takes
+    12). Held, it ends in a few iterations at the constrained minimum: no gradient left on
+    the free variables, and on the bounded ones it points out of the box."""
+    out = run_octave("""
+        C = reshape(mod((1:60) .* (7:66), 11), 12, 5) - 5; d = mod((1:12)'.^2, 5) - 2;
+        lb = [-inf; 0; 0.3; -inf; 0]; ub = [inf; inf; 0.3; 0.2; inf];
+        o = optimoptions('lsqnonlin', 'Algorithm', 'levenberg-marquardt');
+        o.FunctionTolerance = 1e-10; o.StepTolerance = 1e-10;
+        [x, ~, ~, ~, info] = lsqnonlin(@(x) C*x - d, [0.5; 0.1; 0.3; 0.1; 0.4], lb, ub, o);
+        g = C' * (C*x - d);
+        out = struct('x', x', 'g', g', 'iterations', info.iterations);
+    """)
+
+    x, g = np.ravel(out["x"]), np.ravel(out["g"])
+    low = x <= np.array([-np.inf, 0, 0.3, -np.inf, 0])
+    high = x >= np.array([np.inf, np.inf, 0.3, 0.2, np.inf])
+    assert low.sum() + high.sum() - 2 >= 1, "a bound beside the fixed variable's is in play"
+    assert np.abs(g[~low & ~high]).max() < 1e-5, g
+    assert (g[low & ~high] > 0).all() and (g[high & ~low] < 0).all(), g
+    assert out["iterations"] <= 6, out
+
+
+#*****************************************#
+#   lsqnonlin takes the algorithm named   #
+#*****************************************#
+def test_lsqnonlin_takes_the_algorithm_named():
+    """Named, 'levenberg-marquardt' is solved as MATLAB solves it. A call that names none
+    runs trust-region-reflective in MATLAB, which MRSuite has no stand-in for: it keeps the
+    damped loop the numbers of Gannet's fits were checked against MATLAB with."""
+    out = run_octave("""
+        t = (0:0.05:4)'; y = 3.0*exp(-0.8*t);
+        f = @(p) p(1)*exp(-p(2)*t) - y;
+        [~, ~, ~, ~, plain] = lsqnonlin(f, [1; 0.1], [], [], optimset('lsqnonlin'));
+        o = optimset(optimset('lsqnonlin'), 'Algorithm', 'levenberg-marquardt');
+        [~, ~, ~, ~, named] = lsqnonlin(f, [1; 0.1], [], [], o);
+        out = struct('default', optimset('lsqnonlin').Algorithm, 'plain', plain.algorithm, ...
+                     'named', named.algorithm);
+    """)
+
+    assert out["default"] == "trust-region-reflective", "MATLAB's own default"
+    assert out["named"] == "levenberg-marquardt"
+    assert out["plain"] != out["named"] and "trust-region-reflective" in out["plain"]
+
+
 #************#
 #   linear   #
 #************#

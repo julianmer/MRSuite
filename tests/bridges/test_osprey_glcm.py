@@ -99,8 +99,8 @@ def test_ospreys_own_macromolecules_need_the_water_function(spectrum):
 #********************************#
 #   a fit is a uniform result     #
 #********************************#
-# Osprey's one-step regularised procedure: 40 s under Octave on the Mac, where the three-step
-# default with its regularisation search takes 23 min (MATLAB: 8 s and 28 s)
+# Osprey's one-step regularised procedure: 2 s under Octave on the Mac, where the three-step
+# default with its regularisation search takes 14 s (MATLAB: 0.5 s and 4 s)
 ONE_STEP = "1Step_Spline_invivo_Reg"
 
 
@@ -152,9 +152,8 @@ def test_a_changed_procedure_is_taken(spectrum):
 @needs_matlab
 def test_octave_fits_as_matlab_does(spectrum, monkeypatch):
     """The same fit on both runtimes: MATLAB's lsqnonlin against MRSuite's Octave stand-in,
-    a Levenberg-Marquardt of its own on the same analytic Jacobian, so the two agree on
-    the strong metabolites, not to the digit (26 Nov, challenge dataset 1: NAA/tCr 1.41 in
-    MATLAB, 1.42 in Octave; Ins 0.74 and 0.65)."""
+    which steps as MATLAB's does on the same analytic Jacobian, so the two end at the same
+    minimum (4 Dec, challenge dataset 1: every ratio to tCr the same to five digits)."""
     pytest.importorskip("matlab.engine")
     from mrsuite.bridges import osprey_glcm
 
@@ -165,4 +164,4 @@ def test_octave_fits_as_matlab_does(spectrum, monkeypatch):
 
     for name in ("NAA", "Cr", "PCr", "Glu", "Ins"):
         assert octave.concentrations["internal"][name] == pytest.approx(
-            matlab.concentrations["internal"][name], rel=0.15), name
+            matlab.concentrations["internal"][name], rel=1e-3), name

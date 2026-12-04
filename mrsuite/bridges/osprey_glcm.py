@@ -221,8 +221,8 @@ def fit(data: Any, basis: Any, model: Union[str, Dict[str, Any]] = DEFAULT, mm: 
         model (Union[str, Dict[str, Any]]): The model procedure: the name of one of
             Osprey's (``procedures()``), a path to a JSON file, or a dict from
             ``procedure()``, changed. The default's regularisation search costs: on one
-            spectrum it took 28 s in MATLAB and 23 min in Octave, the one-step
-            ``1Step_Spline_invivo_Reg`` 8 s and 40 s.
+            spectrum, in a session already started, it took 4 s in MATLAB and 14 s in
+            Octave, the one-step ``1Step_Spline_invivo_Reg`` 0.5 s and 2 s.
         mm (str): Whose macromolecules and lipids: 'basis' takes the basis set's own, as
             every fitter here does, and drops the procedure's ``mmdef``; 'osprey' keeps the
             procedure's, which simulates Osprey's set in place of the basis set's and

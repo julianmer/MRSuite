@@ -12,7 +12,9 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
 % a different signature, so a MATLAB-shaped wrapper is easier to drop in than rewriting
 % the call sites.
 %
-% Solver is the shared bounded Levenberg-Marquardt in mrsuite_lm.m.
+% A call that names the algorithm 'levenberg-marquardt' is solved as MATLAB solves it, in
+% mrsuite_matlab_lm.m (Osprey names it). One that names none runs trust-region-reflective
+% in MATLAB; here it takes the damped loop in mrsuite_lm.m (Gannet's fits and OXSA's).
 
     if nargin < 3, lb = []; end
     if nargin < 4, ub = []; end
@@ -29,12 +31,18 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
     userjac = strcmpi(getopt('Jacobian', 'off'), 'on') || ...
               isequal(getopt('SpecifyObjectiveGradient', false), true);
 
+    solver = @mrsuite_lm;
+    algorithm = 'damped least squares (MRSuite, for trust-region-reflective)';
+    if strcmpi(getopt('Algorithm', ''), 'levenberg-marquardt')
+        solver = @mrsuite_matlab_lm;
+        algorithm = 'levenberg-marquardt';
+    end
     [x, residual, jacobian, iter, exitflag] = ...
-        mrsuite_lm(fun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac);
+        solver(fun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac);
 
     resnorm = sum(residual(:).^2);
     output = struct('iterations', iter, 'funcCount', NaN, ...
-                    'algorithm', 'levenberg-marquardt (MRSuite shim)', ...
+                    'algorithm', algorithm, ...
                     'firstorderopt', norm(jacobian' * residual(:), inf), ...
                     'message', 'MRSuite Octave shim for lsqnonlin');
     lambda = struct('lower', [], 'upper', []);

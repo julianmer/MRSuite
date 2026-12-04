@@ -1,8 +1,11 @@
 function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac)
 % MRSUITE_LM  Bounded Levenberg-Marquardt on a residual vector.
 %
-% Shared core behind the lsqnonlin / lsqcurvefit shims. Minimises sum(resfun(x).^2)
-% subject to lb <= x <= ub, using a forward-difference Jacobian and adaptive damping.
+% The lsqnonlin / lsqcurvefit shims' solver for a call that names no algorithm, where
+% MATLAB runs its trust-region-reflective one, for which MRSuite has no stand-in (a call
+% that names 'levenberg-marquardt' goes to mrsuite_matlab_lm). Minimises
+% sum(resfun(x).^2) subject to lb <= x <= ub, using a forward-difference Jacobian and
+% adaptive damping.
 %
 %   resfun     function of x returning a residual column vector, and with userjac its
 %              Jacobian as a second output (MATLAB's 'Jacobian' / 'SpecifyObjectiveGradient')

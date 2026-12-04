@@ -65,6 +65,17 @@ SHORT_BOUNDS_CASE = LORENTZ + """
     out = struct('beta', [x(1) abs(x(2)) x(3) x(4)], 'resnorm', resnorm);
 """
 
+# a variable fixed by equal bounds, as Osprey's gLCM fixes its phases and linewidths, and
+# the offset's optimum above its upper bound; the tolerances set, as the gLCM sets them, so
+# that both stop at the same point
+FIXED_BOUND_CASE = LORENTZ + """
+    o = optimset(optimset('lsqnonlin'), 'Display', 'off', 'Algorithm', 'levenberg-marquardt', ...
+                 'TolFun', 1e-10, 'TolX', 1e-10);
+    lo = [1 0.2 -1 -1]; hi = [10 0.2 1 0.02];
+    [x, resnorm, ~, ~, info] = lsqcurvefit(L, [1, 0.2, 0.0, 0], ppm, y, lo, hi, o);
+    out = struct('beta', x, 'resnorm', resnorm, 'iterations', info.iterations);
+"""
+
 # as op_robustSpecReg calls it, on a matrix by columns, and the other shapes it accepts
 NANMEDIAN_CASE = """
     D = [1 NaN 3; 4 5 NaN; 2 8 6; NaN 7 9];
@@ -195,6 +206,24 @@ def test_lsqcurvefit_shim_takes_short_bounds_as_matlab(lorentz_data):
     worst = _worst(oct_out["beta"], mat_out["beta"])
     assert worst < 1e-5, (f"lsqcurvefit diverges by {worst:.2e}\n"
                           f"  octave: {oct_out['beta']}\n  matlab: {mat_out['beta']}")
+
+
+#***********************#
+#   fixed and bounded   #
+#***********************#
+@needs_matlab
+@needs_octave
+def test_lsqcurvefit_shim_holds_fixed_and_bounded_variables_as_matlab(lorentz_data):
+    """The width fixed and the offset ending on its bound: the same fit, in about as many
+    iterations as MATLAB takes."""
+    oct_out = run_octave(FIXED_BOUND_CASE, lorentz_data)
+    mat_out = run_matlab(FIXED_BOUND_CASE, lorentz_data)
+
+    assert mat_out["beta"][1] == 0.2 and mat_out["beta"][3] == 0.02, mat_out["beta"]
+    worst = _worst(oct_out["beta"], mat_out["beta"])
+    assert worst < 1e-5, (f"lsqcurvefit diverges by {worst:.2e}\n"
+                          f"  octave: {oct_out['beta']}\n  matlab: {mat_out['beta']}")
+    assert oct_out["iterations"] <= 2 * mat_out["iterations"], (oct_out, mat_out)
 
 
 #***************#

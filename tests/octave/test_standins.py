@@ -108,6 +108,29 @@ def test_table_cell2table_and_dictionary_answer_as_matlabs():
     assert out["b"] == 2 and out["has"] and out["fallback"] == 0
 
 
+#*****************#
+#   array2table   #
+#*****************#
+def test_array2table_names_the_columns_and_counts_the_names():
+    """Osprey's gLCM tabulates its CRLBs with array2table inside a try: a column per name,
+    and, as in MATLAB, an error where names and columns differ in number (it tries the
+    transpose next)."""
+    out = run_octave("""
+        T = array2table([1 2 3; 4 5 6], 'VariableNames', {'NAA', 'Cr', 'Lip13a'});
+        P = array2table([1 2; 3 4]);
+        try, array2table([1; 2; 3], 'VariableNames', {'NAA', 'Cr', 'Lip13a'}); bad = false;
+        catch, bad = true; end
+        out = struct('height', height(T), 'width', width(T), 'cr', T.Cr, ...
+                     'names', {T.Properties.VariableNames}, ...
+                     'plain', {P.Properties.VariableNames}, 'var2', P.Var2, 'bad', bad);
+    """)
+
+    assert (out["height"], out["width"]) == (2, 3) and out["cr"] == [2, 5]
+    assert out["names"] == ["NAA", "Cr", "Lip13a"]
+    assert out["plain"] == ["Var1", "Var2"] and out["var2"] == [2, 4]
+    assert out["bad"], "three names for one column"
+
+
 #**************#
 #   releases   #
 #**************#

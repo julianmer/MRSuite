@@ -25,16 +25,18 @@ jobs:
       - name: The app's own environment, for the steps below
         run: |
           sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > "$RUNNER_TEMP/app.sh"   # all but its exec
-          . "$RUNNER_TEMP/app.sh"
-          echo "PATH=$PATH" >> "$GITHUB_ENV"
+          cat "$RUNNER_TEMP/app.sh"
 
       - name: What the app finds
-        run: mrsuite-gui --check
+        run: |
+          . "$RUNNER_TEMP/app.sh"
+          mrsuite-gui --check
 
       - name: What the installed Octave computes, one call a process
         if: success() || failure()
         timeout-minutes: 10
         run: |
+          . "$RUNNER_TEMP/app.sh"
           while IFS='|' read -r name expression; do
             said=$(octave-cli --no-init-file --eval "a = [1+2i; 3-1i]; s = single([3; 4]); disp($expression)" 2>&1) \
                 && code=0 || code=$?
@@ -55,6 +57,7 @@ jobs:
       - name: R has spant, and Python the toolboxes
         if: success() || failure()
         run: |
+          . "$RUNNER_TEMP/app.sh"
           Rscript -e 'stopifnot(packageVersion("spant") == "4.4.0")'
           python -c "import fsl_mrs, mrsvalidate, pyAMARES"
 
@@ -62,6 +65,7 @@ jobs:
         if: success() || failure()
         timeout-minutes: 60
         run: |
+          . "$RUNNER_TEMP/app.sh"
           git submodule update --init --depth 1 data/2016_fitting_challenge
           pip install pytest
           python -c "from mrsuite import externals; [externals.ensure(name) for name in ('fid-a', 'osprey')]"
@@ -101,7 +105,7 @@ jobs:
       - name: MRSuite starts Octave
         if: success() || failure()
         timeout-minutes: 10
-        run: 'call in.cmd python -c "import mrsvalidate; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())" < nul'
+        run: 'call in.cmd python -X faulthandler -c "import faulthandler; faulthandler.dump_traceback_later(240, exit=True); import mrsvalidate; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())" < nul'
 
       - name: What the shortcut finds, started as the shortcut starts
         if: success() || failure()

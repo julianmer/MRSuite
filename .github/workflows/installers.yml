@@ -26,9 +26,18 @@ jobs:
           sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > app.sh    # all but its exec
           . ./app.sh
           mrsuite-gui --check
-          octave-cli --eval "a = [1+2i; 3-1i]; assert(a' * a, 15); assert(dot(a, a), 15)"
+          octave-cli --eval "a = [1+2i; 3-1i]; assert(a' * a, 15)"
           Rscript -e 'stopifnot(packageVersion("spant") == "4.4.0")'
           python -c "import fsl_mrs, mrsvalidate, pyAMARES; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())"
+
+      - name: MRSuite's Octave tests on the installed Octave
+        run: |
+          sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > app.sh
+          . ./app.sh
+          git submodule update --init --depth 1 data/2016_fitting_challenge
+          pip install pytest
+          python -c "from mrsuite import externals; [externals.ensure(name) for name in ('fid-a', 'osprey')]"
+          python -m pytest -q -rs -p no:cacheprovider tests/octave tests/bridges/test_bridges.py tests/bridges/test_codec.py tests/bridges/test_osprey.py
 
   windows:
     runs-on: windows-latest

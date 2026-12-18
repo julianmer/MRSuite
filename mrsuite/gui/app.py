@@ -161,7 +161,7 @@ class App:
         self.windows = ui.element("div")
         self._header()
         # the blocks, the canvas over the preview, and the inspector, each edge dragged to size
-        with ui.splitter(value=264, limits=(180, 420)).props("unit=px") \
+        with ui.splitter(value=264, limits=(180, 800)).props("unit=px") \
                 .classes("w-full").style("height: calc(100vh - 52px)") as left:
             with left.before:
                 with ui.element("div").classes("mr-drawer w-full h-full"):
@@ -851,7 +851,7 @@ class App:
         if b.analyses:
             with ui.expansion("Help", icon="help_outline").classes("w-full").props("dense"):
                 ui.label(signature).classes("font-mono text-xs break-all")
-                ui.code(help_ or "No help.", language="text").classes("w-full text-xs")
+                ui.code(help_ or "No help.", language="text").classes("w-full text-xs mr-help")
         if b.step or (b.call and not b.analyses and node.block != "load"):
             more = node.values.get(catalog.MORE)
             box = ui.input("further arguments", placeholder="{'name': value}",
@@ -863,7 +863,7 @@ class App:
             with ui.expansion("Help", icon="help_outline").classes("w-full").props("dense"):
                 if signature:
                     ui.label(signature).classes("font-mono text-xs break-all")
-                ui.code(help_ or "No help.", language="text").classes("w-full text-xs")
+                ui.code(help_ or "No help.", language="text").classes("w-full text-xs mr-help")
 
     #***********#
     #   field   #

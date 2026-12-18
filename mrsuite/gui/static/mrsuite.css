@@ -205,6 +205,7 @@ body {
 /* the preview */
 .mr-preview { background: var(--mr-panel); border-top: 1px solid var(--mr-border); }
 .mr-code { font-size: 12px; }
+.mr-help pre { white-space: pre-wrap; overflow-wrap: anywhere; }   /* a help text, in the inspector's width */
 
 /* the tabs above the canvas, one per graph open */
 .mr-tabs { background: var(--mr-panel); border-bottom: 1px solid var(--mr-border); min-height: 34px;

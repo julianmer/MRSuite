@@ -1,0 +1,60 @@
+#!/bin/sh
+####################################################################################################
+#                                     Install MRSuite.command                                      #
+####################################################################################################
+#                                                                                                  #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
+#                                                                                                  #
+# Created: 2026-12-18                                                                              #
+#                                                                                                  #
+# Purpose: MRSuite on a Mac by a double-click: an environment of its own under ~/.mrsuite with     #
+#          Python, FSL-MRS, Octave and R (environment.yml), MRSuite from this folder in it, and    #
+#          the GUI as an app in Applications. Nothing else on the Mac is touched, and no           #
+#          password is asked. Run again, it installs anew.                                         #
+#                                                                                                  #
+####################################################################################################
+set -eu
+trap '[ $? -eq 0 ] || echo "
+The installation stopped; the lines above say where. Open this file again to retry."' EXIT
+
+cd "$(dirname "$0")"
+HOME_MRSUITE="${MRSUITE_HOME:-$HOME/.mrsuite}"
+MAMBA="$HOME_MRSUITE/bin/micromamba"
+ENVIRONMENT="$HOME_MRSUITE/env"
+run() { "$MAMBA" run --root-prefix "$HOME_MRSUITE/micromamba" --prefix "$ENVIRONMENT" "$@"; }
+
+# Octave builds Osprey's solver and R builds spant: both need Apple's compilers' headers
+if ! xcode-select -p > /dev/null 2>&1; then
+    echo "MRSuite needs Apple's Command Line Tools. macOS asks to install them now:"
+    echo "choose Install, and open this file again once that is done."
+    xcode-select --install
+    exit 1
+fi
+
+echo "1/5  micromamba, which fetches the environment"
+case "$(uname -m)" in arm64) PLATFORM=osx-arm64 ;; *) PLATFORM=osx-64 ;; esac
+mkdir -p "$HOME_MRSUITE/bin"
+curl -fL --progress-bar -o "$MAMBA" \
+    "https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-$PLATFORM"
+chmod +x "$MAMBA"
+
+echo "2/5  Python, FSL-MRS, Octave and R, into $ENVIRONMENT"
+"$MAMBA" create --yes --root-prefix "$HOME_MRSUITE/micromamba" --prefix "$ENVIRONMENT" \
+    --file environment.yml
+
+echo "3/5  spant, built by R (a few minutes)"       # the version mrsuite/r/dockerfile pins
+run Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never',
+                                         repos = 'https://cloud.r-project.org')"
+
+echo "4/5  MRSuite and its Python toolboxes"
+run pip install . git+https://github.com/JohnLaMaster/MRSValidate.git
+if [ "$PLATFORM" = osx-arm64 ]; then     # its PyPI release has no wheel for Apple Silicon
+    run pip install git+https://github.com/hawkMRS/pyAMARES
+fi
+
+echo "5/5  the app"
+run mrsuite-gui --install
+run mrsuite-gui --check
+
+echo "
+MRSuite is installed: open it from Applications, as any app."

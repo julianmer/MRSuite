@@ -1413,6 +1413,44 @@ def test_the_data_blocks_sit_in_folders_closed_until_opened_and_kept_so():
     simulate(Graph(), script)
 
 
+#************#
+#   groups   #
+#************#
+def test_the_groups_start_closed_and_a_redraw_leaves_them_as_they_were():
+    async def script(user, app):
+        def groups():
+            return [fold.value for k in ("data", "fit")
+                    for fold in user.find(marker=f"group-{k}").elements]
+        assert groups() == [False, False], "closed until opened"
+        app._fold("fit", True)
+        assert app.functions == {}, "no toolbox listed"
+        app.palette.refresh()
+        await asyncio.sleep(0.1)
+        assert groups() == [False, True], "as they were"
+
+    simulate(Graph(), script)
+
+
+#************#
+#   listed   #
+#************#
+def test_a_toolbox_listed_fills_its_own_fold_and_the_palette_stays_as_drawn(monkeypatch):
+    monkeypatch.setattr(blocks, "categories",
+                        lambda bridge: {"fit": "fit"} if bridge == "fsl_mrs" else {})
+
+    async def script(user, app):
+        folds = dict(app.folds)
+        app._fold("all", True)                               # lists every toolbox
+        await until(lambda: len(app.functions) == len(catalog.BRIDGES)
+                    and None not in app.functions.values())
+        await user.should_see(marker="block-fsl_mrs:fit")
+        assert app.folds == folds and not any(f.is_deleted for f in folds.values()), \
+            "nothing drawn anew"
+        assert [b for b, fold in folds.items() if fold.visible] == ["fsl_mrs"], "the empty hidden"
+
+    simulate(Graph(), script)
+
+
 #*************#
 #   by tab   #
 #*************#

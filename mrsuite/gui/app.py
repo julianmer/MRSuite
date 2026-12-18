@@ -141,6 +141,7 @@ class App:
         self.tabs: List[Tab] = [Tab(self.graph, 1, saved=_snapshot(self.graph))]
         self.tab = self.tabs[0]                      # the one shown
         self.opened: set = set()                     # the palette's folds left open
+        self.folds: Dict[str, ui.expansion] = {}     # each toolbox's fold in the palette
         self.about: Dict[Tuple[str, str], Any] = {}  # a function's form and help, once read
         self.client = ui.context.client
         LATEST[:] = [self]
@@ -280,7 +281,7 @@ class App:
         with ui.column().classes("w-full h-full p-3 gap-2 no-wrap"):
             self.find = ui.input(placeholder="Search blocks…").props("dense outlined clearable") \
                 .classes("w-full").mark("find")
-            self.find.on_value_change(lambda: self._listing())
+            self.find.on_value_change(self._sought)
             with ui.scroll_area().classes("w-full grow"):
                 self.palette()
             ui.label("Drag a block onto the canvas, or click it to add it after the selected "
@@ -298,7 +299,9 @@ class App:
             shown = [b for b in BLOCKS.values() if b.group == group.key and _matches(b, text)]
             if not shown:
                 continue
-            with ui.expansion(value=True).classes("mr-group w-full").props("dense") as part:
+            with ui.expansion(value=bool(text) or group.key in self.opened,
+                              on_value_change=lambda e, k=group.key: self._fold(k, e.value)) \
+                    .classes("mr-group w-full").props("dense").mark(f"group-{group.key}") as part:
                 with part.add_slot("header"):
                     with ui.row().classes("items-center gap-2 w-full no-wrap"):
                         ui.element("span").classes("mr-swatch") \
@@ -326,22 +329,32 @@ class App:
                     ui.element("span").classes("mr-swatch").style(f"background: {toolbox.colour}")
                     ui.label(toolbox.title).classes("text-sm font-semibold")
             for bridge in catalog.BRIDGES:
-                names = self.functions.get(bridge)
-                if isinstance(names, dict):
-                    names = {n: g for n, g in names.items()
-                             if not text or text in n.lower() or text in bridge}
-                    if not names:            # none found, or none at all (SpecVis has no steps)
-                        continue
-                with ui.expansion(blocks.label((bridge, "")).rstrip(" ·"),
-                                  value=bool(text) or bridge in self.opened,
-                                  on_value_change=lambda e, k=bridge: self._fold(k, e.value)) \
-                        .classes("w-full").props("dense"):
-                    if names is None:
-                        ui.label("listing…").classes("mr-muted text-xs px-2")
-                    elif isinstance(names, str):
-                        ui.label(names).classes("mr-muted text-xs px-2")
-                    else:
-                        self._folders(bridge, names, text)
+                self.folds[bridge] = ui.expansion(
+                    blocks.label((bridge, "")).rstrip(" ·"),
+                    value=bool(text) or bridge in self.opened,
+                    on_value_change=lambda e, k=bridge: self._fold(k, e.value)) \
+                    .classes("w-full").props("dense")
+                self._toolbox(bridge)
+
+    #*************#
+    #   toolbox   #
+    #*************#
+    def _toolbox(self, bridge: str) -> None:
+        """A toolbox's fold, filled with what is known of its functions: drawn alone, so a
+        toolbox listed redraws no other, and hidden where it has none to show."""
+        text = (self.find.value or "").strip().lower()
+        fold, names = self.folds[bridge], self.functions.get(bridge)
+        fold.clear()
+        with fold:
+            if names is None:
+                ui.label("listing…").classes("mr-muted text-xs px-2")
+            elif isinstance(names, str):
+                ui.label(names).classes("mr-muted text-xs px-2")
+            else:
+                names = {n: g for n, g in names.items()
+                         if not text or text in n.lower() or text in bridge}
+                self._folders(bridge, names, text)
+        fold.set_visibility(names != {})     # none found, or none at all (SpecVis has no steps)
 
     #*************#
     #   folders   #
@@ -379,14 +392,22 @@ class App:
     #   fold   #
     #**********#
     def _fold(self, part: str, opened: bool) -> None:
-        """A fold of the palette opened or closed, kept so a refresh leaves it so: a group's
-        folder ('group/folder'), or a toolbox, whose functions are listed on opening."""
+        """A fold of the palette opened or closed, kept so a refresh leaves it so: a group,
+        its folder ('group/folder'), or a toolbox, whose functions are listed on opening."""
         if opened:
             self.opened.add(part)
-            if "/" not in part:
+            if part == "all" or part in catalog.BRIDGES:
                 self._listing()
         else:
             self.opened.discard(part)
+
+    #************#
+    #   sought   #
+    #************#
+    def _sought(self) -> None:
+        """The palette narrowed to what is searched, the toolboxes' functions among it."""
+        self.palette.refresh()
+        self._listing()
 
     #*************#
     #   listing   #
@@ -394,7 +415,6 @@ class App:
     def _listing(self) -> None:
         """Every toolbox's functions, listed in the background the first time they are
         searched or opened: R and MRSpecLAB take seconds."""
-        self.palette.refresh()
         for bridge in catalog.BRIDGES:
             if bridge not in self.functions:
                 self.functions[bridge] = None
@@ -427,7 +447,7 @@ class App:
             self.functions[bridge] = await run.io_bound(blocks.categories, bridge)
         except Exception as err:                       # noqa: BLE001 - said, not hidden
             self.functions[bridge] = brief(err)
-        self.palette.refresh()
+        self._toolbox(bridge)
 
     #*********#
     #   add   #

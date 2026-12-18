@@ -59,6 +59,24 @@ def available() -> bool:
     return _docker("info", check=False, timeout=30).returncode == 0
 
 
+#**********#
+#   wake   #
+#**********#
+def wake() -> bool:
+    """Whether a Docker daemon is reachable, once Docker Desktop, where it is installed but
+    closed, has been started: by its own ``docker desktop start``, which waits until it runs.
+    Another Docker (OrbStack, a bare engine) has no such command and is left as found."""
+    if available():
+        return True
+    if shutil.which("docker") is None:
+        return False
+    try:
+        _docker("desktop", "start", check=False, timeout=180)
+    except subprocess.TimeoutExpired:
+        return False
+    return available()
+
+
 #***********#
 #   image   #
 #***********#

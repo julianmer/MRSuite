@@ -52,7 +52,7 @@ def resolve_runtime(runtime: Optional[str] = None) -> str:
         if not local:
             raise RuntimeError("no Rscript on PATH; install R, or use runtime='docker'")
         return "local"
-    if not docker.available():
+    if not docker.wake():
         raise RuntimeError("no R: install it, or start Docker for the containerised runtime")
     return "docker"
 

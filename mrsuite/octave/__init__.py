@@ -87,7 +87,7 @@ def resolve_runtime(runtime: Optional[str] = None) -> str:
         return "local"
 
     if runtime == "docker":
-        if not docker.available():
+        if not docker.wake():
             raise RuntimeError("no Docker daemon reachable; start Docker or use runtime='local'")
         return "docker"
 
@@ -103,7 +103,7 @@ def resolve_runtime(runtime: Optional[str] = None) -> str:
 
     if have_local:
         return "local"
-    if docker.available():
+    if docker.wake():
         return "docker"
     raise RuntimeError("no Octave available: install one, or start Docker for the "
                        "containerised runtime (see mrsuite/octave/dockerfile)")

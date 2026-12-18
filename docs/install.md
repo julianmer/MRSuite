@@ -37,6 +37,8 @@ Each says what is missing, and how to get it, when a step first needs it, for in
 - pyAMARES on Apple Silicon: `pip install git+https://github.com/hawkMRS/pyAMARES` (its PyPI
   release needs hlsvdpro, which has no wheel for it, so `pip install mrsuite` leaves it out there)
 
+Docker Desktop that is installed but closed is started when a step needs Docker.
+
 The rules are `mrsuite.octave.resolve_runtime` and `mrsuite.r`; the Docker images are built
 from `mrsuite/octave/dockerfile` and `mrsuite/r/dockerfile`, and SpecVis's R packages on the
 latter from `mrsuite/r/dockerfile.specvis`. A local R runs SpecVis once it has those packages;

@@ -17,6 +17,7 @@
 #   imports   #
 #*************#
 import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -68,6 +69,28 @@ def test_resolve_rejects_an_unknown_runtime():
 @pytest.mark.skipif(not (HAVE_LOCAL or HAVE_DOCKER), reason="no Octave at all")
 def test_auto_prefers_local_when_present():
     assert resolve_runtime("auto") == ("local" if HAVE_LOCAL else "docker")
+
+
+#**********#
+#   wake   #
+#**********#
+@pytest.mark.parametrize("desktop, asked, awake", [
+    ("running", ["info"], True),
+    ("closed", ["info", "desktop start", "info"], True),
+    ("none", ["info", "desktop start", "info"], False)])     # OrbStack, a bare engine
+def test_a_closed_docker_desktop_is_started_and_another_docker_left_as_found(
+        monkeypatch, desktop, asked, awake):
+    calls = []
+
+    def run(*args, **kwargs):
+        calls.append(" ".join(args))
+        up = desktop == "running" or (desktop == "closed" and "desktop start" in calls[:-1])
+        ok = up if args[0] == "info" else desktop == "closed"
+        return subprocess.CompletedProcess(args, 0 if ok else 1, "", "")
+
+    monkeypatch.setattr(docker.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(docker, "_docker", run)
+    assert docker.wake() is awake and calls == asked
 
 
 #*************#

@@ -256,6 +256,36 @@ def test_fftshift_is_octaves_own_bit_for_bit():
     assert out["same"]
 
 
+#*********#
+#   dot   #
+#*********#
+def test_dot_of_single_or_complex_input_is_summed_and_of_real_doubles_octaves_own():
+    """conda-forge's Octave for Apple Silicon reads the single and complex dot products BLAS
+    hands back wrongly (0, or a crash); the shim sums them, in every form of the call, and
+    leaves real doubles to Octave's own, bit for bit."""
+    out = run_octave(f"""
+        shims = '{shim_path()}';
+        a = [1+2i; 3-1i]; b = [2-1i; 1i]; s = single([3; 4]); m = [1+1i 2; 3 4-2i];
+        r = reshape(1:12, 3, 4) / 7; q = flipud(r);
+        own = dot(r, q, 2); rmpath(shims); theirs = dot(r, q, 2); addpath(shims);
+        refused = false;
+        try, dot(a, [a; a]); catch, refused = true; end
+        out = struct('shim', strcmp(fileparts(which('dot')), shims), ...
+                     'complex', dot(a, a), 'single', dot(s, s), 'kind', class(dot(s, s)), ...
+                     'mixed', isequal(dot(a, b), -1-2i) && isequal(dot(a.', b), -1-2i) ...
+                              && isequal(dot(single(a), single(b)), single(-1-2i)), ...
+                     'columns', dot(m, m), 'rows', dot(m, m, 2), ...
+                     'real', isequal(own, theirs), 'refused', refused);
+    """)
+
+    assert out["shim"], "the shim must be the dot Octave resolves"
+    assert out["complex"] == 15 and out["single"] == 25 and out["kind"] == "single"
+    assert out["mixed"], "conj(a) . b, whichever way a lies, single or double"
+    np.testing.assert_array_equal(np.ravel(out["columns"]), [11, 24])
+    np.testing.assert_array_equal(np.ravel(out["rows"]), [6, 29])
+    assert out["real"] and out["refused"]
+
+
 #*********************#
 #   fftshift errors   #
 #*********************#

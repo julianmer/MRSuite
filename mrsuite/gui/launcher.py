@@ -8,9 +8,9 @@
 #                                                                                                  #
 # Purpose: The GUI as an app with MRSuite's icon, `mrsuite-gui --install`: an app bundle in        #
 #          /Applications on macOS, a menu entry on Linux, a Start-menu and desktop shortcut on     #
-#          Windows. Each starts the GUI with the Python it was installed from; on macOS and Linux  #
-#          with the PATH it was installed with too, which an app started from the Dock or a menu   #
-#          would not have, so it finds the toolboxes the shell found.                              #
+#          Windows. Each starts the GUI with the Python it was installed from, and with the PATH   #
+#          it was installed with, which an app started from the Dock, a menu or a shortcut would   #
+#          not have, so it finds the toolboxes the shell found.                                    #
 #                                                                                                  #
 ####################################################################################################
 
@@ -31,6 +31,14 @@ NAME = "MRSuite"
 STATIC = Path(__file__).resolve().parent / "static"
 APPLICATIONS = Path("/Applications")    # macOS's own, which an admin may write to
 
+# what a Windows shortcut starts, since it carries no environment of its own
+_STARTER = """import os
+import runpy
+
+os.environ["PATH"] = {path!r}
+runpy.run_module("mrsuite.gui", run_name="__main__", alter_sys=True)
+"""
+
 # the shortcut's folders, as Windows names them, and the shortcut made in each, with this
 # Python's GUI and icon passed in the environment rather than quoted into the script
 _WINDOWS = """
@@ -39,7 +47,7 @@ foreach ($folder in 'Programs', 'Desktop') {
     if ($env:MRSUITE_REMOVE) { if (Test-Path $link) { Remove-Item $link; $link }; continue }
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
     $shortcut.TargetPath = $env:MRSUITE_PYTHON
-    $shortcut.Arguments = '-m mrsuite.gui'
+    $shortcut.Arguments = '"' + $env:MRSUITE_STARTER + '"'
     $shortcut.IconLocation = $env:MRSUITE_ICON
     $shortcut.Save()
     $link
@@ -164,10 +172,18 @@ def _linux() -> Path:
 #   windows   #
 #*************#
 def _windows(remove: bool = False) -> List[Path]:
-    """Shortcuts in the Start menu and on the desktop, made by Windows' own shell object."""
-    env = {**os.environ, "MRSUITE_PYTHON": command()[0], "MRSUITE_ICON": str(STATIC / "icon.ico")}
+    """Shortcuts in the Start menu and on the desktop, made by Windows' own shell object, to a
+    starter in MRSuite's own folder that sets the PATH of now and runs the GUI."""
+    from mrsuite import externals
+    starter = externals.home() / f"{NAME}.pyw"
+    env = {**os.environ, "MRSUITE_PYTHON": command()[0], "MRSUITE_ICON": str(STATIC / "icon.ico"),
+           "MRSUITE_STARTER": str(starter)}
     if remove:
         env["MRSUITE_REMOVE"] = "1"
+        starter.unlink(missing_ok=True)
+    else:
+        starter.parent.mkdir(parents=True, exist_ok=True)
+        starter.write_text(_STARTER.format(path=os.environ.get("PATH", "")), encoding="utf-8")
     run = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _WINDOWS],
                          env=env, capture_output=True, text=True)
     if run.returncode != 0:

@@ -97,8 +97,10 @@ def test_linux_gets_a_menu_entry_with_the_icon(tmp_path, monkeypatch):
 #*************#
 #   windows   #
 #*************#
-def test_windows_gets_shortcuts_made_by_its_own_shell(monkeypatch):
+def test_windows_gets_shortcuts_made_by_its_own_shell(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("MRSUITE_HOME", str(tmp_path))
+    monkeypatch.setenv("PATH", "C:\\env;C:\\octave\\bin")
     calls = []
 
     def powershell(args, env, **kwargs):
@@ -114,6 +116,10 @@ def test_windows_gets_shortcuts_made_by_its_own_shell(monkeypatch):
     assert args[0] == "powershell" and "CreateShortcut" in args[-1]
     assert env["MRSUITE_PYTHON"] == sys.executable and os.path.isfile(env["MRSUITE_ICON"])
     assert "MRSUITE_REMOVE" not in env
+    starter = tmp_path / "MRSuite.pyw"           # what the shortcuts start: the PATH, then the GUI
+    assert env["MRSUITE_STARTER"] == str(starter) and "MRSUITE_STARTER" in args[-1]
+    assert repr("C:\\env;C:\\octave\\bin") in starter.read_text()
+    assert 'run_module("mrsuite.gui"' in starter.read_text()
 
     launcher.uninstall()
-    assert calls[-1][1]["MRSUITE_REMOVE"] == "1"
+    assert calls[-1][1]["MRSUITE_REMOVE"] == "1" and not starter.exists()

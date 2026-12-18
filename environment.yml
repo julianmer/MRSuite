@@ -19,6 +19,8 @@ dependencies:
   - sel(unix): compilers    # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant
   - sel(unix): make
   - sel(win): git           # pip installs MRSValidate from its repository
+  - sel(win): make          # R builds spant with make and a POSIX shell
+  - sel(win): m2-base
   - r-base
   - r-remotes
   # spant 4.4.0's imports; three of them conda-forge has not built for Apple Silicon, so on
@@ -36,6 +38,9 @@ dependencies:
   - r-pbapply
   - r-plyr
   - r-pracma
+  - r-rcpparmadillo     # what the three build against
+  - r-rcppde
+  - r-rcppeigen
   - sel(linux): r-ptw
   - sel(win): r-ptw
   - r-rnifti

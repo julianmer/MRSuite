@@ -46,11 +46,15 @@ mkdir "%ENVIRONMENT%\etc\conda\activate.d" 2> nul
     echo @set "PATH=%%PATH%%;%MRSUITE_HOME%\%OCTAVE%\mingw64\bin"
 
 echo 4/6  spant, built by R
-rem the version mrsuite/r/dockerfile pins
-%RUN% Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never', repos = 'https://cloud.r-project.org')"
+rem the version mrsuite/r/dockerfile pins; R warns where a build fails, the check stops
+%RUN% Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never', repos = 'https://cloud.r-project.org'); stopifnot(packageVersion('spant') == '4.4.0')"
 if errorlevel 1 goto :stopped
 
 echo 5/6  MRSuite and its Python toolboxes
+rem MRSValidate's repository holds file names longer than Windows' 260 characters
+set "GIT_CONFIG_COUNT=1"
+set "GIT_CONFIG_KEY_0=core.longpaths"
+set "GIT_CONFIG_VALUE_0=true"
 %RUN% pip install . git+https://github.com/JohnLaMaster/MRSValidate.git
 if errorlevel 1 goto :stopped
 

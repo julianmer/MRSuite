@@ -43,8 +43,15 @@ echo "2/5  Python, FSL-MRS, Octave and R, into $ENVIRONMENT"
     --file environment.yml
 
 echo "3/5  spant, built by R (a few minutes)"       # the version mrsuite/r/dockerfile pins
-run Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never',
-                                         repos = 'https://cloud.r-project.org')"
+# conda's R links Fortran from the folder of the gfortran it was built with, which a newer
+# gfortran names otherwise: the folder this environment has, in its place
+GFORTRAN="$(basename "$(ls -d "$ENVIRONMENT"/lib/gcc/*/*)")"
+run R CMD config FLIBS | sed "s|\\(/lib/gcc/[^/]*\\)/[^ ]*|\\1/$GFORTRAN|; s|^|FLIBS = |" \
+    > "$HOME_MRSUITE/Makevars"
+R_MAKEVARS_USER="$HOME_MRSUITE/Makevars" run Rscript -e "
+    remotes::install_version('spant', version = '4.4.0', upgrade = 'never',
+                             repos = 'https://cloud.r-project.org')
+    stopifnot(packageVersion('spant') == '4.4.0')"     # R warns where a build fails; this stops
 
 echo "4/5  MRSuite and its Python toolboxes"
 run pip install . git+https://github.com/JohnLaMaster/MRSValidate.git

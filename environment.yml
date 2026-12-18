@@ -1,0 +1,45 @@
+####################################################################################################
+# What pip cannot install, from conda: Python, FSL-MRS, Octave and R. Octave is 9, as
+# mrsuite/octave/dockerfile pins it; spant's own dependencies come prebuilt from conda-forge, and
+# spant itself, which conda-forge does not package, from CRAN at the version mrsuite/r/dockerfile
+# pins. MRSuite and the rest come by pip. The installers (Install MRSuite.command, Install
+# MRSuite.bat) and the toolboxes job of .github/workflows/tests.yml build this one environment.
+# Windows has no Octave and no FSL-MRS on conda: its installer brings Octave's own build.
+####################################################################################################
+name: mrsuite
+channels:
+  - https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public/
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - uv                  # builds MRSpecLAB's own environment when it is first used
+  - sel(unix): fsl_mrs
+  - sel(unix): octave=9.4
+  - sel(unix): compilers    # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant
+  - sel(unix): make
+  - sel(win): git           # pip installs MRSValidate from its repository
+  - r-base
+  - r-remotes
+  # spant 4.4.0's imports; three of them conda-forge has not built for Apple Silicon, so on
+  # macOS they are built from CRAN with spant
+  - r-abind
+  - r-expm
+  - r-fields
+  - r-irlba
+  - r-jsonlite
+  - r-minpack.lm
+  - sel(linux): r-mmand
+  - sel(win): r-mmand
+  - r-nloptr
+  - r-numderiv
+  - r-pbapply
+  - r-plyr
+  - r-pracma
+  - sel(linux): r-ptw
+  - sel(win): r-ptw
+  - r-rnifti
+  - sel(linux): r-rniftyreg
+  - sel(win): r-rniftyreg
+  - r-signal
+  - r-stringr

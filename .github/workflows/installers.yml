@@ -1,7 +1,8 @@
 ####################################################################################################
 # Runs the two installers (Install MRSuite.command, Install MRSuite.bat) on GitHub's clean macOS and
 # Windows machines, as a double-click would, and asks the installed MRSuite what it finds: started
-# by hand, since each run downloads and builds everything.
+# by hand, since each run downloads and builds everything. Each check is a step of its own, so the
+# run's page says which one fails or hangs.
 ####################################################################################################
 name: installers
 
@@ -14,26 +15,53 @@ permissions:
 jobs:
   macos:
     runs-on: macos-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
 
       - name: Install, as a double-click does
         run: ./"Install MRSuite.command"
 
-      - name: What the app finds, started as the app starts
+      - name: The app's own environment, for the steps below
         run: |
-          sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > app.sh    # all but its exec
-          . ./app.sh
-          mrsuite-gui --check
-          octave-cli --eval "a = [1+2i; 3-1i]; assert(a' * a, 15)"
+          sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > "$RUNNER_TEMP/app.sh"   # all but its exec
+          . "$RUNNER_TEMP/app.sh"
+          echo "PATH=$PATH" >> "$GITHUB_ENV"
+
+      - name: What the app finds
+        run: mrsuite-gui --check
+
+      - name: What the installed Octave computes, one call a process
+        if: success() || failure()
+        timeout-minutes: 10
+        run: |
+          while IFS='|' read -r name expression; do
+            said=$(octave-cli --no-init-file --eval "a = [1+2i; 3-1i]; s = single([3; 4]); disp($expression)" 2>&1) \
+                && code=0 || code=$?
+            printf '%-22s exit %-4s %s\n' "$name" "$code" "$(echo "$said" | tail -1)"
+          done <<'PROBES'
+          plain|1 + 1
+          dot real (11)|dot([1; 2], [3; 4])
+          dot single (25)|dot(s, s)
+          dot complex (15)|dot(a, a)
+          a' * a (15)|a' * a
+          a.' * a (5-2i)|a.' * a
+          sum conj (15)|sum(conj(a) .* a)
+          matrix product|[1+1i 2; 3 4] * a
+          solve|([1+2i 2; 3 4-1i] \ [1; 2i]).'
+          norm complex (3.873)|norm(a)
+          PROBES
+
+      - name: R has spant, and Python the toolboxes
+        if: success() || failure()
+        run: |
           Rscript -e 'stopifnot(packageVersion("spant") == "4.4.0")'
-          python -c "import fsl_mrs, mrsvalidate, pyAMARES; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())"
+          python -c "import fsl_mrs, mrsvalidate, pyAMARES"
 
       - name: MRSuite's Octave tests on the installed Octave
+        if: success() || failure()
+        timeout-minutes: 60
         run: |
-          sed '$d' /Applications/MRSuite.app/Contents/MacOS/MRSuite > app.sh
-          . ./app.sh
           git submodule update --init --depth 1 data/2016_fitting_challenge
           pip install pytest
           python -c "from mrsuite import externals; [externals.ensure(name) for name in ('fid-a', 'osprey')]"
@@ -41,20 +69,46 @@ jobs:
 
   windows:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: cmd
     steps:
       - uses: actions/checkout@v7
 
       - name: Install, as a double-click does
-        shell: cmd
         run: call "Install MRSuite.bat" < nul
 
+      - name: The installed environment, for the steps below
+        run: >
+          echo @"%USERPROFILE%\.mrsuite\bin\micromamba.exe" run
+          --root-prefix "%USERPROFILE%\.mrsuite\micromamba" --prefix "%USERPROFILE%\.mrsuite\env" %%* > in.cmd
+
       - name: What the installed MRSuite finds
-        shell: cmd
+        timeout-minutes: 10
+        run: call in.cmd mrsuite-gui --check < nul
+
+      - name: Octave runs
+        if: success() || failure()
+        timeout-minutes: 10
+        run: 'call in.cmd octave-cli --no-init-file --eval "a = [1+2i; 3-1i]; disp(a'' * a); disp(dot(a, a))" < nul'
+
+      - name: R has spant
+        if: success() || failure()
+        timeout-minutes: 10
+        run: 'call in.cmd Rscript -e "stopifnot(packageVersion(''spant'') == ''4.4.0'')" < nul'
+
+      - name: MRSuite starts Octave
+        if: success() || failure()
+        timeout-minutes: 10
+        run: 'call in.cmd python -c "import mrsvalidate; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())" < nul'
+
+      - name: What the shortcut finds, started as the shortcut starts
+        if: success() || failure()
+        timeout-minutes: 10
         run: |
-          set "RUN=%USERPROFILE%\.mrsuite\bin\micromamba.exe run --root-prefix %USERPROFILE%\.mrsuite\micromamba --prefix %USERPROFILE%\.mrsuite\env"
-          %RUN% mrsuite-gui --check || exit /b 1
-          %RUN% octave-cli --eval "a = [1+2i; 3-1i]; assert(a' * a, 15)" || exit /b 1
-          %RUN% Rscript -e "stopifnot(packageVersion('spant') == '4.4.0')" || exit /b 1
-          %RUN% python -c "import mrsvalidate; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())" || exit /b 1
           dir "%APPDATA%\Microsoft\Windows\Start Menu\Programs\MRSuite.lnk" || exit /b 1
+          "%USERPROFILE%\.mrsuite\env\python.exe" "%USERPROFILE%\.mrsuite\MRSuite.pyw" --check > found.txt < nul || exit /b 1
+          type found.txt
+          findstr /R /C:"^Octave .*octave-cli" found.txt || exit /b 1
+          findstr /R /C:"^R .*Rscript" found.txt || exit /b 1

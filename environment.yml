@@ -13,7 +13,10 @@ channels:
 dependencies:
   - python=3.11
   - pip
-  - uv                  # builds MRSpecLAB's own environment when it is first used
+  # uv builds MRSpecLAB's own environment when it is first used; not on Linux, where that
+  # builds wxPython from source for an hour (CI runs there, and skips MRSpecLAB without uv)
+  - sel(osx): uv
+  - sel(win): uv
   - sel(unix): fsl_mrs
   - sel(unix): octave=9.4
   - sel(unix): compilers    # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant

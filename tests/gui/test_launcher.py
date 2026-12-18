@@ -52,6 +52,31 @@ def test_macos_gets_an_app_bundle_with_the_icon(tmp_path, monkeypatch):
     assert launcher.uninstall() == []
 
 
+#***********#
+#   conda   #
+#***********#
+def test_macos_starts_a_conda_python_with_what_activating_its_environment_sets(
+        tmp_path, monkeypatch):
+    """conda's Octave does not start without the OCTAVE_HOME its activation script sets, which
+    an app started with the PATH alone would lack."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(launcher, "APPLICATIONS", tmp_path / "Applications")
+    (tmp_path / "Applications").mkdir()
+    prefix = tmp_path / "an env"
+    (prefix / "conda-meta").mkdir(parents=True)
+    (prefix / "etc" / "conda" / "activate.d").mkdir(parents=True)
+    (prefix / "etc" / "conda" / "activate.d" / "octave_activate.sh").write_text(
+        "export OCTAVE_HOME=$CONDA_PREFIX\n")
+    monkeypatch.setattr(sys, "prefix", str(prefix))
+    monkeypatch.setattr(launcher, "command", lambda: ["/usr/bin/env"])     # says what it got
+
+    app, = launcher.install()
+
+    said = subprocess.run([str(app / "Contents" / "MacOS" / "MRSuite")], capture_output=True,
+                          text=True).stdout.splitlines()
+    assert f"OCTAVE_HOME={prefix}" in said and f"CONDA_PREFIX={prefix}" in said
+
+
 #*****************#
 #   own folder   #
 #*****************#

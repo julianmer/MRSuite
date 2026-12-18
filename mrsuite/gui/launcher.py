@@ -135,9 +135,23 @@ def _mac() -> Path:
                        "NSHighResolutionCapable": True}, fh)
     script = app / "Contents" / "MacOS" / NAME
     script.write_text(f"#!/bin/sh\nexport PATH={shlex.quote(os.environ.get('PATH', ''))}\n"
-                      f"exec {shlex.join(command())}\n")
+                      f"{_activation()}exec {shlex.join(command())}\n")
     script.chmod(0o755)
     return app
+
+
+#****************#
+#   activation   #
+#****************#
+def _activation() -> str:
+    """Shell lines that give a conda environment's programs what activating it gives them,
+    its packages' own activation scripts; none for another Python. conda's Octave, for one,
+    does not start without the OCTAVE_HOME its script sets."""
+    if not (Path(sys.prefix) / "conda-meta").is_dir():
+        return ""
+    scripts = shlex.quote(str(Path(sys.prefix) / "etc" / "conda" / "activate.d"))
+    return (f"export CONDA_PREFIX={shlex.quote(sys.prefix)}\n"
+            f'for script in {scripts}/*.sh; do [ -r "$script" ] && . "$script"; done\n')
 
 
 #***********#

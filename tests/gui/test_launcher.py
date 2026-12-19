@@ -144,6 +144,7 @@ def test_windows_gets_shortcuts_made_by_its_own_shell(tmp_path, monkeypatch):
     starter = tmp_path / "MRSuite.pyw"           # what the shortcuts start: the PATH, then the GUI
     assert env["MRSUITE_STARTER"] == str(starter) and "MRSUITE_STARTER" in args[-1]
     assert repr("C:\\env;C:\\octave\\bin") in starter.read_text()
+    assert f'setdefault("MRSUITE_HOME", {str(tmp_path)!r})' in starter.read_text()
     assert 'run_module("mrsuite.gui"' in starter.read_text()
 
     launcher.uninstall()

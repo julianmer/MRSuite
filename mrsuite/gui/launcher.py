@@ -36,6 +36,7 @@ _STARTER = """import os
 import runpy
 
 os.environ["PATH"] = {path!r}
+os.environ.setdefault("MRSUITE_HOME", {home!r})
 runpy.run_module("mrsuite.gui", run_name="__main__", alter_sys=True)
 """
 
@@ -187,7 +188,8 @@ def _linux() -> Path:
 #*************#
 def _windows(remove: bool = False) -> List[Path]:
     """Shortcuts in the Start menu and on the desktop, made by Windows' own shell object, to a
-    starter in MRSuite's own folder that sets the PATH of now and runs the GUI."""
+    starter in MRSuite's own folder that sets the PATH of now, names that folder as it is
+    spelled now (the installer's short name, where the user's has a space) and runs the GUI."""
     from mrsuite import externals
     starter = externals.home() / f"{NAME}.pyw"
     env = {**os.environ, "MRSUITE_PYTHON": command()[0], "MRSUITE_ICON": str(STATIC / "icon.ico"),
@@ -197,7 +199,8 @@ def _windows(remove: bool = False) -> List[Path]:
         starter.unlink(missing_ok=True)
     else:
         starter.parent.mkdir(parents=True, exist_ok=True)
-        starter.write_text(_STARTER.format(path=os.environ.get("PATH", "")), encoding="utf-8")
+        starter.write_text(_STARTER.format(path=os.environ.get("PATH", ""), home=str(starter.parent)),
+                           encoding="utf-8")
     run = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", _WINDOWS],
                          env=env, capture_output=True, text=True)
     if run.returncode != 0:

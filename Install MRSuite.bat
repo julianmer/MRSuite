@@ -8,20 +8,24 @@ rem
 rem  Created: 2026-12-18
 rem
 rem  Purpose: MRSuite on Windows by a double-click: an environment of its own under
-rem           %USERPROFILE%\.mrsuite with Python and R (environment.yml), Octave's own Windows
-rem           build beside it, MRSuite from this folder, and the GUI as a Start-menu and desktop
-rem           shortcut. Nothing else on the PC is touched, and no administrator is asked. Run
-rem           again, it installs anew.
+rem           %USERPROFILE%\.mrsuite (by its short name, where the user name has a space) with
+rem           Python and R (environment.yml), Octave's own Windows build beside it, MRSuite from
+rem           this folder, and the GUI as a Start-menu and desktop shortcut. Nothing else on the
+rem           PC is touched, and no administrator is asked. Run again, it installs anew.
 rem
 rem ################################################################################################
 setlocal
 cd /d "%~dp0"
 if not defined MRSUITE_HOME set "MRSUITE_HOME=%USERPROFILE%\.mrsuite"
+if not exist "%MRSUITE_HOME%\bin" mkdir "%MRSUITE_HOME%\bin"
+rem a user name with a space: the folder by its short name, as Octave's own launcher takes its
+rem folder, since Octave, as MRSuite starts it, takes no path with a space
+if not "%MRSUITE_HOME%"=="%MRSUITE_HOME: =%" for %%I in ("%MRSUITE_HOME%") do set "MRSUITE_HOME=%%~sI"
+if not "%MRSUITE_HOME%"=="%MRSUITE_HOME: =%" goto :spaced
 set "MAMBA=%MRSUITE_HOME%\bin\micromamba.exe"
 set "ENVIRONMENT=%MRSUITE_HOME%\env"
 set "OCTAVE=octave-9.4.0-w64"
 set "RUN="%MAMBA%" run --root-prefix "%MRSUITE_HOME%\micromamba" --prefix "%ENVIRONMENT%""
-if not exist "%MRSUITE_HOME%\bin" mkdir "%MRSUITE_HOME%\bin"
 
 echo 1/6  micromamba, which fetches the environment
 curl.exe -fL --progress-bar -o "%MAMBA%" ^
@@ -67,6 +71,10 @@ echo.
 echo MRSuite is installed: open it from the Start menu or the desktop.
 pause
 exit /b 0
+
+:spaced
+echo MRSuite's folder has a space in its name, and this PC gives it no short name: set
+echo MRSUITE_HOME to a folder without a space, and open this file again.
 
 :stopped
 echo.

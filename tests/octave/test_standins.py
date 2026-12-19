@@ -156,22 +156,37 @@ def test_release_errors_and_progress_answer_as_matlabs():
 #************#
 #   gannet   #
 #************#
-def test_gannet_sees_matlab_toolboxes_and_handles(tmp_path):
+def test_gannet_reads_an_image_with_matlabs_option_dropped(tmp_path):
     image = tmp_path / "dot.png"
     out = run_octave(scope("gannet") + f"""
-        imwrite(uint8(255 * eye(4)), '{image}');
-        [img, map, alpha] = imread('{image}', 'BackgroundColor', 'none');
+        out = struct('have', __octave_config_info__('build_features').MAGICK);
+        if out.have
+            imwrite(uint8(255 * eye(4)), '{image}');
+            [img, map, alpha] = imread('{image}', 'BackgroundColor', 'none');
+            out.image = size(img);
+        end
+    """)
+    if not out["have"]:
+        pytest.skip("this Octave is built without image I/O")
+
+    assert out["image"] == [4, 4], "the PNG read as it is, the option dropped"
+
+
+#**********************#
+#   gannet toolboxes   #
+#**********************#
+def test_gannet_sees_matlab_toolboxes_and_handles():
+    out = run_octave(scope("gannet") + """
         v = ver();
         f = figure('visible', 'off');
         h = subplot(2, 1, 1);
         h.Position = [0.1 0.5 0.8 0.4];
-        out = struct('image', size(img), 'names', {{{{v.Name}}}}, ...
+        out = struct('names', {{v.Name}}, ...
                      'parent', isequal(h.Parent, f), 'position', get(h, 'pos'), ...
                      'handle', double(h) == gca());
         close(f);
     """)
 
-    assert out["image"] == [4, 4], "the PNG read as it is, the option dropped"
     assert {"Image Processing Toolbox", "Optimization Toolbox", "Signal Processing Toolbox",
             "Statistics and Machine Learning Toolbox"} <= set(out["names"])
     assert out["parent"] and out["handle"]

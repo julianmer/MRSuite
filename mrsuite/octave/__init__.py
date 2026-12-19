@@ -139,25 +139,32 @@ def session(root: str, runtime: Optional[str] = None, verbose: bool = False) -> 
     if which == "docker":
         docker.start()
         docker.TEMP_DIR.mkdir(parents=True, exist_ok=True)
-        # oct2py reads OCTAVE_EXECUTABLE when it builds the engine, and nowhere else: set
-        # before it is first imported, since its import starts a session of its own
-        previous = os.environ.get("OCTAVE_EXECUTABLE")
-        os.environ["OCTAVE_EXECUTABLE"] = docker.executable()
-        from mrsuite.octave.sessions import FreshExchange
-        # a folder of its own: oct2py passes every call through writer.mat and reader.mat
-        # in it, so sessions sharing one overwrite each other's data
-        exchange = scratch("oct2py_")
-        atexit.register(shutil.rmtree, exchange, True)
-        try:
-            oc = FreshExchange(temp_dir=exchange)
-        finally:
-            if previous is None:
-                os.environ.pop("OCTAVE_EXECUTABLE", None)
-            else:
-                os.environ["OCTAVE_EXECUTABLE"] = previous
+        executable = docker.executable()
     else:
-        from mrsuite.octave.sessions import Unprompted
-        oc = Unprompted()
+        # the octave-cli found above, not the `octave` oct2py looks for first: on Windows
+        # that starts Octave's Qt build, which outside Octave's own launcher script never
+        # answers
+        executable = shutil.which("octave-cli")
+    # oct2py reads OCTAVE_EXECUTABLE when it builds the engine, and nowhere else: set
+    # before it is first imported, since its import starts a session of its own
+    previous = os.environ.get("OCTAVE_EXECUTABLE")
+    os.environ["OCTAVE_EXECUTABLE"] = executable
+    try:
+        if which == "docker":
+            from mrsuite.octave.sessions import FreshExchange
+            # a folder of its own: oct2py passes every call through writer.mat and
+            # reader.mat in it, so sessions sharing one overwrite each other's data
+            exchange = scratch("oct2py_")
+            atexit.register(shutil.rmtree, exchange, True)
+            oc = FreshExchange(temp_dir=exchange)
+        else:
+            from mrsuite.octave.sessions import Unprompted
+            oc = Unprompted()
+    finally:
+        if previous is None:
+            os.environ.pop("OCTAVE_EXECUTABLE", None)
+        else:
+            os.environ["OCTAVE_EXECUTABLE"] = previous
 
     if not verbose:
         oc.eval("warning('off', 'all');")

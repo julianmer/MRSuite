@@ -18,6 +18,7 @@
 #*************#
 import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -101,6 +102,20 @@ def test_session_runs_octave(runtime):
     oc = session(str(docker.REPO), runtime=runtime)
     try:
         assert int(oc.eval("1 + 1", nout=1)) == 2
+    finally:
+        oc.exit()
+
+
+#****************#
+#   executable   #
+#****************#
+@pytest.mark.skipif(not HAVE_LOCAL, reason="local runtime unavailable")
+def test_a_local_session_starts_the_octave_cli_it_was_resolved_by(tmp_path):
+    """oct2py left to itself starts `octave`, which need not be the octave-cli looked for:
+    on Windows it starts Octave's Qt build, which hangs."""
+    oc = session(str(tmp_path), runtime="local")
+    try:
+        assert Path(oc.settings.executable) == Path(shutil.which("octave-cli"))
     finally:
         oc.exit()
 

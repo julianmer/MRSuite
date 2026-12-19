@@ -30,19 +30,19 @@ if not exist "%MRSUITE_HOME%\bin" mkdir "%MRSUITE_HOME%\bin"
 echo 1/6  micromamba, which fetches the environment
 curl.exe -fL --progress-bar -o "%MAMBA%" ^
     https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-win-64.exe
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 
 echo 2/6  Python and R, into %ENVIRONMENT%
 "%MAMBA%" create --yes --root-prefix "%MRSUITE_HOME%\micromamba" --prefix "%ENVIRONMENT%" ^
     --file environment.yml
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 
 echo 3/6  Octave 9.4, which conda does not have for Windows (765 MB)
 curl.exe -fL --progress-bar -o "%MRSUITE_HOME%\%OCTAVE%.zip" ^
     https://ftp.gnu.org/gnu/octave/windows/%OCTAVE%.zip
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 tar.exe -xf "%MRSUITE_HOME%\%OCTAVE%.zip" -C "%MRSUITE_HOME%"
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 del "%MRSUITE_HOME%\%OCTAVE%.zip"
 rem on the environment's PATH whenever it is active, after its own programs
 mkdir "%ENVIRONMENT%\etc\conda\activate.d" 2> nul
@@ -52,7 +52,7 @@ mkdir "%ENVIRONMENT%\etc\conda\activate.d" 2> nul
 echo 4/6  spant, built by R
 rem the version mrsuite/r/dockerfile pins; R warns where a build fails, the check stops
 %RUN% Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never', repos = 'https://cloud.r-project.org'); stopifnot(packageVersion('spant') == '4.4.0')"
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 
 echo 5/6  MRSuite and its Python toolboxes
 rem MRSValidate's repository holds file names longer than Windows' 260 characters
@@ -60,11 +60,11 @@ set "GIT_CONFIG_COUNT=1"
 set "GIT_CONFIG_KEY_0=core.longpaths"
 set "GIT_CONFIG_VALUE_0=true"
 %RUN% pip install . git+https://github.com/JohnLaMaster/MRSValidate.git
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 
 echo 6/6  the app
 %RUN% mrsuite-gui --install
-if errorlevel 1 goto :stopped
+if %errorlevel% neq 0 goto :stopped
 %RUN% mrsuite-gui --check
 
 echo.

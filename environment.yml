@@ -8,7 +8,6 @@
 ####################################################################################################
 name: mrsuite
 channels:
-  - https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public/
   - conda-forge
 dependencies:
   - python=3.11
@@ -17,7 +16,9 @@ dependencies:
   # builds wxPython from source for an hour (CI runs there, and skips MRSpecLAB without uv)
   - sel(osx): uv
   - sel(win): uv
-  - sel(unix): fsl_mrs
+  # from FSL's own channel, named here and not above: Windows, which it has nothing for,
+  # then installs without asking it
+  - sel(unix): https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/public::fsl_mrs
   - sel(unix): octave=9.4
   - sel(unix): compilers    # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant
   - sel(unix): make

@@ -125,7 +125,7 @@ jobs:
         if: success() || failure()
         timeout-minutes: 10
         run: |
-          dir "%APPDATA%\Microsoft\Windows\Start Menu\Programs\MRSuite.lnk" || exit /b 1
+          dir "%USERPROFILE%\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\MRSuite.lnk" || exit /b 1
           "${{ matrix.home }}\env\python.exe" "${{ matrix.home }}\MRSuite.pyw" --check > found.txt < nul || exit /b 1
           type found.txt
           findstr /R /C:"^Octave  *[^ ]*octave-cli" found.txt || exit /b 1

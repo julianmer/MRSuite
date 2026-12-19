@@ -16,6 +16,7 @@
 #*************#
 #   imports   #
 #*************#
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -110,12 +111,32 @@ def test_session_runs_octave(runtime):
 #   executable   #
 #****************#
 @pytest.mark.skipif(not HAVE_LOCAL, reason="local runtime unavailable")
-def test_a_local_session_starts_the_octave_cli_it_was_resolved_by(tmp_path):
+def test_a_local_session_starts_the_octave_cli_it_was_resolved_by(tmp_path, monkeypatch):
     """oct2py left to itself starts `octave`, which need not be the octave-cli looked for:
     on Windows it starts Octave's Qt build, which hangs."""
+    monkeypatch.delenv("OCTAVE_EXECUTABLE", raising=False)
     oc = session(str(tmp_path), runtime="local")
     try:
         assert Path(oc.settings.executable) == Path(shutil.which("octave-cli"))
+    finally:
+        oc.exit()
+
+
+#**********************#
+#   named executable   #
+#**********************#
+@pytest.mark.skipif(not HAVE_LOCAL, reason="local runtime unavailable")
+def test_a_local_session_starts_the_octave_named_in_octave_executable(tmp_path, monkeypatch):
+    """A launcher of the user's own, as the one CI starts Octave with MKL's GNU layer by."""
+    own = tmp_path / "own" / "octave-cli"
+    own.parent.mkdir()
+    own.write_text(f'#!/bin/sh\nexec "{shutil.which("octave-cli")}" "$@"\n')
+    own.chmod(0o755)
+    monkeypatch.setenv("OCTAVE_EXECUTABLE", str(own))
+    oc = session(str(tmp_path), runtime="local")
+    try:
+        assert Path(oc.settings.executable) == own
+        assert os.environ["OCTAVE_EXECUTABLE"] == str(own), "left as it was set"
     finally:
         oc.exit()
 

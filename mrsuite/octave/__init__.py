@@ -141,10 +141,11 @@ def session(root: str, runtime: Optional[str] = None, verbose: bool = False) -> 
         docker.TEMP_DIR.mkdir(parents=True, exist_ok=True)
         executable = docker.executable()
     else:
-        # the octave-cli found above, not the `octave` oct2py looks for first: on Windows
-        # that starts Octave's Qt build, which outside Octave's own launcher script never
-        # answers
-        executable = shutil.which("octave-cli")
+        # an Octave the user names in OCTAVE_EXECUTABLE (a launcher of their own, as CI's);
+        # else the octave-cli found above, not the `octave` oct2py looks for first: on
+        # Windows that starts Octave's Qt build, which outside Octave's own launcher script
+        # never answers
+        executable = os.environ.get("OCTAVE_EXECUTABLE") or shutil.which("octave-cli")
     # oct2py reads OCTAVE_EXECUTABLE when it builds the engine, and nowhere else: set
     # before it is first imported, since its import starts a session of its own
     previous = os.environ.get("OCTAVE_EXECUTABLE")

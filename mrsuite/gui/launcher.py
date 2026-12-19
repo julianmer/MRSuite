@@ -188,8 +188,8 @@ def _linux() -> Path:
 #*************#
 def _windows(remove: bool = False) -> List[Path]:
     """Shortcuts in the Start menu and on the desktop, made by Windows' own shell object, to a
-    starter in MRSuite's own folder that sets the PATH of now, names that folder as it is
-    spelled now (the installer's short name, where the user's has a space) and runs the GUI."""
+    starter in MRSuite's own folder that sets the PATH of now, names that folder (the
+    installer's is not ~/.mrsuite where the user's name has a space) and runs the GUI."""
     from mrsuite import externals
     starter = externals.home() / f"{NAME}.pyw"
     env = {**os.environ, "MRSUITE_PYTHON": command()[0], "MRSUITE_ICON": str(STATIC / "icon.ico"),

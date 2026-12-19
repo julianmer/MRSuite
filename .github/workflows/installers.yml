@@ -77,7 +77,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        user: [as it is, Ada Lovelace]    # a user name with a space: installed by its short name
+        include:
+          - user: as it is
+            home: '%USERPROFILE%\.mrsuite'
+          - user: Ada Lovelace    # a user name with a space: installed into a folder without one
+            home: '%SystemDrive%\MRSuite\%USERNAME%'
     defaults:
       run:
         shell: cmd
@@ -87,7 +91,6 @@ jobs:
       - name: A user folder with a space in its name
         if: matrix.user != 'as it is'
         run: |
-          fsutil 8dot3name query C:
           mkdir "C:\Users\${{ matrix.user }}" || exit /b 1
           echo USERPROFILE=C:\Users\${{ matrix.user }}>> "%GITHUB_ENV%"
 
@@ -96,8 +99,8 @@ jobs:
 
       - name: The installed environment, for the steps below
         run: >
-          echo @"%USERPROFILE%\.mrsuite\bin\micromamba.exe" run
-          --root-prefix "%USERPROFILE%\.mrsuite\micromamba" --prefix "%USERPROFILE%\.mrsuite\env" %%* > in.cmd
+          echo @"${{ matrix.home }}\bin\micromamba.exe" run
+          --root-prefix "${{ matrix.home }}\micromamba" --prefix "${{ matrix.home }}\env" %%* > in.cmd
 
       - name: What the installed MRSuite finds
         timeout-minutes: 10
@@ -123,7 +126,7 @@ jobs:
         timeout-minutes: 10
         run: |
           dir "%APPDATA%\Microsoft\Windows\Start Menu\Programs\MRSuite.lnk" || exit /b 1
-          "%USERPROFILE%\.mrsuite\env\python.exe" "%USERPROFILE%\.mrsuite\MRSuite.pyw" --check > found.txt < nul || exit /b 1
+          "${{ matrix.home }}\env\python.exe" "${{ matrix.home }}\MRSuite.pyw" --check > found.txt < nul || exit /b 1
           type found.txt
           findstr /R /C:"^Octave  *[^ ]*octave-cli" found.txt || exit /b 1
           findstr /R /C:"^R .*Rscript" found.txt || exit /b 1

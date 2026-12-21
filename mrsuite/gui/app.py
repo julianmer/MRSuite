@@ -282,7 +282,7 @@ class App:
             self.find = ui.input(placeholder="Search blocks…").props("dense outlined clearable") \
                 .classes("w-full").mark("find")
             self.find.on_value_change(self._sought)
-            with ui.scroll_area().classes("w-full grow"):
+            with ui.scroll_area().classes("mr-palette w-full grow"):
                 self.palette()
             ui.label("Drag a block onto the canvas, or click it to add it after the selected "
                      "one. Double-click the canvas to search.").classes("mr-muted text-xs")
@@ -381,12 +381,14 @@ class App:
         item = ui.element("div").classes("mr-item").props("draggable").mark(f"block-{key}")
         with item:
             ui.element("span").classes("mr-swatch").style(f"background: {colour}")
-            ui.label(title)
+            ui.label(title).classes("mr-name")
         item.on("dragstart", js_handler="(e) => e.dataTransfer.setData('text/mrsuite-block', "
                                         f"{json.dumps(key)})")
         item.on("click", lambda k=key: self.add(k))
         if tip:
             item.tooltip(tip)
+        else:
+            item.props(f'title="{title}"')        # the whole name, where it is cut short
 
     #**********#
     #   fold   #

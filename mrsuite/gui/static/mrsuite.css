@@ -88,6 +88,9 @@ body {
 }
 .mr-item:hover { background: var(--mr-hover); }
 .mr-item .mr-swatch { width: 4px; height: 16px; border-radius: 2px; }
+.mr-palette .q-scrollarea__content { width: 100%; }      /* scrolled down, never sideways */
+.mr-palette .nicegui-expansion-content { padding-right: 0; }   /* a fold indents, not narrows */
+.mr-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-group .q-expansion-item__container > .q-item { min-height: 34px; padding: 0 8px; }
 .mr-group .q-item__label { font-weight: 600; font-size: 13px; }
 .mr-folder .q-item__label { font-weight: 500; font-size: 12.5px; opacity: 0.85; }

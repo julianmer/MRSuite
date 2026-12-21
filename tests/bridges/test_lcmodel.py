@@ -133,6 +133,32 @@ def test_a_control_file_given_is_the_one_fitted_with(spectrum, tmp_path):
         .conc("raw") != pytest.approx(plain)
 
 
+#********************#
+#   a study's file   #
+#********************#
+def test_a_study_control_file_runs_as_written_and_is_refused_for_other_data(spectrum, tmp_path):
+    """Its own basis and fit range stand unless given; made for other data, it is an error,
+    not a fit read with the wrong points and dwell time."""
+    from lcmodel_wrapper import control
+
+    own = control.build_control(str(CHALLENGE_BASIS), spectrum.shape[3],
+                                1 / spectrum.dwelltime, spectrum.spectrometer_frequency[0],
+                                ppmlim=(1.8, 4.0))
+    (tmp_path / "narrow.control").write_text("\n".join(own) + "\n")
+
+    narrow = lcmodel.fit(spectrum, control=tmp_path / "narrow.control").conc("raw")
+    assert narrow == pytest.approx(lcmodel.fit(spectrum, CHALLENGE_BASIS, ppmlim=(1.8, 4.0))
+                                   .conc("raw")), "the file's basis and range, as written"
+    assert narrow != pytest.approx(lcmodel.fit(spectrum, control=tmp_path / "narrow.control",
+                                               ppmlim=(0.5, 4.2)).conc("raw")), "unless given"
+
+    other = [f"nunfil={2 * spectrum.shape[3]}" if line.startswith("nunfil=") else line
+             for line in own]
+    (tmp_path / "other.control").write_text("\n".join(other) + "\n")
+    with pytest.raises(ValueError, match="the control file is for other data: nunfil="):
+        lcmodel.fit(spectrum, control=tmp_path / "other.control")
+
+
 #*******************#
 #   water scaling   #
 #*******************#

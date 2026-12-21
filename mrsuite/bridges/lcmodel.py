@@ -122,7 +122,7 @@ def _binary() -> Dict[str, Any]:
 #*********#
 @method("LCModel", version=_version, runtime=_binary, name="LCModel", batched=True,
         parallel=True)
-def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.5, 4.2),
+def fit(data: Any, basis: Any = None, water: Any = None, ppmlim: Optional[tuple] = None,
         control: Optional[str] = None, **kwargs) -> Any:
     """
     Fit with LCModel, as MRSuite's uniform result.
@@ -130,13 +130,15 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.5, 4.2),
     Args:
         data: NIfTI-MRS or NIfTI-MRS+. A batch is fitted spectrum by spectrum.
         basis: A Basis (``mrsuite.io.basis``), or a path to an LCModel ``.basis`` file.
+            Optional with a control file, which then fits with the basis set it names.
         water: Unsuppressed reference, enabling LCModel's water scaling. One per
             spectrum. With it the concentrations are mM and filed under 'molarity';
             without it they are unreferenced and filed under 'raw'.
-        ppmlim (tuple): Fit range in ppm.
-        control (str): An LCModel control file to fit with, as a study keeps one: complete
-            (its nunfil, deltat, hzpppm and the rest), since PyLCModel only sets its basis,
-            ppm range and omitted metabolites. By default PyLCModel writes one of its own.
+        ppmlim (tuple): Fit range in ppm: (0.5, 4.2) unless given, or the control's own.
+        control (str): An LCModel control file to fit with, as a study keeps one: fitted as
+            it is written but for the basis and ppm range given here. Its nunfil, deltat
+            and hzpppm must be the data's (PyLCModel says so where not). By default
+            PyLCModel writes one of its own.
         **kwargs: Passed to ``PyLCModel``, e.g. ``save_path``, ``conj``. The binary is
             chosen with ``LCMODEL_EXEC``, not ``path2exec``, so the provenance can tell it.
             Without a ``save_path`` each call works in a folder of its own, removed
@@ -155,8 +157,9 @@ def fit(data: Any, basis: Any, water: Any = None, ppmlim: tuple = (0.5, 4.2),
     own = "save_path" not in kwargs
     workdir = scratch("lcmodel_") if own else kwargs["save_path"]
     try:
-        engine = PyLCModel(path2basis=str(as_file(basis)), ppmlim=ppmlim,
-                           control=None if control is None else str(control),
+        given = {"path2basis": None if basis is None else str(as_file(basis)),
+                 "ppmlim": ppmlim, "control": None if control is None else str(control)}
+        engine = PyLCModel(**{k: v for k, v in given.items() if v is not None},
                            **{**kwargs, "save_path": workdir})
         scaling = "raw" if water is None else "molarity"
         results = []

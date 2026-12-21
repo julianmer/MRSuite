@@ -28,9 +28,12 @@ from tests.conftest import needs_octave
 @pytest.fixture(scope="module")
 def octave():
     """A session of its own: the tests put Osprey's lbfgsb.m in front on the path."""
+    from mrsuite import externals
     from mrsuite.bridges.osprey import OSPREY_ROOT
     from mrsuite.octave import build_lbfgsb, session
 
+    # OSPREY_ROOT only names its place: with no Osprey there, the shim was compared with itself
+    externals.ensure("osprey")
     build_lbfgsb(str(OSPREY_ROOT))
     oc = session(str(OSPREY_ROOT))
     # an Osprey-shaped problem: nearly collinear columns, the lower bounds active

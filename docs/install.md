@@ -1,6 +1,12 @@
 # Install
 
-MRSuite needs Python 3.11 or newer:
+On a Mac or a Windows PC, download [MRSuite](https://github.com/julianmer/MRSuite), unpack it
+and double-click `Install MRSuite.command` (Mac) or `Install MRSuite.bat` (Windows). Either
+installs MRSuite with Python, Octave and R, and on a Mac FSL-MRS, into a folder of its own,
+without a password or an administrator. MRSuite then opens from Applications, or from the
+Start menu and the desktop.
+
+Anywhere else, or for the Python package alone, MRSuite needs Python 3.11 or newer:
 
 ```bash
 pip install mrsuite

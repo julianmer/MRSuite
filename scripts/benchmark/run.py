@@ -21,7 +21,8 @@
 #*************#
 import os
 
-os.environ["OMP_NUM_THREADS"] = "1"        # before numpy: one thread per process, workers scale
+if __name__ == "__main__":                 # not when imported, as score.py and the tests do
+    os.environ["OMP_NUM_THREADS"] = "1"    # before numpy: one thread per process, workers scale
 
 import argparse
 import importlib

@@ -39,11 +39,10 @@ from mrsuite.datasets import challenge2016, mrsi_challenge
 from tests.bridges.test_tarquin import needs_tarquin
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "benchmark"))
-with mock.patch.dict(os.environ):                 # run.py sets OMP_NUM_THREADS for its process
-    import compare  # noqa: E402
-    import config  # noqa: E402
-    import run  # noqa: E402
-    import score  # noqa: E402
+import compare  # noqa: E402
+import config  # noqa: E402
+import run  # noqa: E402
+import score  # noqa: E402
 
 needs_2016 = pytest.mark.skipif(not challenge2016.BASIS.exists(),
                                 reason="challenge submodule not checked out")

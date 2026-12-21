@@ -19,6 +19,7 @@
 #*************#
 import atexit
 import os
+import platform
 import shutil
 import subprocess
 import tempfile
@@ -141,11 +142,7 @@ def session(root: str, runtime: Optional[str] = None, verbose: bool = False) -> 
         docker.TEMP_DIR.mkdir(parents=True, exist_ok=True)
         executable = docker.executable()
     else:
-        # an Octave the user names in OCTAVE_EXECUTABLE (a launcher of their own, as CI's);
-        # else the octave-cli found above, not the `octave` oct2py looks for first: on
-        # Windows that starts Octave's Qt build, which outside Octave's own launcher script
-        # never answers
-        executable = os.environ.get("OCTAVE_EXECUTABLE") or shutil.which("octave-cli")
+        executable = _local_octave()
     # oct2py reads OCTAVE_EXECUTABLE when it builds the engine, and nowhere else: set
     # before it is first imported, since its import starts a session of its own
     previous = os.environ.get("OCTAVE_EXECUTABLE")
@@ -188,6 +185,17 @@ def session(root: str, runtime: Optional[str] = None, verbose: bool = False) -> 
 
 
 #******************#
+#   local octave   #
+#******************#
+def _local_octave() -> str:
+    """The Octave a local session starts: one the user names in OCTAVE_EXECUTABLE (a
+    launcher of their own, as CI's), else the octave-cli on PATH, not the `octave` oct2py
+    looks for first: on Windows that starts Octave's Qt build, which outside Octave's own
+    launcher script never answers."""
+    return os.environ.get("OCTAVE_EXECUTABLE") or shutil.which("octave-cli")
+
+
+#******************#
 #   platform tag   #
 #******************#
 def platform_tag(runtime: Optional[str] = None) -> str:
@@ -208,16 +216,19 @@ def platform_tag(runtime: Optional[str] = None) -> str:
 #******************#
 @lru_cache(maxsize=None)
 def _platform_tag(which: str, image: str) -> str:
-    """platform_tag, once per runtime and image: it asks Octave, which takes a while."""
-    probe = ["uname -sm", "octave-cli --eval 'disp(OCTAVE_VERSION)'"]
+    """platform_tag, once per runtime and image: it asks Octave, which takes a while. This
+    machine is named by Python, as uname names it, so no shell is needed: Windows has none."""
     if which == "docker":
         docker.start()
-        run = [["docker", "exec", docker.CONTAINER, "sh", "-c", p] for p in probe]
+        uname, version = (subprocess.run(["docker", "exec", docker.CONTAINER, "sh", "-c", p],
+                                         capture_output=True, text=True, timeout=120)
+                          .stdout.strip()
+                          for p in ("uname -sm", "octave-cli --eval 'disp(OCTAVE_VERSION)'"))
+        system, machine = (uname.split() + ["", ""])[:2]
     else:
-        run = [["sh", "-c", p] for p in probe]
-    uname, version = (subprocess.run(r, capture_output=True, text=True, timeout=120)
-                      .stdout.strip() for r in run)
-    system, machine = (uname.split() + ["", ""])[:2]
+        system, machine = platform.system(), platform.machine()
+        version = subprocess.run([_local_octave(), "--eval", "disp(OCTAVE_VERSION)"],
+                                 capture_output=True, text=True, timeout=120).stdout.strip()
     major = version.splitlines()[-1].split(".")[0] if version else "unknown"
     return f"{system.lower()}-{'arm64' if machine == 'aarch64' else machine}-octave{major}"
 

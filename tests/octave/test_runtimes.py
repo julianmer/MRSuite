@@ -25,7 +25,7 @@ import numpy as np
 import pytest
 
 from mrsuite.bridges.fid_a import FIDABridge
-from mrsuite.octave import docker, resolve_runtime, session
+from mrsuite.octave import _platform_tag, docker, platform_tag, resolve_runtime, session
 
 HAVE_LOCAL = shutil.which("octave-cli") is not None
 HAVE_DOCKER = docker.available()
@@ -139,6 +139,26 @@ def test_a_local_session_starts_the_octave_named_in_octave_executable(tmp_path, 
         assert os.environ["OCTAVE_EXECUTABLE"] == str(own), "left as it was set"
     finally:
         oc.exit()
+
+
+#****************************#
+#   platform tag, no shell   #
+#****************************#
+def test_the_local_platform_tag_needs_no_shell(tmp_path, monkeypatch):
+    """Windows has no sh: the tag is the one uname gave, with no shell on PATH."""
+    system, machine = subprocess.run(["uname", "-sm"], capture_output=True,
+                                     text=True).stdout.split()
+    octave = tmp_path / "octave-cli"
+    octave.write_text("#!/bin/sh\necho 9.4.0\n")
+    octave.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("OCTAVE_EXECUTABLE", str(octave))
+    _platform_tag.cache_clear()
+    try:
+        tag = platform_tag("local")
+    finally:
+        _platform_tag.cache_clear()
+    assert tag == f"{system.lower()}-{'arm64' if machine == 'aarch64' else machine}-octave9"
 
 
 #***********#

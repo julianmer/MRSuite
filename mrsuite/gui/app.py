@@ -361,8 +361,9 @@ class App:
     #   folders   #
     #*************#
     def _folders(self, bridge: str, names: Dict[str, str], text: str) -> None:
-        """A toolbox's functions by the tab each belongs to, in the tabs' order."""
-        colour = GROUPS["toolbox"].colour
+        """A toolbox's functions by the tab each belongs to, in the tabs' order: while a search
+        is on, the first few of each, since a letter or two matches nearly all of them."""
+        colour, shown = GROUPS["toolbox"].colour, 20 if text else 200
         for group in GROUPS.values():
             found = [n for n, g in names.items() if g == group.key]
             if not found:
@@ -371,8 +372,12 @@ class App:
             with ui.expansion(group.title, value=bool(text) or key in self.opened,
                               on_value_change=lambda e, k=key: self._fold(k, e.value)) \
                     .classes("w-full mr-folder").props("dense").mark(f"folder-{key}"):
-                for name in found[:200]:
+                for name in found[:shown]:
                     self._item(f"{bridge}:{name}", name, colour, "")
+                if len(found) > shown:
+                    ui.label(f"+{len(found) - shown} more, "
+                             f"{'type on' if text else 'search for them'}") \
+                        .classes("mr-muted text-xs pl-5")      # under the names, past the swatch
 
     #**********#
     #   item   #

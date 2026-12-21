@@ -1477,6 +1477,23 @@ def test_a_toolboxs_functions_are_listed_under_the_tabs_they_belong_to():
     simulate(Graph(), script)
 
 
+#********************#
+#   a broad search   #
+#********************#
+def test_a_search_shows_the_first_twenty_of_a_tab_and_says_how_many_more():
+    """A letter matches nearly every function; drawing them all took half a second a key."""
+    async def script(user, app):
+        app.functions = {b: {} for b in catalog.BRIDGES}
+        app.functions["fsl_mrs"] = {f"align_{i:02d}": "preprocess" for i in range(25)}
+        app.find.value = "align"
+        await asyncio.sleep(0.1)
+        await user.should_see(marker="block-fsl_mrs:align_19")
+        await user.should_not_see(marker="block-fsl_mrs:align_20")
+        await user.should_see("+5 more, type on")
+
+    simulate(Graph(), script)
+
+
 #**************#
 #   terminal   #
 #**************#

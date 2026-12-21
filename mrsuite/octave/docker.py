@@ -65,7 +65,14 @@ def available() -> bool:
 def wake() -> bool:
     """Whether a Docker daemon is reachable, once Docker Desktop, where it is installed but
     closed, has been started: by its own ``docker desktop start``, which waits until it runs.
-    Another Docker (OrbStack, a bare engine) has no such command and is left as found."""
+    Another Docker (OrbStack, a bare engine) has no such command and is left as found.
+
+    Raises:
+        RuntimeError: On Windows, whose paths a container cannot mount at the same place.
+    """
+    if os.name == "nt":
+        raise RuntimeError("MRSuite's Docker runtime runs on macOS and Linux: on Windows, "
+                           "install Octave and R, as Install MRSuite.bat does")
     if available():
         return True
     if shutil.which("docker") is None:

@@ -20,10 +20,12 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from mrsuite import r
 from mrsuite.bridges.fid_a import FIDABridge
 from mrsuite.octave import _platform_tag, docker, platform_tag, resolve_runtime, session
 
@@ -93,6 +95,20 @@ def test_a_closed_docker_desktop_is_started_and_another_docker_left_as_found(
     monkeypatch.setattr(docker.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(docker, "_docker", run)
     assert docker.wake() is awake and calls == asked
+
+
+#***********************#
+#   docker on windows   #
+#***********************#
+def test_docker_is_refused_on_windows_with_what_to_do(monkeypatch):
+    """A container mounts each path at the same place, which a Windows path cannot be."""
+    monkeypatch.setattr(docker.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(docker, "_docker",
+                        lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", ""))
+    monkeypatch.setattr(docker, "os", SimpleNamespace(name="nt"))    # pathlib reads os.name
+    for resolve in (resolve_runtime, r.resolve_runtime):
+        with pytest.raises(RuntimeError, match="macOS and Linux.*install Octave and R"):
+            resolve("docker")
 
 
 #*************#

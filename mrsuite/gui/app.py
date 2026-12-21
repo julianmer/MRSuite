@@ -279,7 +279,8 @@ class App:
     #************#
     def _blocks(self) -> None:
         with ui.column().classes("w-full h-full p-3 gap-2 no-wrap"):
-            self.find = ui.input(placeholder="Search blocks…").props("dense outlined clearable") \
+            self.find = ui.input(placeholder="Search blocks…") \
+                .props("dense outlined clearable debounce=250") \
                 .classes("w-full").mark("find")
             self.find.on_value_change(self._sought)
             with ui.scroll_area().classes("mr-palette w-full grow"):

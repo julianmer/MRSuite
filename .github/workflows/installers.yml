@@ -121,6 +121,19 @@ jobs:
         timeout-minutes: 10
         run: 'call in.cmd python -X faulthandler -c "import faulthandler; faulthandler.dump_traceback_later(240, exit=True); import mrsvalidate; from mrsuite.bridges import fid_a; print(fid_a.bridge.runtime())" < nul'
 
+      - name: The platform tag, named by Python, not MSYS2's uname
+        if: success() || failure()
+        timeout-minutes: 10
+        run: |
+          call in.cmd python -c "from mrsuite.octave import platform_tag; print(platform_tag('local'))" > tag.txt < nul || exit /b 1
+          type tag.txt
+          findstr /B /C:"windows-AMD64-octave9" tag.txt || exit /b 1
+
+      - name: MRSpecLAB runs in an environment of its own
+        if: success() || failure()
+        timeout-minutes: 30
+        run: 'call in.cmd python -c "from mrsuite.bridges import mrspeclab; print(mrspeclab.bridge.runtime())" < nul'
+
       - name: What the shortcut finds, started as the shortcut starts
         if: success() || failure()
         timeout-minutes: 10

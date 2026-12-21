@@ -62,6 +62,7 @@ def python() -> str:
     if PYTHON:
         return PYTHON
     marker = ENVIRONMENT / "requirements.txt"         # written last: the build is complete
+    interpreter = ENVIRONMENT / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     wanted = "\n".join(REQUIREMENTS + (f"# resolved as of {RESOLVED}",))
     if not marker.exists() or marker.read_text() != wanted:
         uv = shutil.which("uv")
@@ -69,14 +70,14 @@ def python() -> str:
             raise RuntimeError("MRSpecLAB runs in an environment of its own, which MRSuite "
                                "builds with uv: install uv, or set MRSUITE_MRSPECLAB_PYTHON")
         for command in ([uv, "venv", "--clear", "--python", "3.11", str(ENVIRONMENT)],
-                        [uv, "pip", "install", "--python", str(ENVIRONMENT / "bin" / "python"),
+                        [uv, "pip", "install", "--python", str(interpreter),
                          "--exclude-newer", RESOLVED, *REQUIREMENTS]):
             proc = subprocess.run(command, capture_output=True, text=True)
             if proc.returncode != 0:
                 raise RuntimeError(f"building MRSpecLAB's environment failed:\n"
                                    f"{proc.stderr[-3000:]}")
         marker.write_text(wanted)
-    return str(ENVIRONMENT / "bin" / "python")
+    return str(interpreter)
 
 
 #************#

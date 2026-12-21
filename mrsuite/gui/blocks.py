@@ -1031,6 +1031,9 @@ PATTERNS = {"fid_a": {r"^(op|io)_CSI": "mrsi"},
 # and a toolbox that does one thing: every module of Augmentrum augments
 DEFAULTS = {"augmentrum": "augment"}
 PREFIXES["suspect"] = {"load_": "data"}
+# and what a toolbox ships but no block can run, as a block passes spectra: Osprey's job
+# level takes a job file or its MRSCont container, or opens Osprey's own GUI
+HIDDEN = {"osprey": r"^Osprey|^RunOspreyJob$|^CreateOspreyJob_app$"}
 
 
 #****************#
@@ -1059,7 +1062,9 @@ def categories(bridge: str) -> Dict[str, str]:
         if bridge in DEFAULTS:
             return DEFAULTS[bridge]
         return "preprocess" if name in steps else "other"
-    return {name: category(name) for name in catalog.functions(bridge, True)}
+    hidden = HIDDEN.get(bridge)
+    return {name: category(name) for name in catalog.functions(bridge, True)
+            if not (hidden and re.search(hidden, name))}
 
 
 #***********#

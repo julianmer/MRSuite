@@ -92,6 +92,8 @@ body {
 .mr-palette .nicegui-expansion-content { padding-right: 0; }   /* a fold indents, not narrows */
 .mr-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mr-group .q-expansion-item__container > .q-item { min-height: 34px; padding: 0 8px; }
+.mr-group > .q-expansion-item__container > .q-item > .q-item__section--side {
+  padding: 0 0 0 16px; flex: none; }   /* a group's own header has no main section: its chevron as a fold's */
 .mr-group .q-item__label { font-weight: 600; font-size: 13px; }
 .mr-folder .q-item__label { font-weight: 500; font-size: 12.5px; opacity: 0.85; }
 

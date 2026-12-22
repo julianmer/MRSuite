@@ -1443,9 +1443,11 @@ def test_every_toolbox_function_lands_in_a_tab_by_where_its_toolbox_keeps_it(mon
     assert fida["sim_press"] == "simulate" and fida["run_pressproc"] == "other"
     assert fida["addphase"] == "other", "a helper beside the op_ steps"
     assert osprey["loadRefScan"] == "data" and osprey["osp_CrChoReferencing"] == "preprocess"
-    assert osprey["exportQuant"] == "fit" and osprey["osp_plotFit"] == "evaluate"
+    assert osprey["osp_editControlParameters"] == "fit"
+    assert osprey["osp_importfile_ph0ph1_Tarquin"] == "evaluate"
     assert not {"OspreyJob", "OspreyLoad", "OspreyQuantify", "OspreyGUI", "RunOspreyJob",
-                "CreateOspreyJob_app"} & set(osprey), "a job file or MRSCont: no block runs it"
+                "CreateOspreyJob_app", "osp_plotFit", "osp_LoadTwix",
+                "exportQuant"} & set(osprey), "a job file or MRSCont: no block runs it"
     assert "fit_OspreyParamsToModel" in osprey, "a spectrum's, so kept"
 
     fsl = blocks.categories("fsl_mrs")

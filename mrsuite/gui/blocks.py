@@ -1032,8 +1032,9 @@ PATTERNS = {"fid_a": {r"^(op|io)_CSI": "mrsi"},
 DEFAULTS = {"augmentrum": "augment"}
 PREFIXES["suspect"] = {"load_": "data"}
 # and what a toolbox ships but no block can run, as a block passes spectra: Osprey's job
-# level takes a job file or its MRSCont container, or opens Osprey's own GUI
+# level, which takes a job file or opens Osprey's own GUI, and whatever takes its container
 HIDDEN = {"osprey": r"^Osprey|^RunOspreyJob$|^CreateOspreyJob_app$"}
+CONTAINERS = {"osprey": "MRSCont"}
 
 
 #****************#
@@ -1062,9 +1063,12 @@ def categories(bridge: str) -> Dict[str, str]:
         if bridge in DEFAULTS:
             return DEFAULTS[bridge]
         return "preprocess" if name in steps else "other"
-    hidden = HIDDEN.get(bridge)
-    return {name: category(name) for name in catalog.functions(bridge, True)
-            if not (hidden and re.search(hidden, name))}
+    def runs(name: str) -> bool:
+        if bridge in HIDDEN and re.search(HIDDEN[bridge], name):
+            return False
+        signature = catalog.about(bridge, name)[0] if bridge in CONTAINERS else None
+        return not (signature and CONTAINERS[bridge] in signature.parameters)
+    return {name: category(name) for name in catalog.functions(bridge, True) if runs(name)}
 
 
 #***********#

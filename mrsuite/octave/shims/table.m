@@ -5,15 +5,16 @@ classdef table
 %   T.name            a column;   T.name = v / T.name(i) = v   assign
 %   T.Properties.UserData / VariableNames / RowNames / ...     metadata
 %   height(T), width(T), size(T)
-%   T(rows, :)        a table of those rows;   T(rows, :) = []   delete rows
+%   T(rows, vars)     a table of those rows and variables;   T(rows, :) = []   delete rows
 %   [T1; T2]          stack tables with the same variables
 %
 % Columns are stored as given (numeric or logical arrays with one row per table
 % row, cell arrays, text stand-ins). Covers the calls the toolboxes make; joins,
-% variable indexing T(:, vars) and MATLAB's display formatting are not provided.
+% variables by name in T(rows, vars) and MATLAB's display formatting are not provided.
 %
 % Part of MRSuite's Octave compatibility shims: Spinach keeps its isotopes and
-% interactions in tables, Oryx and MRS4Brain build them with cell2table.
+% interactions in tables, Oryx and MRS4Brain build them with cell2table, Osprey reads
+% the installed add-ons from one by position.
 
     properties (Hidden)
         cols = struct();
@@ -50,6 +51,7 @@ classdef table
                     if strcmp(s(1).subs, 'Properties'), v = T.meta; else, v = T.cols.(s(1).subs); end
                 case '()'
                     v = table.rows(T, s(1).subs{1});
+                    if numel(s(1).subs) > 1, v = table.vars(v, s(1).subs{2}); end
                 otherwise
                     error('table stand-in: T{...} indexing is not supported');
             end
@@ -87,6 +89,13 @@ classdef table
                 c = T.cols.(f{j});
                 if isa(c, 'mrsuite_strings'), R.cols.(f{j}) = subsref(c, substruct('()', {r}));
                 else, R.cols.(f{j}) = c(r, :); end
+            end
+        end
+        function R = vars(T, c)
+            R = T; R.cols = struct();
+            R.meta.VariableNames = T.meta.VariableNames(c);      % ':', positions or logical
+            for j = 1:numel(R.meta.VariableNames)
+                R.cols.(R.meta.VariableNames{j}) = T.cols.(R.meta.VariableNames{j});
             end
         end
     end

@@ -7,9 +7,9 @@
 # Created: 27/10/26                                                                                #
 #                                                                                                  #
 # Purpose: The shims standing in for the MATLAB functions and classes Gannet, Oryx-MRSI,           #
-#          MRS4Brain and Spinach call and Octave lacks, held to what MATLAB's documentation says   #
-#          they do: the general ones on the shim path, the scoped ones from their toolbox's        #
-#          folder, each case one Octave run.                                                       #
+#          MRS4Brain, Spinach and Osprey call and Octave lacks, held to what MATLAB's              #
+#          documentation says they do: the general ones on the shim path, the scoped ones          #
+#          from their toolbox's folder, each case one Octave run.                                  #
 #                                                                                                  #
 ####################################################################################################
 
@@ -269,3 +269,32 @@ def test_spinach_reductions_hashes_and_pool_answer_as_matlabs():
     assert out["constant"] == 42 and out["parallel"] and not out["worker"]
     assert not out["older"], "Spinach's release is the one it requires"
     assert out["bytes"] and out["gpus"] == 0
+
+
+#************#
+#   osprey   #
+#************#
+def test_osprey_toolbox_check_and_container_save_answer_as_matlabs(tmp_path):
+    """As osp_Toolbox_Check reads the add-ons, and as each module saves its container: from
+    within a function, by the names in its workspace, as -v7.3."""
+    (tmp_path / "keep.m").write_text(
+        "function keep(file)\n    MRSCont = struct('ver', 7);\n"
+        "    save(file, 'MRSCont', '-v7.3');\nend\n")
+    out = run_octave(f"""
+        addpath('{tmp_path}');
+        addons = matlab.addons.installedAddons;
+        available = cellstr(table2cell(addons(:,1)));
+        lic = strcmp({{'Enabled'}}, addons.Properties.VariableNames);
+        identifiers = containers.Map(addons.Name, addons.Identifier);
+        file = fullfile('{tmp_path}', 'job.mat');
+        keep(file);
+        saved = load(file);
+        out = struct('compiled', ismcc, 'available', {{available}}, ...
+                     'enabled', table2array(addons(:,lic)), 'keys', {{keys(identifiers)}}, ...
+                     'saved', saved.MRSCont.ver, 'format', fileread(file)(1:10));
+    """)
+
+    assert not out["compiled"]
+    assert out["available"] == ["Octave"] and out["keys"] == ["Octave"]
+    assert out["enabled"]
+    assert out["saved"] == 7 and out["format"] == "MATLAB 5.0", "-v7, which MATLAB reads"

@@ -1448,6 +1448,7 @@ def test_every_toolbox_function_lands_in_a_tab_by_where_its_toolbox_keeps_it(mon
     assert not {"OspreyJob", "OspreyLoad", "OspreyQuantify", "OspreyGUI", "RunOspreyJob",
                 "CreateOspreyJob_app", "osp_plotFit", "osp_LoadTwix",
                 "exportQuant"} & set(osprey), "a job file or MRSCont: no block runs it"
+    assert not {"osp_onSave", "osp_onGit", "uipickfiles"} & set(osprey), "Osprey's GUI's own"
     assert "fit_OspreyParamsToModel" in osprey, "a spectrum's, so kept"
 
     fsl = blocks.categories("fsl_mrs")

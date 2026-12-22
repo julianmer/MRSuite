@@ -69,9 +69,26 @@ jobs:
         run: git submodule update --init --depth 1 data/2016_fitting_challenge
 
       - uses: mamba-org/setup-micromamba@v3
+        id: environment
+        continue-on-error: true     # a channel down (FSL's, for days at a time): the last one built
         with:
           environment-file: environment.yml
           cache-environment: true
+          post-cleanup: none        # the runner is thrown away; a failed install has nothing to clean
+
+      - name: The last environment built, while a channel cannot be reached
+        if: steps.environment.outcome == 'failure'
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/micromamba/envs/mrsuite     # as setup-micromamba saves it
+          key: micromamba-environment-
+          restore-keys: micromamba-environment-
+          fail-on-cache-miss: true
+
+      - if: steps.environment.outcome == 'failure'
+        run: |
+          echo "::warning::environment.yml could not be installed; testing the last environment built"
+          echo "micromamba activate mrsuite" >> ~/.bash_profile
 
       - name: Install spant, as mrsuite/r/dockerfile does
         run: Rscript -e "remotes::install_version('spant', version = '4.4.0', upgrade = 'never',

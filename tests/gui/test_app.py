@@ -1441,6 +1441,8 @@ def test_a_toolbox_listed_fills_its_own_fold_and_the_palette_stays_as_drawn(monk
     async def script(user, app):
         folds = dict(app.folds)
         app._fold("all", True)                               # lists every toolbox
+        app._fold("fsl_mrs", True)                           # and opens one, and its tab
+        app._fold("fsl_mrs/fit", True)
         await until(lambda: len(app.functions) == len(catalog.BRIDGES)
                     and None not in app.functions.values())
         await user.should_see(marker="block-fsl_mrs:fit")
@@ -1466,12 +1468,13 @@ def test_a_toolboxs_functions_are_listed_under_the_tabs_they_belong_to():
                  for k in ("preprocess", "fit", "other")}
         assert [f.text for f in folds.values()] == ["Preprocess", "Fit", "Other"]
         assert not any(f.value for f in folds.values()), "folded until opened"
-        await user.should_see(marker="block-fsl_mrs:align")
+        await user.should_not_see(marker="block-fsl_mrs:align")       # drawn on opening
         app._fold("fsl_mrs/preprocess", True)
         app.palette.refresh()
         await asyncio.sleep(0.1)
         fold, = user.find(marker="folder-fsl_mrs/preprocess").elements
         assert fold.value is True
+        await user.should_see(marker="block-fsl_mrs:align")
         await user.should_not_see(marker="folder-fsl_mrs/data")      # nothing of that tab
 
     simulate(Graph(), script)
@@ -1490,6 +1493,29 @@ def test_a_search_shows_the_first_twenty_of_a_tab_and_says_how_many_more():
         await user.should_see(marker="block-fsl_mrs:align_19")
         await user.should_not_see(marker="block-fsl_mrs:align_20")
         await user.should_see("+5 more, type on")
+
+    simulate(Graph(), script)
+
+
+#*******************************#
+#   a closed fold draws later   #
+#*******************************#
+def test_a_toolbox_draws_its_functions_only_while_open_or_searched():
+    """Clearing a search drew every function into closed folds: over half a second."""
+    async def script(user, app):
+        app.functions = {b: {} for b in catalog.BRIDGES}
+        app.functions["fsl_mrs"] = {"align": "preprocess"}
+        app.find.value = "align"
+        await asyncio.sleep(0.1)
+        await user.should_see(marker="block-fsl_mrs:align")
+        app.find.value = ""
+        await asyncio.sleep(0.1)
+        await user.should_not_see(marker="block-fsl_mrs:align")
+        app._fold("fsl_mrs", True)
+        await user.should_see(marker="folder-fsl_mrs/preprocess")
+        await user.should_not_see(marker="block-fsl_mrs:align")
+        app._fold("fsl_mrs/preprocess", True)
+        await user.should_see(marker="block-fsl_mrs:align")
 
     simulate(Graph(), script)
 

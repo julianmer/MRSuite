@@ -341,8 +341,9 @@ class App:
     #   toolbox   #
     #*************#
     def _toolbox(self, bridge: str) -> None:
-        """A toolbox's fold, filled with what is known of its functions: drawn alone, so a
-        toolbox listed redraws no other, and hidden where it has none to show."""
+        """A toolbox's fold, filled with what is known of its functions while it is open or
+        searched: drawn alone, so a toolbox listed redraws no other, and hidden where it has
+        none to show."""
         text = (self.find.value or "").strip().lower()
         fold, names = self.folds[bridge], self.functions.get(bridge)
         fold.clear()
@@ -354,7 +355,8 @@ class App:
             else:
                 names = {n: g for n, g in names.items()
                          if not text or text in n.lower() or text in bridge}
-                self._folders(bridge, names, text)
+                if text or bridge in self.opened:      # a closed fold, drawn on opening
+                    self._folders(bridge, names, text)
         fold.set_visibility(names != {})     # none found, or none at all (SpecVis has no steps)
 
     #*************#
@@ -372,6 +374,8 @@ class App:
             with ui.expansion(group.title, value=bool(text) or key in self.opened,
                               on_value_change=lambda e, k=key: self._fold(k, e.value)) \
                     .classes("w-full mr-folder").props("dense").mark(f"folder-{key}"):
+                if not (text or key in self.opened):
+                    continue
                 for name in found[:shown]:
                     self._item(f"{bridge}:{name}", name, colour, "")
                 if len(found) > shown:
@@ -401,11 +405,15 @@ class App:
     #**********#
     def _fold(self, part: str, opened: bool) -> None:
         """A fold of the palette opened or closed, kept so a refresh leaves it so: a group,
-        its folder ('group/folder'), or a toolbox, whose functions are listed on opening."""
+        its folder ('group/folder'), or a toolbox, whose functions are listed on opening and
+        drawn, as are a toolbox's tab's ('toolbox/group')."""
         if opened:
             self.opened.add(part)
             if part == "all" or part in catalog.BRIDGES:
                 self._listing()
+            bridge = part.split("/")[0]
+            if bridge in catalog.BRIDGES and bridge in self.folds:
+                self._toolbox(bridge)
         else:
             self.opened.discard(part)
 

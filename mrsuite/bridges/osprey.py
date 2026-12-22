@@ -616,13 +616,13 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] =
 #*************#
 def run_job(job: str) -> List[Dict[str, FitResult]]:
     """
-    Run an Osprey job file as Osprey's RunOspreyJob runs it, through quantification, and
-    read each dataset's fits back as MRSuite's uniform results.
+    Run an Osprey job file as Osprey's RunOspreyJob runs it, and read each dataset's fits
+    back as MRSuite's uniform results.
 
     Each module writes what it writes into the job's output folder: the log, the processed
-    spectra and the exports the job asks for, the container and the quantification tables.
-    The overview and the HTML reports are left out, as OspreyOverview fails in MATLAB
-    R2025a: it loops over ``1 : MRSCont.nDatasets`` (line 147), and nDatasets is a pair.
+    spectra and the exports the job asks for, the container, the coregistration and
+    segmentation a T1 brings, the quantification tables, the overview and an HTML report
+    per dataset.
 
     Edited data are fitted sub-spectrum by sub-spectrum (MEGA: A and diff1; HERMES and
     HERCULES: sum, diff1, diff2...), and their creatine ratios are formed as OspreyQuantify
@@ -661,10 +661,12 @@ def run_job(job: str) -> List[Dict[str, FitResult]]:
     if not np.asarray(session.pull("mrsuite_flags")).all():
         raise ValueError(f"{job}: run_job takes single-voxel data fitted with Osprey's own "
                          f"model, sub-spectra separately, without a mean MM model")
-    # RunOspreyJob's modules, up to its overview. OspreyProcess ends with the exports the job
-    # asks for, which loop over 1:MRSCont.nDatasets, a pair since OspreyLoad: MATLAB used its
-    # first element until R2025a and refuses it since, so they run after it, as it runs them,
-    # on a copy whose nDatasets is that first element
+    # RunOspreyJob's modules. OspreyProcess ends with the exports the job asks for, which loop
+    # over 1:MRSCont.nDatasets, a pair since OspreyLoad: MATLAB used its first element until
+    # R2025a and refuses it since, so they run after it, as it runs them, on a copy whose
+    # nDatasets is that first element; so do OspreyOverview (line 147) and the reports, and
+    # the container OspreyOverview saves is saved again with the pair, which Osprey's GUI
+    # reads (osp_plotLoad, line 187)
     session.eval("""
         mrsuite_job = OspreyLoad(mrsuite_job);
         mrsuite_exports = {'savejMRUI', @osp_saveJMRUI; 'saveVendor', @osp_saveVendor; ...
@@ -690,6 +692,17 @@ def run_job(job: str) -> List[Dict[str, FitResult]]:
             end
         end
         mrsuite_job = OspreyQuantify(mrsuite_job);
+        mrsuite_copy = mrsuite_job;
+        mrsuite_copy.nDatasets = mrsuite_job.nDatasets(1);
+        mrsuite_copy = OspreyOverview(mrsuite_copy);
+        MRSCont = mrsuite_copy;
+        MRSCont.nDatasets = mrsuite_job.nDatasets;
+        save(fullfile(MRSCont.outputFolder, MRSCont.outputFile), 'MRSCont', '-v7.3');
+        for mrsuite_k = 1:mrsuite_copy.nDatasets
+            mrsuite_copy = OspreyHTMLReport(mrsuite_copy, mrsuite_k);
+        end
+        mrsuite_job = MRSCont;
+        clear MRSCont
         mrsuite_size = size(mrsuite_job.fit.results.metab.fitParams, [2 3]);
     """)
     datasets, subspectra = (int(n) for n in np.ravel(session.pull("mrsuite_size")))

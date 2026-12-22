@@ -708,8 +708,11 @@ def run_job_in_matlab(job: str, folder: Path, monkeypatch) -> list:
 def assert_ospreys_own(fits: dict, folder: Path) -> None:
     """Each fit against the tables OspreyQuantify wrote for its sub-spectrum: the creatine
     ratios, and the amplitudes, which Osprey keeps at the scale the fit ran at; and its
-    curves, over one axis."""
+    curves, over one axis. Then the report and the container: the latter saved with both
+    of its dataset counts, as Osprey's GUI reads them."""
     import csv
+
+    import h5py
 
     for name, result in fits.items():
         for kind, table, scale in (("internal", "tCr", 1.0),
@@ -722,6 +725,10 @@ def assert_ospreys_own(fits: dict, folder: Path) -> None:
                                          rel=1e-9, abs=1e-12), f"{name}: {table}"
         curves = result.curves()
         assert len(curves["ppm"]) == len(curves["data"]) == len(curves["fit"]) > 100, name
+    assert (folder / "Reports" / "sub-01-report.html").is_file()
+    with h5py.File(folder / "job.mat") as mat:                       # -v7.3 is HDF5
+        assert "overview" in mat["MRSCont"]
+        assert np.asarray(mat["MRSCont"]["nDatasets"]).size == 2
 
 
 #******************************************************#

@@ -22,7 +22,7 @@ import re
 import shutil
 import warnings
 from functools import lru_cache
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
@@ -33,6 +33,7 @@ from nifti_mrs_plus import NIfTI_MRS_Plus
 from mrsuite import __version__, externals
 from mrsuite.bridges.base import dispatch
 from mrsuite.bridges.fid_a import FIDABridge, FIDACodec
+from mrsuite.core import provenance
 from mrsuite.core.basis import as_file
 from mrsuite.core.method import method
 from mrsuite.core.result import FitResult
@@ -614,7 +615,8 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] =
 #*************#
 #   run job   #
 #*************#
-def run_job(job: str) -> List[Dict[str, FitResult]]:
+def run_job(job: str, subspectrum: Optional[str] = None
+            ) -> Union[List[Dict[str, FitResult]], List[FitResult]]:
     """
     Run an Osprey job file as Osprey's RunOspreyJob runs it, and read each dataset's fits
     back as MRSuite's uniform results.
@@ -635,15 +637,18 @@ def run_job(job: str) -> List[Dict[str, FitResult]]:
     Args:
         job (str): An Osprey job file of single-voxel data fitted with Osprey's own model,
             sub-spectra separately (``opts.fit.style = 'Separate'``).
+        subspectrum (Optional[str]): One sub-spectrum's fits only, e.g. 'diff1'.
 
     Returns:
-        List[Dict[str, FitResult]]: One dict per dataset, in the job's order, of its fits
-        by sub-spectrum, each with the curves as Osprey draws them (osp_plotFit).
+        One dict per dataset, in the job's order, of its fits by sub-spectrum, each with the
+        curves as Osprey draws them (osp_plotFit) and the job as its provenance; with
+        ``subspectrum``, that sub-spectrum's fit of each dataset.
 
     Raises:
         RuntimeError: Under Octave.
         ValueError: For a job of MRSI or PRIAM data, fitted with LCModel, concatenated, or
-            with a mean macromolecule model (``opts.fit.MeanMM``).
+            with a mean macromolecule model (``opts.fit.MeanMM``); for a sub-spectrum it
+            does not fit, after the run.
     """
     if resolve_runtime(bridge._runtime) != "matlab":
         raise RuntimeError("Osprey's jobs run in MATLAB only: Octave solves the complex "
@@ -704,7 +709,16 @@ def run_job(job: str) -> List[Dict[str, FitResult]]:
         mrsuite_job = MRSCont;
         clear MRSCont
         mrsuite_size = size(mrsuite_job.fit.results.metab.fitParams, [2 3]);
+        mrsuite_spm = '';
+        if ~isempty(mrsuite_job.files_nii)
+            [mrsuite_v, mrsuite_r] = spm('Ver');
+            mrsuite_spm = [mrsuite_v ' (' mrsuite_r ')'];
+        end
     """)
+    details = {"job": os.path.abspath(job), "runtime": bridge.runtime()}
+    if session.pull("mrsuite_spm"):
+        details["spm12"] = session.pull("mrsuite_spm")
+    entry = provenance.entry("Osprey", bridge.version(), "RunOspreyJob", details)
     datasets, subspectra = (int(n) for n in np.ravel(session.pull("mrsuite_size")))
     results = []
     for kk in range(1, datasets + 1):
@@ -737,12 +751,18 @@ def run_job(job: str) -> List[Dict[str, FitResult]]:
         first = next(iter(fits.values())).concentrations["raw"]
         tcr = first.get("Cr", 0.0) + first.get("PCr", 0.0)
         for result in fits.values():
+            result.provenance = [entry]
             result.concentrations.pop("internal", None)
             if tcr:
                 result.concentrations["internal"] = {
                     k: v / tcr for k, v in result.concentrations["raw"].items()}
         results.append(fits)
-    return results
+    if subspectrum is None:
+        return results
+    if subspectrum not in results[0]:
+        raise ValueError(f"{job} has no sub-spectrum {subspectrum!r}; it fits "
+                         f"{', '.join(results[0])}")
+    return [fits[subspectrum] for fits in results]
 
 
 #*************#

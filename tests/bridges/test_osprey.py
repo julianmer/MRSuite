@@ -17,6 +17,7 @@
 #   imports   #
 #*************#
 
+import json
 import os
 import re
 from pathlib import Path
@@ -684,7 +685,7 @@ MEGA = OSPREY_ROOT / "exampledata" / "sdat" / "MEGA" / "sub-01" / "ses-01"
 #***********************#
 #   run job in matlab   #
 #***********************#
-def run_job_in_matlab(job: str, folder: Path, monkeypatch) -> list:
+def run_job_in_matlab(job: str, folder: Path, monkeypatch, *args) -> list:
     """run_job on a job file written to ``folder``, in MATLAB, with SPM12 on the path as
     Osprey's toolbox check asks, and the platform named as one SPM12 knows, as for the other
     toolboxes' SPM12 runs in MATLAB."""
@@ -699,7 +700,7 @@ def run_job_in_matlab(job: str, folder: Path, monkeypatch) -> list:
     bridge = osprey.OspreyBridge(runtime="matlab")
     monkeypatch.setattr(osprey, "bridge", bridge)
     bridge.octave.eval(f"addpath('{spm12_for_matlab()}'); addpath('{folder}');")
-    return osprey.run_job(str(folder / "job.m"))
+    return osprey.run_job(str(folder / "job.m"), *args)
 
 
 #*****************#
@@ -708,8 +709,9 @@ def run_job_in_matlab(job: str, folder: Path, monkeypatch) -> list:
 def assert_ospreys_own(fits: dict, folder: Path) -> None:
     """Each fit against the tables OspreyQuantify wrote for its sub-spectrum: the creatine
     ratios, and the amplitudes, which Osprey keeps at the scale the fit ran at; and its
-    curves, over one axis. Then the report and the container: the latter saved with both
-    of its dataset counts, as Osprey's GUI reads them."""
+    curves, over one axis; and the job as its provenance. Then the report and the
+    container: the latter saved with both of its dataset counts, as Osprey's GUI reads
+    them."""
     import csv
 
     import h5py
@@ -725,6 +727,9 @@ def assert_ospreys_own(fits: dict, folder: Path) -> None:
                                          rel=1e-9, abs=1e-12), f"{name}: {table}"
         curves = result.curves()
         assert len(curves["ppm"]) == len(curves["data"]) == len(curves["fit"]) > 100, name
+        [entry] = result.provenance
+        assert (entry["Program"], entry["Method"]) == ("Osprey", "RunOspreyJob")
+        assert json.loads(entry["Details"])["runtime"]["runtime"] == "matlab"
     assert (folder / "Reports" / "sub-01-report.html").is_file()
     with h5py.File(folder / "job.mat") as mat:                       # -v7.3 is HDF5
         assert "overview" in mat["MRSCont"]
@@ -783,8 +788,28 @@ def test_a_mega_job_with_a_t1_gives_ospreys_own_quantification_in_matlab(tmp_pat
 
     assert list(fits) == ["A", "diff1"]
     assert_ospreys_own(fits, tmp_path / "derivatives")
+    assert "spm12" in json.loads(fits["A"].provenance[0]["Details"]), "the SPM12 segmenting"
     for folder in ("SegMaps", "LCModelFiles", "jMRUIFiles", "NIfTIMRS"):
         assert any((tmp_path / "derivatives" / folder).iterdir()), folder
+
+
+#*************************************************************#
+#   a job gives one sub spectrums fits, or names the others   #
+#*************************************************************#
+@pytest.mark.skipif(not PRESS.is_dir(), reason="osprey not fetched")
+def test_a_job_gives_one_sub_spectrums_fits_or_names_the_others(tmp_path, monkeypatch):
+    """With a sub-spectrum, one fit per dataset, as the GUI's block wires them on; one the
+    job does not fit is named with those it does."""
+    from mrsuite.bridges import osprey
+
+    fits = run_job_in_matlab(JOB.format(
+        act=PRESS / "sub-01_ses-01_press" / "sub-01_PRESS_35_act.sdat",
+        ref=PRESS / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        out=tmp_path / "derivatives"), tmp_path, monkeypatch, "A")
+
+    assert len(fits) == 1 and isinstance(fits[0], FitResult)
+    with pytest.raises(ValueError, match="no sub-spectrum 'diff1'; it fits A$"):
+        osprey.run_job(str(tmp_path / "job.m"), "diff1")
 
 
 #**********************************************#

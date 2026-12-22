@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from mrsuite import externals
 from mrsuite.bridges.fid_a import FIDACodec
 from mrsuite.bridges.osprey import OSPREY_ROOT, OspreyCodec
 from mrsuite.core.result import FitResult
@@ -643,3 +644,154 @@ def test_the_fit_gives_what_ospreys_own_pipeline_gives_in_matlab(tmp_path, monke
     assert ours.raw["scale"] == pytest.approx(float(np.ravel(session.pull("mrsuite_scale"))[0]))
     np.testing.assert_allclose(np.ravel(ours.raw["fitParams"]["ampl"]), own, rtol=1e-9,
                                atol=1e-12)
+
+
+# the same of its kind for ds005371's HERMES PRESS, with the authors' options (their job
+# files, code/osprey_jobFiles) but Osprey's own model where they fitted with LCModel
+JOB_HERMES = """
+seqType = 'HERMES'; editTarget = {{'GABA', 'GSH'}}; dataScenario = 'invivo';
+opts.SpecReg = 'RobSpecReg'; opts.SubSpecAlignment.mets = 'L2Norm';
+opts.ECC.raw = 1; opts.ECC.mm = 1;
+opts.saveLCM = 0; opts.savejMRUI = 0; opts.saveVendor = 0; opts.saveNII = 0; opts.savePDF = 0;
+opts.exportParams.flag = 0; opts.exportParams.path = '';
+opts.fit.method = 'Osprey'; opts.fit.includeMetabs = {{'default'}}; opts.fit.style = 'Separate';
+opts.fit.range = [0.5 4.5]; opts.fit.rangeWater = [2.0 7.4]; opts.fit.bLineKnotSpace = 0.55;
+opts.fit.fitMM = 1; opts.fit.coMM3 = '3to2MM'; opts.fit.FWHMcoMM3 = 14; opts.img.deface = 0;
+files = {{'{act}'}}; files_ref = {{'{ref}'}}; files_w = {{}}; files_mm = {{}}; files_nii = {{}};
+file_stat = ''; outputFolder = '{out}';
+"""
+HERMES = (externals.CHECKOUT / "data" / "openneuro_ds005371" / "sub-01" / "ses-01" / "mrs"
+          / "sub-01_ses-01_acq-hermespress")
+
+# and Osprey's own MEGA-PRESS example job, as it ships, for its sub-01 alone: with the
+# short-TE water and the T1, so Osprey coregisters and segments before it quantifies
+JOB_MEGA = """
+seqType = 'MEGA'; editTarget = {{'GABA'}}; dataScenario = 'invivo';
+opts.SpecReg = 'RobSpecReg'; opts.SubSpecAlignment.mets = 'L2Norm'; opts.UnstableWater = 0;
+opts.ECC.raw = 1; opts.ECC.mm = 1;
+opts.saveLCM = 1; opts.savejMRUI = 1; opts.saveVendor = 0; opts.saveNII = 1; opts.savePDF = 0;
+opts.exportParams.flag = 0; opts.exportParams.path = '';
+opts.fit.method = 'Osprey'; opts.fit.includeMetabs = {{'default'}}; opts.fit.style = 'Separate';
+opts.fit.range = [0.5 4]; opts.fit.rangeWater = [2.0 7.4];
+opts.fit.GAP.A = []; opts.fit.GAP.diff1 = []; opts.fit.bLineKnotSpace = 0.55;
+opts.fit.fitMM = 1; opts.fit.coMM3 = '3to2MM'; opts.fit.FWHMcoMM3 = 14; opts.img.deface = 0;
+files = {{'{act}'}}; files_ref = {{'{ref}'}}; files_w = {{'{w}'}}; files_mm = {{}};
+files_nii = {{'{t1}'}}; file_stat = ''; outputFolder = '{out}';
+"""
+MEGA = OSPREY_ROOT / "exampledata" / "sdat" / "MEGA" / "sub-01" / "ses-01"
+
+
+#***********************#
+#   run job in matlab   #
+#***********************#
+def run_job_in_matlab(job: str, folder: Path, monkeypatch) -> list:
+    """run_job on a job file written to ``folder``, in MATLAB, with SPM12 on the path as
+    Osprey's toolbox check asks, and the platform named as one SPM12 knows, as for the other
+    toolboxes' SPM12 runs in MATLAB."""
+    pytest.importorskip("matlab.engine")
+    import textwrap
+
+    from mrsuite.bridges import osprey
+    from tests.octave.conftest import COMPUTER, spm12_for_matlab
+
+    (folder / "job.m").write_text(job)
+    (folder / "computer.m").write_text(textwrap.dedent(COMPUTER).strip() + "\n")
+    bridge = osprey.OspreyBridge(runtime="matlab")
+    monkeypatch.setattr(osprey, "bridge", bridge)
+    bridge.octave.eval(f"addpath('{spm12_for_matlab()}'); addpath('{folder}');")
+    return osprey.run_job(str(folder / "job.m"))
+
+
+#*****************#
+#   ospreys own   #
+#*****************#
+def assert_ospreys_own(fits: dict, folder: Path) -> None:
+    """Each fit against the tables OspreyQuantify wrote for its sub-spectrum: the creatine
+    ratios, and the amplitudes, which Osprey keeps at the scale the fit ran at; and its
+    curves, over one axis."""
+    import csv
+
+    for name, result in fits.items():
+        for kind, table, scale in (("internal", "tCr", 1.0),
+                                   ("raw", "amplMets", result.raw["scale"])):
+            path = folder / "QuantifyResults" / f"{name}_{table}_Voxel_1_Basis_1.tsv"
+            with open(path) as fh:
+                [own] = csv.DictReader(fh, delimiter="\t")
+            ours = result.concentrations[kind]
+            assert ours == pytest.approx({m: float(own[m]) * scale for m in ours},
+                                         rel=1e-9, abs=1e-12), f"{name}: {table}"
+        curves = result.curves()
+        assert len(curves["ppm"]) == len(curves["data"]) == len(curves["fit"]) > 100, name
+
+
+#******************************************************#
+#   a job gives ospreys own quantification in matlab   #
+#******************************************************#
+@pytest.mark.skipif(not PRESS.is_dir(), reason="osprey not fetched")
+def test_a_job_gives_ospreys_own_quantification_in_matlab(tmp_path, monkeypatch):
+    """run_job on the PRESS job: one fit, of sub-spectrum A, as Osprey's own tables hold it."""
+    [fits] = run_job_in_matlab(JOB.format(
+        act=PRESS / "sub-01_ses-01_press" / "sub-01_PRESS_35_act.sdat",
+        ref=PRESS / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        out=tmp_path / "derivatives"), tmp_path, monkeypatch)
+
+    assert list(fits) == ["A"]
+    assert_ospreys_own(fits, tmp_path / "derivatives")
+    curves = fits["A"].curves()
+    assert np.linalg.norm(curves["data"] - curves["fit"]) < 0.2 * np.linalg.norm(curves["data"])
+
+
+#**************************************************************#
+#   an edited job gives ospreys own quantification in matlab   #
+#**************************************************************#
+@pytest.mark.skipif(not HERMES.with_name(HERMES.name + "_svs.nii.gz").exists(),
+                    reason="ds005371 sub-01 not fetched from the annex")
+def test_an_edited_job_gives_ospreys_own_quantification_in_matlab(tmp_path, monkeypatch):
+    """run_job on the HERMES job: a fit per sub-spectrum Osprey fits, each as its tables hold
+    it, the difference spectra's creatine ratios against the sum's creatine."""
+    [fits] = run_job_in_matlab(JOB_HERMES.format(
+        act=HERMES.with_name(HERMES.name + "_svs.nii.gz"),
+        ref=HERMES.with_name(HERMES.name + "_mrsref.nii.gz"),
+        out=tmp_path / "derivatives"), tmp_path, monkeypatch)
+
+    assert list(fits) == ["sum", "diff1", "diff2"]
+    assert_ospreys_own(fits, tmp_path / "derivatives")
+
+
+#*********************************************************************#
+#   a mega job with a t1 gives ospreys own quantification in matlab   #
+#*********************************************************************#
+@pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
+def test_a_mega_job_with_a_t1_gives_ospreys_own_quantification_in_matlab(tmp_path, monkeypatch):
+    """run_job on Osprey's MEGA-PRESS example: the edit-OFF and difference fits as its
+    tables hold them, after the coregistration and segmentation its T1 brings, and the
+    exports the job asks for, the jMRUI and NIfTI-MRS ones run past MATLAB R2025a."""
+    mrs = MEGA / "mrs"
+    [fits] = run_job_in_matlab(JOB_MEGA.format(
+        act=mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat",
+        ref=mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat",
+        w=mrs / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        t1=MEGA / "anat" / "sub-01" / "sub-01_ses-01_T1w.nii.gz",
+        out=tmp_path / "derivatives"), tmp_path, monkeypatch)
+
+    assert list(fits) == ["A", "diff1"]
+    assert_ospreys_own(fits, tmp_path / "derivatives")
+    for folder in ("SegMaps", "LCModelFiles", "jMRUIFiles", "NIfTIMRS"):
+        assert any((tmp_path / "derivatives" / folder).iterdir()), folder
+
+
+#**********************************************#
+#   a job is refused under octave, unstarted   #
+#**********************************************#
+def test_a_job_is_refused_under_octave_unstarted(monkeypatch):
+    """Octave solves the complex system in Osprey's water removal without its transpose, so
+    a job is turned away before a session starts."""
+    from mrsuite.bridges import osprey
+
+    bridge = osprey.OspreyBridge(runtime="local")
+    monkeypatch.setattr(osprey, "bridge", bridge)
+    monkeypatch.setattr(osprey, "resolve_runtime", lambda runtime: "local")
+
+    with pytest.raises(RuntimeError, match="MATLAB only"):
+        osprey.run_job("jobPRESS.m")
+    assert bridge._octave is None

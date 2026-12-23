@@ -1026,7 +1026,8 @@ def block(key: str) -> Block:
     if key in BLOCKS:
         return BLOCKS[key]
     bridge, _, function = key.partition(":")
-    if bridge not in catalog.BRIDGES or not re.fullmatch(r"[A-Za-z_][\w.]*", function):
+    # a plain name, as every toolbox's are: not a path to what a bridge holds besides
+    if bridge not in catalog.BRIDGES or not re.fullmatch(r"[A-Za-z]\w*", function):
         raise KeyError(f"no block {key!r}")
     return Block(key, "toolbox", function, options=((bridge, function),), out=ANY)
 

@@ -839,6 +839,8 @@ def test_a_saved_graph_keeps_its_toolboxes_wires_and_texts(tmp_path):
 @pytest.mark.parametrize("change", [
     lambda n, e: n[1].update(name="import os; os.system('x'); snr"),   # code for a name
     lambda n, e: n[1].update(block="fsl_mrs:average(); import os"),   # code for a block
+    lambda n, e: n[1].update(block="fid_a:_bridge.octave.eval"),      # what a bridge holds
+    lambda n, e: n[1].update(block="fid_a:op_ppmref.__globals__"),    # what a step holds
     lambda n, e: n[1].update(values={"ok; import os": "1"}),           # code for an argument
     lambda n, e: n[1].update(values={"x": "2"} and {"x": 2}),          # not Python text
     lambda n, e: e.append(["n1", "truth", "n2", "data"]),              # a wire that won't fit

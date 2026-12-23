@@ -849,6 +849,23 @@ def test_a_job_with_measured_mm_gives_ospreys_further_fits_of_each_dataset(tmp_p
                                        rtol=1e-12, err_msg=f"{kk}: {name}")
 
 
+#***********************************************************************#
+#   a job with a mean mm model but no measured mm skips the empty row   #
+#***********************************************************************#
+@pytest.mark.skipif(not PRESS.is_dir(), reason="osprey not fetched")
+def test_a_job_with_a_mean_mm_model_but_no_measured_mm_skips_the_empty_row(tmp_path,
+                                                                            monkeypatch):
+    """Unedited, Osprey fits a third time with its own model and leaves the second row, the
+    one with measured MM, empty: the fits Osprey made, as its tables hold them."""
+    [fits] = run_job_in_matlab(JOB.format(
+        act=PRESS / "sub-01_ses-01_press" / "sub-01_PRESS_35_act.sdat",
+        ref=PRESS / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        out=tmp_path / "derivatives") + "opts.fit.MeanMM = 1;\n", tmp_path, monkeypatch)
+
+    assert list(fits) == ["A", "A_Basis_3"]
+    assert_ospreys_own(fits, tmp_path / "derivatives")
+
+
 #*******************************************************************#
 #   a mega job with a mean mm model but no measured mm is refused   #
 #*******************************************************************#

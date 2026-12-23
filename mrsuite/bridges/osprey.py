@@ -633,7 +633,8 @@ def run_job(job: str, subspectrum: Optional[str] = None
     (``files_mm``), Osprey fits unedited A and MEGA's A and diff1 a second time, with the
     dataset's own MM spectrum in its basis: these come as 'A_Basis_2' and 'diff1_Basis_2',
     as Osprey names their tables; and with ``opts.fit.MeanMM``, a third time, with the
-    datasets' mean MM spectrum: 'A_Basis_3' and 'diff1_Basis_3'.
+    datasets' mean MM spectrum, or without measured MM with Osprey's own model again:
+    'A_Basis_3' and 'diff1_Basis_3'.
 
     MATLAB only: Osprey's water removal solves ``fid_temp'\\fid`` (FID-A's
     op_removeWater, line 92), and Octave solves complex systems like that one without
@@ -718,6 +719,7 @@ def run_job(job: str, subspectrum: Optional[str] = None
         mrsuite_job = MRSCont;
         clear MRSCont
         mrsuite_size = size(mrsuite_job.fit.results.metab.fitParams, [1 2 3]);
+        mrsuite_fitted = ~cellfun(@isempty, mrsuite_job.fit.results.metab.fitParams);
         mrsuite_spm = '';
         if ~isempty(mrsuite_job.files_nii)
             [mrsuite_v, mrsuite_r] = spm('Ver');
@@ -729,10 +731,14 @@ def run_job(job: str, subspectrum: Optional[str] = None
         details["spm12"] = session.pull("mrsuite_spm")
     entry = provenance.entry("Osprey", bridge.version(), "RunOspreyJob", details)
     rows, datasets, subspectra = (int(n) for n in np.ravel(session.pull("mrsuite_size")))
+    fitted = np.asarray(session.pull("mrsuite_fitted"), dtype=bool).reshape(
+        (rows, datasets, subspectra), order="F")
     results = []
     for kk in range(1, datasets + 1):
         fits = {}
         for ss, bf in itertools.product(range(1, subspectra + 1), range(1, rows + 1)):
+            if not fitted[bf - 1, kk - 1, ss - 1]:      # a row Osprey left empty, as it skips
+                continue
             # as OspreyOverview takes each fit, its basis and its data from the container. Row
             # 1 is Osprey's own model; row 2, with measured MM, holds one basis for all
             # datasets, into which each dataset's MM spline goes as OspreyOverview puts it

@@ -23,7 +23,7 @@ from nifti_mrs_plus import NIfTI_MRS_Plus
 from mrsuite.bridges import lcmodel
 from mrsuite.core.result import FitResult
 
-from tests.conftest import CHALLENGE_BASIS
+from tests.conftest import CHALLENGE, CHALLENGE_BASIS
 
 
 #***********#
@@ -186,15 +186,35 @@ def test_a_mismatched_number_of_references_is_rejected(spectra, spectrum):
 #   save path   #
 #***************#
 def test_save_path_leaves_the_lcmodel_files_behind(spectrum, tmp_path):
-    """The .coord and .ps are what you inspect when a fit looks wrong.
-
-    save_path is PyLCModel's own option, passed straight through: there is no reason
-    for MRSuite to have an opinion about where the intermediates go.
-    """
+    """The .coord and .ps are what you inspect when a fit looks wrong: kept in save_path,
+    in the call's own folder."""
     lcmodel.fit(spectrum, CHALLENGE_BASIS, save_path=str(tmp_path))
 
-    assert (tmp_path / "temp0.coord").exists()
-    assert (tmp_path / "temp0.raw").exists()
+    [folder] = tmp_path.glob("lcmodel_*")
+    assert (folder / "temp0.coord").exists()
+    assert (folder / "temp0.raw").exists()
+
+
+#*****************************************#
+#   save path with workers side by side   #
+#*****************************************#
+def test_a_save_path_shared_by_workers_keeps_each_spectrum_its_own_fit(spectrum, tmp_path):
+    """Spread over processes, each part of the batch numbers its files from temp0: in one
+    folder they would read each other's. Each spectrum keeps its own files and its own fit,
+    the one it gets fitted alone."""
+    from fsl_mrs.utils import mrs_io
+
+    items = [mrs_io.read_FID(CHALLENGE) for _ in range(4)]
+    for item in items[1::2]:                                       # four spectra, two alike
+        item[:] = item[:] * 2
+    batch = NIfTI_MRS_Plus(items)
+
+    out = lcmodel.fit(batch, CHALLENGE_BASIS, save_path=str(tmp_path), workers=2)
+
+    assert len(list(tmp_path.rglob("temp*.coord"))) == 4           # one each, none overwritten
+    alone = [lcmodel.fit(item, CHALLENGE_BASIS) for item in batch.list()]
+    for ours, own in zip(out, alone):
+        assert ours.conc("raw")["NAA"] == pytest.approx(own.conc("raw")["NAA"], rel=1e-6)
 
 
 #************#

@@ -17,8 +17,10 @@
 #*************#
 #   imports   #
 #*************#
+import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -141,9 +143,10 @@ def fit(data: Any, basis: Any = None, water: Any = None, ppmlim: Optional[tuple]
             PyLCModel writes one of its own.
         **kwargs: Passed to ``PyLCModel``, e.g. ``save_path``, ``conj``. The binary is
             chosen with ``LCMODEL_EXEC``, not ``path2exec``, so the provenance can tell it.
-            Without a ``save_path`` each call works in a folder of its own, removed
-            afterwards: PyLCModel's default is ./tmp with fixed file names, so two fits
-            started from one directory at once would overwrite each other's files.
+            Each call works in a folder of its own: PyLCModel names its files temp0,
+            temp1..., so calls side by side (``workers``) in one folder would read each
+            other's. Without a ``save_path`` it is removed afterwards; with one, it is kept
+            there, as ``lcmodel_<random>``.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
     Returns:
@@ -155,7 +158,10 @@ def fit(data: Any, basis: Any = None, water: Any = None, ppmlim: Optional[tuple]
     if "path2exec" in kwargs:
         raise TypeError("choose the LCModel binary with LCMODEL_EXEC instead of path2exec")
     own = "save_path" not in kwargs
-    workdir = scratch("lcmodel_") if own else kwargs["save_path"]
+    if not own:
+        os.makedirs(kwargs["save_path"], exist_ok=True)
+    workdir = scratch("lcmodel_") if own else \
+        tempfile.mkdtemp(prefix="lcmodel_", dir=kwargs["save_path"])
     try:
         given = {"path2basis": None if basis is None else str(as_file(basis)),
                  "ppmlim": ppmlim, "control": None if control is None else str(control)}

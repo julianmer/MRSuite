@@ -176,6 +176,7 @@ class Block:
         outputs (Tuple[Port, ...]): What a call makes; several when it returns a tuple.
         fixed (Dict[str, str]): Arguments a call always gets, as code.
         wrap (Dict[str, str]): Code a field's value is put into, as '{}' marks.
+        start (Dict[str, Any]): A call's form as it starts, as if typed in it.
         analyses (Tuple[Tuple[str, str], ...]): A score's choice of analysis, as
             (module, function).
         model (str): A trained model's class, e.g. 'mrsuite.models.wand.WAND'; the block
@@ -200,6 +201,7 @@ class Block:
     outputs: Tuple[Port, ...] = (Port("out"),)
     fixed: Dict[str, str] = field(default_factory=dict)
     wrap: Dict[str, str] = field(default_factory=dict)
+    start: Dict[str, Any] = field(default_factory=dict)
     analyses: Tuple[Tuple[str, str], ...] = ()
     help: str = ""
 
@@ -810,6 +812,7 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           imports=("from mrsuite.bridges import osprey",),
           fields=(_value("job", positional=True),
                   _pick("subspectrum", ("A", "sum", "diff1", "diff2", "diff3"))),
+          start={"subspectrum": "A"},
           outputs=(Port("out", RESULTS),),
           help="An Osprey job file run as Osprey's RunOspreyJob runs it, in MATLAB: load, "
                "process, fit, a T1's co-registration and segmentation, quantification, the "

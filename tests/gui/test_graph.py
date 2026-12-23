@@ -1163,6 +1163,21 @@ def test_an_osprey_mrsi_fit_is_a_call_with_the_grid_and_the_basis():
     assert [p.name for p in blocks.BLOCKS["osprey-mrsi-fit"].outputs] == ["results", "index"]
 
 
+#**********************************************#
+#   an osprey job starts with a sub spectrum   #
+#**********************************************#
+def test_an_osprey_job_starts_with_a_sub_spectrum():
+    """The block's form starts with sub-spectrum A, so its fits come out as a list to wire
+    on rather than run_job's dicts; another is set as any field is."""
+    graph = Graph()
+    job = graph.add("osprey-job")
+    graph.set(job, "job", "job.m")
+
+    assert graph.code(job)[0].endswith("osprey.run_job('job.m', subspectrum='A')")
+    graph.set(job, "subspectrum", "diff1")
+    assert graph.code(job)[0].endswith("osprey.run_job('job.m', subspectrum='diff1')")
+
+
 #*************#
 #   no mask   #
 #*************#

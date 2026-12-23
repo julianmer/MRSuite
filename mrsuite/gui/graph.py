@@ -820,9 +820,11 @@ class Graph:
     #**************#
     @staticmethod
     def _pipeline(node: Node) -> Dict[str, Any]:
-        """A step's form as its toolbox's own pipeline starts it (see blocks.PIPELINE)."""
+        """A step's form as its toolbox's own pipeline starts it (see blocks.PIPELINE), a
+        call's as its block starts it."""
         b = blocks.block(node.block)
-        return dict(blocks.PIPELINE.get(b.options[node.option], ({}, ""))[0]) if b.step else {}
+        return dict(blocks.PIPELINE.get(b.options[node.option], ({}, ""))[0]) if b.step else \
+            dict(b.start)
 
     #*************#
     #   indexed   #

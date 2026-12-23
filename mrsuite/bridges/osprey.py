@@ -411,7 +411,7 @@ class OspreyBridge(FIDABridge):
 #***************#
 #   to result   #
 #***************#
-def to_result(params: dict, res_basis: dict, crlb: Any = None,
+def to_result(params: dict, res_basis: dict,
               method: str = "osprey:Osprey", scale: float = 1.0,
               model: Optional[dict] = None) -> FitResult:
     """
@@ -425,7 +425,6 @@ def to_result(params: dict, res_basis: dict, crlb: Any = None,
         params (dict): ``fitParams`` from ``fit_runFit``.
         res_basis (dict): The resampled basis set it returned alongside, which carries
             the metabolite names in fit order.
-        crlb: Cramer-Rao lower bounds from ``fit_Osprey_CRLB``, when they were computed.
         method (str): Recorded on the result.
         scale (float): What the data were divided by before the fit; the raw amplitudes
             are multiplied back, so they stay in the units of the data passed in.
@@ -434,9 +433,9 @@ def to_result(params: dict, res_basis: dict, crlb: Any = None,
             function's share over the fit range, at the scale the fit ran at.
 
     Returns:
-        FitResult: Raw and creatine-referenced concentrations, CRLBs when available, the
-        linewidth and residual Osprey reports as QC, and as raw the fit parameters, the
-        resampled basis, the scale and the model.
+        FitResult: Raw and creatine-referenced concentrations, the linewidth and residual
+        Osprey reports as QC, and as raw the fit parameters, the resampled basis, the scale
+        and the model.
     """
     names = [str(n) for n in np.asarray(res_basis["name"]).ravel()]
     ampl = np.asarray(params["ampl"], dtype=float).ravel() * scale
@@ -447,19 +446,13 @@ def to_result(params: dict, res_basis: dict, crlb: Any = None,
     if tcr:
         concentrations["internal"] = {k: v / tcr for k, v in raw.items()}
 
-    uncertainties = {}
-    if crlb is not None:
-        values = np.asarray(crlb, dtype=float).ravel()
-        if values.size == len(names):
-            uncertainties["percentage"] = dict(zip(names, (float(c) for c in values)))
-
     qc = {}
     for key, name in (("refFWHM", "fwhm_ppm"), ("Res", "residual")):     # fit_Osprey's, in ppm
         if key in params:
             qc[name] = float(np.asarray(params[key]).ravel()[0])
 
     return FitResult(method=method, metabolites=names, concentrations=concentrations,
-                     uncertainties=uncertainties, qc=qc,
+                     qc=qc,
                      raw={"fitParams": params, "resBasisSet": res_basis, "scale": scale,
                           "model": model})
 
@@ -496,8 +489,7 @@ def _basis(path: str, mtime: float) -> Any:
 @method("Osprey", version=lambda: bridge.version(), runtime=lambda: bridge.runtime(),
         name="fit_runFit", parallel=True)      # per call: a caller may swap in a MATLAB bridge
 def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
-        crlb: bool = False, timeout: Optional[float] = None,
-        priors: Optional[FitResult] = None) -> Any:
+        timeout: Optional[float] = None, priors: Optional[FitResult] = None) -> Any:
     """
     Fit with Osprey, as MRSuite's uniform result.
 
@@ -505,6 +497,10 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
     max(real(basis)), as osp_fitInitialise sets it for osp_fitUnEdited: the soft priors
     on linewidths and shifts are weighed against the unnormalised residual, so without
     it the fit, not just its amplitudes, depends on the scale of the data.
+
+    A result carries no uncertainties: Osprey's own model reports no CRLBs, its call to
+    fit_Osprey_CRLB left commented out (fit_Osprey.m:191, in Osprey 3 too). Osprey 3's
+    gLCM gives them (``mrsuite.bridges.osprey_glcm``).
 
     Args:
         data: NIfTI-MRS or NIfTI-MRS+. A batch is fitted spectrum by spectrum.
@@ -516,12 +512,6 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
         fit_opts (Optional[dict]): Overrides for ``bridge.fit_options()``.
         timeout (Optional[float]): Seconds the fit may take in Octave, for the batch;
             interrupted after that, as an error. None waits for it.
-        crlb (bool): Also run fit_Osprey_CRLB. Off by default, and left that way: the
-            fit does not produce bounds, because Osprey computes them in its quantify
-            stage against data the fit has already zero-filled and re-splined, so the
-            routine does not stand alone. An Osprey result therefore carries
-            concentrations and QC but no uncertainties - enough to compare values
-            against another method, not enough to weight that comparison.
         priors (Optional[FitResult]): An Osprey fit of a neighbouring spectrum, as
             Osprey's own MRSI loop hands each voxel the one before (``fitOpts.MRSIpriors``
             in osp_fitMultiVoxel): fit_Osprey then skips its preliminary step with the
@@ -554,19 +544,14 @@ def fit(data: Any, basis: Any, fit_opts: Optional[dict] = None,
         {"dataToFit": struct, "basisSet": res_basis},
         {"fitRangePPM": opts["range"], "minKnotSpacingPPM": opts["bLineKnotSpace"],
          "scale": 1.0, "GAP": opts["GAP"]}, params, timeout=timeout)
-    bounds = None
-    if crlb:
-        _, _, bounds = bridge.fit_Osprey_CRLB(
-            struct, basis, opts["bLineKnotSpace"], opts["range"], params,
-            float(np.asarray(params["refShift"]).ravel()[0]), nout=3, timeout=timeout)
-    return to_result(params, res_basis, bounds, scale=scale, model=model)
+    return to_result(params, res_basis, scale=scale, model=model)
 
 
 #**************#
 #   fit mrsi   #
 #**************#
 def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] = None,
-             crlb: bool = False, workers: int = 1,
+             workers: int = 1,
              timeout: Optional[float] = None) -> Tuple[List[FitResult], np.ndarray]:
     """
     Osprey on a spatial NIfTI-MRS, voxel by voxel, the way its own MRSI loop fits: one
@@ -586,7 +571,6 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] =
         mask: The voxels to fit, on the grid (a brain mask); every voxel with signal when
             None, as ``mrsi.voxels`` chooses them.
         fit_opts (Optional[dict]): Overrides for ``bridge.fit_options()``.
-        crlb (bool): As ``fit`` takes it.
         workers (int): Processes for the primed voxels.
         timeout (Optional[float]): Seconds a voxel's fit may take in Octave.
 
@@ -600,8 +584,8 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, fit_opts: Optional[dict] =
     items = spectra.list()
     if not items:
         raise ValueError("no voxel to fit: the mask holds none with signal")
-    first = fit(items[0], basis, fit_opts, crlb, timeout)
-    rest = fit(NIfTI_MRS_Plus(items[1:]), basis, fit_opts, crlb, timeout, priors=first,
+    first = fit(items[0], basis, fit_opts, timeout)
+    rest = fit(NIfTI_MRS_Plus(items[1:]), basis, fit_opts, timeout, priors=first,
                workers=workers) if len(items) > 1 else []
     # the history says which voxel's fit primed each, so it can be fitted again from it
     for result in rest:

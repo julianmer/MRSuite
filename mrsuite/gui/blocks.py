@@ -989,8 +989,7 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
     Block("osprey-mrsi-fit", "mrsi", "MRSI fit with Osprey", call="osprey.fit_mrsi",
           imports=("from mrsuite.bridges import osprey",),
           inputs=(Port("spectra", SPECTRA), Port("basis", BASIS)),
-          fields=(_value("mask", "None"), _value("fit_opts", "None"), _value("crlb", "False"),
-                  _value("workers", "1")),
+          fields=(_value("mask", "None"), _value("fit_opts", "None"), _value("workers", "1")),
           outputs=(Port("results", RESULTS), Port("index")),
           help="Osprey voxel by voxel, as its own MRSI loop fits: the strongest voxel in full, "
                "every other one primed with that fit (its preliminary step skipped), in "

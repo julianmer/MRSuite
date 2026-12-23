@@ -36,15 +36,16 @@ _BRIDGES = {"augmentrum", "fid_a", "fsl_mrs", "lcmodel", "mrspeclab", "mrsvalida
             "osprey", "osprey_glcm", "oxsa", "pastis", "pyamares", "spant", "specvis", "suspect",
             "tarquin",
             "vespa", "wat_lip_l2"}
+_PIPELINES = {"gannet", "mrs4brain", "oryx"}      # toolboxes run whole, by one call each
 
-__all__ = ["__version__", "Method", "method", *sorted(_BRIDGES)]
+__all__ = ["__version__", "Method", "method", *sorted(_BRIDGES | _PIPELINES)]
 
 
 #*************#
 #   getattr   #
 #*************#
 def __getattr__(name: str) -> Any:
-    if name in _BRIDGES:
+    if name in _BRIDGES | _PIPELINES:
         return importlib.import_module(f"mrsuite.bridges.{name}")
     raise AttributeError(f"module 'mrsuite' has no attribute '{name}'")
 
@@ -53,4 +54,4 @@ def __getattr__(name: str) -> Any:
 #   dir   #
 #*********#
 def __dir__():
-    return sorted(set(globals()) | _BRIDGES)
+    return sorted(set(globals()) | _BRIDGES | _PIPELINES)

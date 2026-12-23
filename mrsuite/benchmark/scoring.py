@@ -60,6 +60,11 @@ def pair(results: Sequence[FitResult], truth: Sequence[Dict[str, float]], refere
       a water reference nor tCr;
     - 'none': both as given, for fits already on the truth's scale.
 
+    A metabolite a fit failed on (non-finite, or every ratio of a fit that found no tCr)
+    counts as fitted 0, the whole truth its error: left out, a method failing on the hard
+    metabolites would be scored on the easy ones. It carries no weight in the optimal
+    scale, so it costs only itself.
+
     Only single metabolites are scored. Sums are not, whether a tool's own (TARQUIN's
     TNAA, LCModel's Cr+PCr) or the truth's (the challenge's 'Cr + PCr'); coverage lists
     a tool's. A molecule split into moieties (MOIETIES) is scored once, as the mean of
@@ -114,6 +119,7 @@ def pair(results: Sequence[FitResult], truth: Sequence[Dict[str, float]], refere
         true = true / _matrix(truth, tcr, "truth").sum(axis=1)[:, None]
     elif reference == "optimal":
         estimate = estimate * optimal_scale(estimate, true)[:, None]
+    estimate = np.where(np.isfinite(estimate), estimate, 0.0)     # failed: the whole truth off
     return true, estimate, metabolites
 
 

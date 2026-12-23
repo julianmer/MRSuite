@@ -13,7 +13,9 @@ scores = mrsvalidate.score(fits, truth, references=["optimal", "tCr"],
 
 `score` takes the fits by method, one per spectrum, and gives one table: every metric for
 every method, reference and metabolite, and pooled over the metabolites. Every method is
-scored on the same metabolites, so pooled scores compare like with like.
+scored on the same metabolites, so pooled scores compare like with like. A metabolite a fit
+failed on counts as fitted 0, its whole true value the error, so a method is not scored on
+the metabolites it managed alone.
 
 ## References
 

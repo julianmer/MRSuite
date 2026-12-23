@@ -50,10 +50,11 @@ def test_both_sides_are_divided_by_total_creatine():
 #   no creatine   #
 #*****************#
 def test_a_fit_without_creatine_has_no_ratio_not_an_infinite_one():
+    """No ratio to take, so each is a failed one: fitted 0, the whole truth its error."""
     _, fit, _ = pair([built(Cr=0.0, PCr=0.0, NAA=15.0)],
                      [{"Cr": 0.8, "PCr": 0.2, "NAA": 1.5}], "tCr")
 
-    assert np.isnan(fit).all()
+    assert (fit == 0).all()
 
 
 #*************#

@@ -68,7 +68,7 @@ def score_run(folder: str, references: Dict[str, Sequence[str]],
     is scored on its spectra together with every method that has them, as '<dataset>-<n>'.
     A method is scored on a reference where it has the scaling the reference reads, and
     every method of a table on the same metabolites. A spectrum whose fit failed counts
-    as omitted, as a fit that failed on a metabolite does.
+    as a full error, as a fit that failed on a metabolite does (mrsuite.benchmark.pair).
 
     Args:
         folder (str): The run folder.

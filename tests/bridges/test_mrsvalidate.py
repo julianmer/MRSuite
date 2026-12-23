@@ -87,15 +87,16 @@ def test_observations_carry_the_ids_the_unit_and_the_method(tmp_path):
 #************#
 #   failed   #
 #************#
-def test_a_metabolite_a_fit_failed_on_does_not_cost_the_others(tmp_path):
+def test_a_metabolite_a_fit_failed_on_counts_as_a_full_error(tmp_path):
+    """It was left out, so a method failing on the hard metabolites was scored on the easy
+    ones; now fitted 0, its whole truth off, and the others' scale untouched by it."""
     names = ["Cr", "Glu", "NAA"]
     fits = [built(Cr=2.0, Glu=np.nan, NAA=4.0), built(Cr=2.0, Glu=2.0, NAA=2.0)]
     table = score({"m": fits}, [dict.fromkeys(names, 1.0)] * 2, ["optimal"], {"mae": mae},
-                  tmp_path)
-    used = table.set_index("metabolite")["n_used"]
+                  tmp_path).set_index("metabolite")
 
-    assert used["NAA"] == 2 and used["Glu"] == 1
-    assert table.set_index("metabolite").loc["NAA", "value"] == pytest.approx(0.0)
+    assert table.loc["Glu", "n_used"] == 2 and table.loc["Glu", "value"] == pytest.approx(0.5)
+    assert table.loc["NAA", "value"] == pytest.approx(0.0)
 
 
 #****************#

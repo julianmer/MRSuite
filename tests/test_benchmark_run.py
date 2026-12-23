@@ -149,10 +149,10 @@ def test_an_osprey_fit_is_given_half_an_hour(tmp_path):
     assert CALLS == [] and run.read(tmp_path / "challenge2016" / "toy")[1] == {}
 
 
-#*****************************************************************#
-#   a failed spectrum is recorded scored as omitted and retried   #
-#*****************************************************************#
-def test_a_failed_spectrum_is_recorded_scored_as_omitted_and_retried(tmp_path):
+#**********************************************************************#
+#   a failed spectrum is recorded scored as a full error and retried   #
+#**********************************************************************#
+def test_a_failed_spectrum_is_recorded_scored_as_a_full_error_and_retried(tmp_path):
     data, _, _ = challenge2016.load(3)
     BROKEN.add(float(abs(data.list()[1][:].ravel()[0])))
 
@@ -163,7 +163,7 @@ def test_a_failed_spectrum_is_recorded_scored_as_omitted_and_retried(tmp_path):
 
     table = score.score_run(tmp_path, {"challenge2016": ("optimal",)}, {"mae": mae})
     pooled = table["challenge2016"].query("metabolite == 'all'").iloc[0]
-    assert (pooled.n_used, pooled.n_omitted) == (6, 3)
+    assert (pooled.n_used, pooled.n_omitted) == (9, 0), "counted, not left out"
 
     CALLS.clear()
     BROKEN.clear()

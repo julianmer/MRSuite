@@ -200,7 +200,11 @@ def _suspect(item: NIFTI_MRS) -> Any:
     """One spectrum as suspect's MRSData: time last, the coils before it, the rest in front;
     the dwell time, frequency, echo and repetition time (ms) and ppm reference on it; and
     conjugated, since suspect counts frequency the other way round (ppm = ppm0 - Hz / f0,
-    where NIfTI-MRS has ppm = Hz / f0 + centre)."""
+    where NIfTI-MRS has ppm = Hz / f0 + centre). A grid of voxels is refused, as only one
+    voxel is taken."""
+    if np.prod(item.shape[:3]) != 1:
+        raise ValueError(f"suspect's and PASTIS's steps take one voxel, not a grid of "
+                         f"{tuple(item.shape[:3])}: take the voxel out first")
     data = np.conj(np.asarray(item[:])[0, 0, 0])                        # (points, ...)
     tags = list(item.dim_tags)[:data.ndim - 1]
     order = [k for k, t in enumerate(tags) if t != "DIM_COIL"] + \

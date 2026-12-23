@@ -46,6 +46,17 @@ def test_the_data_is_taken_as_suspects_functions_take_it():
     assert smooth.list()[0].shape == _acquired().list()[0].shape, "each FID in turn"
 
 
+#*************************************************#
+#   a grid of voxels is refused, not cut to one   #
+#*************************************************#
+def test_a_grid_of_voxels_is_refused_not_cut_to_one():
+    """Every step took the first voxel alone and returned it as the whole result."""
+    grid = gen_nifti_mrs(np.ones((2, 1, 1, 512, 2), complex), 2.5e-4, 123.2,
+                         dim_tags=["DIM_COIL", None, None])
+    with pytest.raises(ValueError, match=r"one voxel, not a grid of \(2, 1, 1\)"):
+        suspect.bridge.combine_channels(NIfTI_MRS_Plus([grid]))
+
+
 #**********************************************#
 #   the coils combine and the axes come back   #
 #**********************************************#

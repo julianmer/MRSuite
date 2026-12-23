@@ -286,3 +286,14 @@ def test_transient_steps_refuse_coils_and_other_dimensions():
         pastis.align(with_coils)
     with pytest.raises(ValueError, match="DIM_EDIT"):
         pastis.reject(edited)
+
+
+#*************************************************#
+#   a grid of voxels is refused, not cut to one   #
+#*************************************************#
+@needs_pastis
+def test_a_grid_of_voxels_is_refused_not_cut_to_one():
+    grid = gen_nifti_mrs(np.ones((2, 1, 1, 512, 2, 4), np.complex64), 1 / 2500.0, 127.7,
+                         dim_tags=["DIM_COIL", "DIM_DYN", None])
+    with pytest.raises(ValueError, match=r"one voxel, not a grid of \(2, 1, 1\)"):
+        pastis.combine(grid)

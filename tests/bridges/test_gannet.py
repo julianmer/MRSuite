@@ -17,6 +17,7 @@
 #*************#
 #   imports   #
 #*************#
+import os
 import re
 import shutil
 import textwrap
@@ -51,12 +52,82 @@ def test_gannets_output_is_filed_by_scaling():
     assert result.qc == {"water_fwhm": 9.3, "fGM": 0.6, "fWM": 0.3, "fCSF": 0.1}
 
 
-#************#
+#***********#
 #   no t1   #
-#************#
+#***********#
 def test_a_t1_without_water_is_refused_at_once():
     with pytest.raises(ValueError, match="give the water reference with the T1"):
         gannet.fit("act.sdat", t1="t1.nii")
+
+
+#**************************************************************************************************#
+#                                            Class Ran                                             #
+#**************************************************************************************************#
+#                                                                                                  #
+# Gannet's code, caught before Octave runs it.                                                     #
+#                                                                                                  #
+#**************************************************************************************************#
+class Ran(Exception):
+    """Gannet's code, caught before Octave runs it."""
+
+
+#************#
+#   linked   #
+#************#
+def linked(monkeypatch, *calls) -> list:
+    """The files Gannet is handed, as the links in each call's code resolve, for calls of
+    ``fit`` whose Octave run is caught."""
+    def caught(code, folder):
+        raise Ran(code)
+
+    monkeypatch.setattr(gannet.toolbox, "run", caught)
+    handed = []
+    for kwargs in calls:
+        with pytest.raises(Ran) as ran:
+            gannet.fit(**kwargs)
+        paths = re.findall(r"\{'([^']+)'\}", str(ran.value))
+        handed.append([os.path.realpath(p) for p in paths])
+    return handed
+
+
+#**********#
+#   scan   #
+#**********#
+def scan(folder, text: str) -> str:
+    """An SDAT and its SPAR, named as a scanner names them, in a folder of their own."""
+    os.makedirs(folder, exist_ok=True)
+    for ext in ("sdat", "spar"):
+        with open(os.path.join(folder, f"raw_act.{ext}"), "w") as fh:
+            fh.write(text)
+    return os.path.join(folder, "raw_act.sdat")
+
+
+#************************************************************************#
+#   a water reference named as the metabolite file is handed as itself   #
+#************************************************************************#
+def test_a_water_reference_named_as_the_metabolite_file_is_handed_as_itself(tmp_path,
+                                                                              monkeypatch):
+    metabolite, water = scan(tmp_path / "metab", "act"), scan(tmp_path / "water", "ref")
+
+    [handed] = linked(monkeypatch, {"metabolite": metabolite, "water": water,
+                                    "output": str(tmp_path / "out")})
+
+    assert handed == [os.path.realpath(metabolite), os.path.realpath(water)]
+
+
+#*******************************************************************#
+#   a second subject into the same output is handed its own files   #
+#*******************************************************************#
+def test_a_second_subject_into_the_same_output_is_handed_its_own_files(tmp_path, monkeypatch):
+    first, second = scan(tmp_path / "sub-01", "1"), scan(tmp_path / "sub-02", "2")
+    out = str(tmp_path / "out")
+
+    handed = linked(monkeypatch, {"metabolite": first, "output": out},
+                    {"metabolite": second, "output": out})
+
+    assert handed == [[os.path.realpath(first)], [os.path.realpath(second)]]
+    spar = os.path.join(out, "metabolite", "raw_act.spar")
+    assert os.path.realpath(spar) == os.path.realpath(second).replace(".sdat", ".spar")
 
 
 #**********#
@@ -98,10 +169,10 @@ def test_hermes_gaba_and_gsh_with_settings_given():
                         settings={"HERMES": 1, "target": ["GABAGlx", "GSH"]})
 
     assert set(result.metabolites) >= {"GABA", "Glx", "GSH"}
-    assert result.conc("water")["GABA"] == pytest.approx(2.332, abs=5e-4)
-    assert result.conc("water")["GSH"] == pytest.approx(0.552, abs=5e-4)
-    assert result.conc("internal")["GABA"] == pytest.approx(0.185, abs=5e-4)
-    assert result.conc("water")["Glx"] == pytest.approx(4.780, abs=5e-4)
+    assert result.conc("water")["GABA"] == pytest.approx(2.3602, abs=5e-4)
+    assert result.conc("water")["GSH"] == pytest.approx(0.5496, abs=5e-4)
+    assert result.conc("internal")["GABA"] == pytest.approx(0.1877, abs=5e-4)
+    assert result.conc("water")["Glx"] == pytest.approx(4.7729, abs=5e-4)
 
 
 #************#
@@ -186,11 +257,11 @@ def test_hermes_gives_the_same_in_matlab(tmp_path):
                  edits=(("HERMES", "1"), ("target", "{'GABAGlx', 'GSH'}")))
 
     # MATLAB's nlinfit stops at its iteration limit on these fits and MRSuite's under Octave
-    # stops elsewhere: GABA 2.370 here against 2.332, inside its fit error of 8 %; Glx and
-    # GSH within half a percent
-    assert got["GABA"][:2] == pytest.approx((2.332, 0.185), rel=0.02)
-    assert got["GSH"][0] == pytest.approx(0.552, rel=0.005)
-    assert got["Glx"][0] == pytest.approx(4.780, rel=0.005)
+    # stops elsewhere: GABA 2.370 here against 2.360, inside its fit error of 8 %; Glx and
+    # GSH alike, all within half a percent
+    assert got["GABA"][:2] == pytest.approx((2.3602, 0.1877), rel=0.005)
+    assert got["GSH"][0] == pytest.approx(0.5496, rel=0.005)
+    assert got["Glx"][0] == pytest.approx(4.7729, rel=0.005)
 
 
 #************#

@@ -54,8 +54,9 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
     Gannet takes its settings from GannetPreInitialise.m, which a user edits; here they
     are Gannet's own defaults with ``settings`` over them (MEGA-PRESS GABA+ and Glx unless
     told otherwise; ``{'HERMES': 1, 'target': ['GABAGlx', 'GSH']}`` for HERMES). Gannet
-    writes its output next to the files it reads, so it reads them from a folder of their
-    own. PRIAM, several files joined and phantom fits are Gannet's, but not run here.
+    writes its output next to the files it reads, so it reads them from folders of their
+    own, one for each file given. PRIAM, several files joined and phantom fits are Gannet's,
+    but not run here.
 
     Args:
         metabolite (str): The water-suppressed acquisition.
@@ -81,7 +82,8 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
     folder = output or scratch("gannet_")
     os.makedirs(folder, exist_ok=True)
     given = {"metabolite": metabolite, "water": water, "t1": t1}
-    files = {k: _beside(v, folder) for k, v in given.items() if v is not None}
+    # a folder for each file, so a water reference named as the metabolite file is its own
+    files = {k: _beside(v, os.path.join(folder, k)) for k, v in given.items() if v is not None}
     with open(os.path.join(folder, "settings.json"), "w") as fh:
         json.dump(settings or {}, fh)
 
@@ -127,13 +129,19 @@ def _beside(path: str, folder: str) -> str:
     """A file linked into ``folder``, which Gannet then writes beside instead of beside the
     original, with the files that go with it (an SDAT's SPAR, a NIfTI's JSON sidecar): every
     file of its folder whose name starts as its own does, up to the first dot. The links keep
-    their names, which Gannet reads the format from."""
+    their names, which Gannet reads the format from; one left there by an earlier call, to
+    another file, gives way."""
     source = os.path.dirname(os.path.abspath(path))
     stem = os.path.basename(path).split(".")[0]
+    os.makedirs(folder, exist_ok=True)
     for name in os.listdir(source):
-        link = os.path.join(folder, name)
-        if name.split(".")[0] == stem and not os.path.lexists(link):
-            os.symlink(os.path.join(source, name), link)
+        link, target = os.path.join(folder, name), os.path.join(source, name)
+        if name.split(".")[0] != stem:
+            continue
+        if os.path.lexists(link) and os.path.realpath(link) != os.path.realpath(target):
+            os.remove(link)
+        if not os.path.lexists(link):
+            os.symlink(target, link)
     return os.path.join(folder, os.path.basename(path))
 
 

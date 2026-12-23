@@ -670,18 +670,21 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
     Block("rf-sinc", "simulate", "Sinc pulse", folder="RF pulses", call="pulses.sinc",
           imports=("from mrsuite.simulators import pulses",),
           fields=(_value("lobes", "4"), _value("points", "256"),
-                  _choice("kind", ["exc", "ref", "inv"], "'exc'")),
+                  _choice("kind", ["exc", "ref", "inv"], "'exc'"), _value("attenuation", "None")),
           outputs=(Port("pulse"),),
           help="A sinc RF pulse by FID-A: its lobes and points, for excitation, refocusing or "
-               "inversion, with its time-bandwidth product."),
+               "inversion, with its time-bandwidth product; attenuation, what FID-A's cosine "
+               "filter against ringing leaves of the edges (0 to 1, None for no filter)."),
     Block("rf-gauss", "simulate", "Gaussian pulse", folder="RF pulses", call="pulses.gauss",
           imports=("from mrsuite.simulators import pulses",),
           fields=(_value("duration", "2.0"), _value("bandwidth", "2000.0"), _value("points", "256"),
-                  _choice("kind", ["exc", "ref", "inv"], "'exc'"), _value("offset", "0.0")),
+                  _choice("kind", ["exc", "ref", "inv"], "'exc'"), _value("offset", "0.0"),
+                  _value("asymmetry", "0.0"), _value("attenuation", "None")),
           outputs=(Port("pulse"),),
-          help="A Gaussian RF pulse by FID-A: duration (ms), bandwidth (Hz), points, kind and "
-               "frequency offset; FID-A's other pulses (hyperbolic secant, GOIA, dual-band) are "
-               "under All functions."),
+          help="A Gaussian RF pulse by FID-A: duration (ms), bandwidth (Hz), points, kind, "
+               "frequency offset, asymmetry (the peak off centre, a fraction of the duration) "
+               "and attenuation, as the sinc pulse takes it; FID-A's other pulses (hyperbolic "
+               "secant, GOIA, dual-band) are under All functions."),
     Block("rf-profile", "simulate", "Pulse profile", folder="RF pulses", call="pulses.profile",
           imports=("from mrsuite.simulators import pulses",),
           inputs=(Port("pulse"),),

@@ -146,16 +146,43 @@ def test_fid_a_dispatches_a_function_mrsuite_never_wraps(spectrum):
 #   prompts   #
 #*************#
 @needs_octave
-def test_octave_asking_for_input_fails_at_once_rather_than_waiting(tmp_path):
-    """FID-A asks interactively for some left-out arguments; nobody is there to answer."""
+@pytest.mark.parametrize("asked", ["x = input('a number: ');",
+                                   "x = input('a number: ', 's');"])   # text: Gannet's ON/OFF
+def test_octave_asking_for_input_fails_at_once_rather_than_waiting(tmp_path, asked):
+    """FID-A asks interactively for some left-out arguments, Gannet for text; nobody is
+    there to answer, and no answer is made up."""
     from mrsuite.octave import session
 
     oc = session(str(tmp_path))
     try:
         with pytest.raises(Exception, match="Octave asked for input \\(a number:\\)"):
-            oc.eval("x = input('a number: ');")
+            oc.eval(asked)
         assert int(oc.eval("40", nout=1)) == 40, "the next call is its own, not an answer"
         assert int(oc.eval("exist('x')", nout=1)) == 0
+    finally:
+        oc.exit()
+
+
+#*******************#
+#   answers given   #
+#*******************#
+@needs_octave
+def test_a_prompt_takes_the_answers_given_for_that_call_and_no_more(tmp_path):
+    """FID-A's pulse makers ask every time; MRSuite gives the answers with the call. A
+    prompt beyond them, or in a later call, stops as any other."""
+    from mrsuite.octave import session
+
+    (tmp_path / "asks.m").write_text(
+        "function [a, b] = asks()\n  a = input('text: ', 's');\n  b = input('number: ');\nend\n")
+    oc = session(str(tmp_path))
+    try:
+        oc.addpath(str(tmp_path))
+        text, number = oc.feval("mrsuite_answering", ["y", 0.5], "asks", nout=2)
+        assert text == "y" and number == 0.5
+        with pytest.raises(Exception, match="Octave asked for input \\(number:\\)"):
+            oc.feval("mrsuite_answering", ["y"], "asks", nout=2)
+        with pytest.raises(Exception, match="Octave asked for input \\(text:\\)"):
+            oc.feval("asks", nout=2)
     finally:
         oc.exit()
 

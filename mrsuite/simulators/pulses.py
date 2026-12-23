@@ -16,7 +16,7 @@
 #*************#
 #   imports   #
 #*************#
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 
@@ -24,7 +24,8 @@ import numpy as np
 #**********#
 #   sinc   #
 #**********#
-def sinc(lobes: int = 4, points: int = 256, kind: str = "exc") -> Any:
+def sinc(lobes: int = 4, points: int = 256, kind: str = "exc",
+         attenuation: Optional[float] = None) -> Any:
     """
     A sinc RF pulse by FID-A (``rf_sinc``).
 
@@ -32,20 +33,24 @@ def sinc(lobes: int = 4, points: int = 256, kind: str = "exc") -> Any:
         lobes (int): Lobes of the sinc.
         points (int): Points of the waveform.
         kind (str): 'exc', 'ref' or 'inv': excitation, refocusing or inversion.
+        attenuation (Optional[float]): What FID-A's cosine filter against ringing leaves of
+            the pulse's edges, 0 to 1; None, no filter. FID-A asks both at the prompt.
 
     Returns:
         FID-A's pulse struct: waveform (phase, amplitude, time per point), type, tw1 (time
         times bandwidth at half height), tbw and f0.
     """
     from mrsuite.bridges.fid_a import bridge
-    return bridge.rf_sinc(int(lobes), int(points), kind)
+    return bridge.octave.feval("mrsuite_answering", _filter(attenuation), "rf_sinc",
+                               int(lobes), int(points), kind, nout=1)
 
 
 #***********#
 #   gauss   #
 #***********#
 def gauss(duration: float = 2.0, bandwidth: float = 2000.0, points: int = 256, kind: str = "exc",
-          offset: float = 0.0) -> Any:
+          offset: float = 0.0, asymmetry: float = 0.0,
+          attenuation: Optional[float] = None) -> Any:
     """
     A Gaussian RF pulse by FID-A (``rf_gauss``).
 
@@ -55,12 +60,32 @@ def gauss(duration: float = 2.0, bandwidth: float = 2000.0, points: int = 256, k
         points (int): Points of the waveform.
         kind (str): 'exc', 'ref' or 'inv'.
         offset (float): Frequency offset in Hz.
+        asymmetry (float): How far the peak sits off the centre, as a fraction of the
+            duration, FID-A's asymmetry factor; 0, symmetric.
+        attenuation (Optional[float]): As ``sinc`` takes it. FID-A asks for both at the
+            prompt.
 
     Returns:
         FID-A's pulse struct, as ``sinc`` gives it.
     """
     from mrsuite.bridges.fid_a import bridge
-    return bridge.rf_gauss(float(duration), float(bandwidth), int(points), kind, float(offset))
+    skew = ["y", float(asymmetry)] if asymmetry else ["n"]
+    return bridge.octave.feval("mrsuite_answering", skew + _filter(attenuation), "rf_gauss",
+                               float(duration), float(bandwidth), int(points), kind,
+                               float(offset), nout=1)
+
+
+#************#
+#   filter   #
+#************#
+def _filter(attenuation: Optional[float]) -> List[Any]:
+    """FID-A's answers to its prompts for the cosine filter: whether, and the edges' share."""
+    if attenuation is None:
+        return ["n"]
+    if not 0 <= attenuation <= 1:
+        raise ValueError(f"attenuation is what the filter leaves of the edges, 0 to 1, "
+                         f"not {attenuation}")
+    return ["y", float(attenuation)]
 
 
 #*************#

@@ -681,8 +681,8 @@ files_nii = {{'{t1}'}}; file_stat = ''; outputFolder = '{out}';
 """
 MEGA = OSPREY_ROOT / "exampledata" / "sdat" / "MEGA" / "sub-01" / "ses-01"
 
-# and its example with metabolite-nulled MM, as it ships but with each dataset's own MM
-# spectrum (opts.fit.MeanMM = 0), for both of its subjects, the second fit per dataset
+# and its example with metabolite-nulled MM, as it ships, for both of its subjects: the
+# second fit per dataset, with its own MM spectrum, and the third, with their mean
 JOB_MM = """
 seqType = 'unedited'; editTarget = {{'none'}}; dataScenario = 'invivo';
 opts.SpecReg = 'RobSpecReg'; opts.SubSpecAlignment.mets = 'L2Norm';
@@ -691,7 +691,7 @@ opts.saveLCM = 0; opts.savejMRUI = 0; opts.saveVendor = 0; opts.saveNII = 1; opt
 opts.exportParams.flag = 0; opts.exportParams.path = '';
 opts.fit.includeMetabs = {{'default'}}; opts.fit.method = 'Osprey'; opts.fit.style = 'Separate';
 opts.fit.range = [0.5 4]; opts.fit.rangeWater = [2.0 7.4]; opts.fit.bLineKnotSpace = 0.4;
-opts.fit.fitMM = 1; opts.fit.GaussLBMM = 0; opts.fit.MeanMM = 0; opts.img.deface = 0;
+opts.fit.fitMM = 1; opts.fit.GaussLBMM = 0; opts.fit.MeanMM = 1; opts.img.deface = 0;
 files = {act}; files_ref = {ref}; files_mm = {mm}; files_mm_ref = {mm_ref}; files_w = {{}};
 files_nii = {t1}; file_stat = ''; outputFolder = '{out}';
 """
@@ -811,15 +811,16 @@ def test_a_mega_job_with_a_t1_gives_ospreys_own_quantification_in_matlab(tmp_pat
         assert any((tmp_path / "derivatives" / folder).iterdir()), folder
 
 
-#*********************************************************************#
-#   a job with measured mm gives ospreys second fit of each dataset   #
-#*********************************************************************#
+#***********************************************************************#
+#   a job with measured mm gives ospreys further fits of each dataset   #
+#***********************************************************************#
 @pytest.mark.skipif(not MM.is_dir(), reason="osprey not fetched")
-def test_a_job_with_measured_mm_gives_ospreys_second_fit_of_each_dataset(tmp_path, monkeypatch):
+def test_a_job_with_measured_mm_gives_ospreys_further_fits_of_each_dataset(tmp_path,
+                                                                            monkeypatch):
     """run_job on Osprey's example with metabolite-nulled MM: each dataset's fits with
-    Osprey's own MM model and with its own measured MM spectrum, as the tables of each
-    basis hold them; and the curves as Osprey's overview draws them, the second's with
-    each dataset's spectrum in the basis Osprey keeps for all."""
+    Osprey's own MM model, with its own measured MM spectrum and with the datasets' mean,
+    as the tables of each basis hold them; and the curves as Osprey's overview draws them,
+    the second's with each dataset's spectrum in the basis Osprey keeps for all."""
     from mrsuite.bridges import osprey
 
     subjects = ("sub-01", "sub-02")
@@ -836,15 +837,38 @@ def test_a_job_with_measured_mm_gives_ospreys_second_fit_of_each_dataset(tmp_pat
                 / f"{s}_ses-01_T1w_scanner-space_FSL-skull-stripped.nii.gz" for s in subjects),
         out=tmp_path / "derivatives"), tmp_path, monkeypatch)
 
-    assert [list(fits) for fits in results] == [["A", "A_Basis_2"]] * 2
+    assert [list(fits) for fits in results] == [["A", "A_Basis_2", "A_Basis_3"]] * 2
     for kk, fits in enumerate(results):
         assert_ospreys_own(fits, tmp_path / "derivatives", kk)
         assert "MMExp" in fits["A_Basis_2"].metabolites
+        assert "MMExp" in fits["A_Basis_3"].metabolites
         for bf, name in enumerate(fits, start=1):
             own = osprey.bridge.octave.eval(f"mrsuite_job.overview.Osprey.all_models_voxel_1"
                                             f".metab{{{bf}, {kk + 1}, 1}}.fit", 1)
             np.testing.assert_allclose(fits[name].raw["model"]["completeFit"], own,
                                        rtol=1e-12, err_msg=f"{kk}: {name}")
+
+
+#*******************************************************************#
+#   a mega job with a mean mm model but no measured mm is refused   #
+#*******************************************************************#
+@pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
+def test_a_mega_job_with_a_mean_mm_model_but_no_measured_mm_is_refused(tmp_path, monkeypatch):
+    """Osprey would load the mean MM spectrum from its author's disk; refused as the job
+    is read, before it is loaded."""
+    from mrsuite.bridges import osprey
+
+    mrs = MEGA / "mrs"
+    job = JOB_MEGA.format(
+        act=mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat",
+        ref=mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat",
+        w=mrs / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        t1=MEGA / "anat" / "sub-01" / "sub-01_ses-01_T1w.nii.gz",
+        out=tmp_path / "derivatives") + "opts.fit.MeanMM = 1;\n"
+
+    with pytest.raises(ValueError, match="a mean MM model only with measured MM"):
+        run_job_in_matlab(job, tmp_path, monkeypatch)
+    assert not osprey.bridge.octave.eval("mrsuite_job.flags.didLoad", 1)
 
 
 #*************************************************************#

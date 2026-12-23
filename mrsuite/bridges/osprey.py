@@ -632,7 +632,8 @@ def run_job(job: str, subspectrum: Optional[str] = None
     forms them: against the creatine of the first. With measured, metabolite-nulled MM
     (``files_mm``), Osprey fits unedited A and MEGA's A and diff1 a second time, with the
     dataset's own MM spectrum in its basis: these come as 'A_Basis_2' and 'diff1_Basis_2',
-    as Osprey names their tables.
+    as Osprey names their tables; and with ``opts.fit.MeanMM``, a third time, with the
+    datasets' mean MM spectrum: 'A_Basis_3' and 'diff1_Basis_3'.
 
     MATLAB only: Osprey's water removal solves ``fid_temp'\\fid`` (FID-A's
     op_removeWater, line 92), and Octave solves complex systems like that one without
@@ -652,8 +653,9 @@ def run_job(job: str, subspectrum: Optional[str] = None
     Raises:
         RuntimeError: Under Octave.
         ValueError: For a job of MRSI or PRIAM data, fitted with LCModel, concatenated, or
-            with a mean macromolecule model (``opts.fit.MeanMM``); for a sub-spectrum it
-            does not fit, after the run.
+            of MEGA data with a mean MM model but no measured MM, for which Osprey loads a
+            file from its author's disk (osp_fitMEGA, line 352); for a sub-spectrum it does
+            not fit, after the run.
     """
     if resolve_runtime(bridge._runtime) != "matlab":
         raise RuntimeError("Osprey's jobs run in MATLAB only: Octave solves the complex "
@@ -666,11 +668,13 @@ def run_job(job: str, subspectrum: Optional[str] = None
         mrsuite_flags = [~mrsuite_job.flags.isMRSI, ~mrsuite_job.flags.isPRIAM, ...
                          strcmpi(mrsuite_fit.method, 'Osprey'), ...
                          strcmp(mrsuite_fit.style, 'Separate'), ...
-                         ~(isfield(mrsuite_fit, 'MeanMM') && mrsuite_fit.MeanMM)];
+                         ~(mrsuite_job.flags.isMEGA && mrsuite_fit.MeanMM && ...
+                           isempty(mrsuite_job.files_mm))];
     """)
     if not np.asarray(session.pull("mrsuite_flags")).all():
         raise ValueError(f"{job}: run_job takes single-voxel data fitted with Osprey's own "
-                         f"model, sub-spectra separately, without a mean MM model")
+                         f"model, sub-spectra separately, and a mean MM model only "
+                         f"with measured MM")
     # RunOspreyJob's modules. OspreyProcess ends with the exports the job asks for, which loop
     # over 1:MRSCont.nDatasets, a pair since OspreyLoad: MATLAB used its first element until
     # R2025a and refuses it since, so they run after it, as it runs them, on a copy whose

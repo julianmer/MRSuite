@@ -50,6 +50,55 @@ def test_statset_defaults_and_overrides():
     assert out["tolfun2"] == 1e-8                   # untouched field survives
 
 
+#************************************#
+#   optimset sets what it is given   #
+#************************************#
+def test_optimset_sets_what_it_is_given():
+    """As MATLAB's: the options not given are left to the solver (they were filled with
+    tolerances of 1e-8, which Octave's own fminsearch then took for Oryx's fits), a solver
+    named gives MATLAB's defaults for it, and a name is matched whatever its case (Gannet's
+    FitCr sets 'Tolx', which was stored beside TolX and never read)."""
+    out = run_octave("""
+        given = optimset('TolX', 1e-8, 'MaxFunEvals', 1e8);
+        named = optimset('lsqcurvefit');
+        cased = optimset(named, 'Display', 'off', 'Tolx', 1e-10);
+        handle = optimoptions(@lsqnonlin);
+        out = struct('given', {fieldnames(given)'}, 'tolfun', named.TolFun, ...
+                     'tolx', named.TolX, 'check', named.FunValCheck, 'cased', cased.TolX, ...
+                     'stray', isfield(cased, 'Tolx'), 'handle', handle.TolFun);
+    """)
+
+    assert sorted(out["given"]) == ["MaxFunEvals", "TolX"]
+    assert out["tolfun"] == out["tolx"] == out["handle"] == 1e-6 and out["check"] == "off"
+    assert out["cased"] == 1e-10 and not out["stray"]
+
+
+#************************************************#
+#   lsqnonlin stops at the evaluations allowed   #
+#************************************************#
+def test_lsqnonlin_stops_at_the_evaluations_allowed():
+    """MaxFunEvals was ignored: MATLAB stops at it, by default 100 a variable (200 for
+    levenberg-marquardt), counting a trial point as one and a difference Jacobian as one a
+    variable."""
+    out = run_octave("""
+        f = @(x) [x(1) - 1; 10 * (x(2) - x(1)^2)];
+        runs = {optimset('MaxFunEvals', 7), ...
+                optimset('Algorithm', 'levenberg-marquardt', 'MaxFunEvals', 7), ...
+                optimoptions('lsqnonlin', 'MaxFunctionEvaluations', '3*numberOfVariables')};
+        flags = zeros(1, 3); counts = zeros(1, 3);
+        for k = 1:3
+            [~, ~, ~, flags(k), info] = lsqnonlin(f, [-1.2; 1], [], [], runs{k});
+            counts(k) = info.funcCount;
+        end
+        [~, ~, ~, ~, free] = lsqnonlin(f, [-1.2; 1], [], [], optimset('lsqnonlin'));
+        out = struct('flags', flags, 'counts', counts, 'free', free.funcCount);
+    """)
+
+    assert list(out["flags"]) == [0, 0, 0]
+    assert all(cap <= count <= cap + 2 for cap, count in zip((7, 7, 6), out["counts"]))
+    assert out["free"] > 7, "uncapped, it goes on to converge"
+
+
 #*********************************************#
 #   lsqnonlin takes optimoptions' own names   #
 #*********************************************#

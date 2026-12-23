@@ -21,27 +21,34 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
     if nargin < 5 || isempty(options), options = optimset('lsqnonlin'); end
 
     getopt = @(n, d) local_get(options, n, d);
-    % optimoptions' newer names first (Osprey's gLCM sets those), then the older ones, which
-    % optimset fills in with its defaults and so are always there
+    % optimoptions' newer names first (Osprey's gLCM sets those), then the older ones; what
+    % neither sets takes MATLAB's default: its tolerances, its step for forward differences,
+    % and 100 evaluations a variable (200 for levenberg-marquardt)
+    lm = strcmpi(getopt('Algorithm', ''), 'levenberg-marquardt');
     maxiter   = getopt('MaxIterations', getopt('MaxIter', 400));
-    tolfun    = getopt('FunctionTolerance', getopt('TolFun', 1e-8));
-    tolx      = getopt('StepTolerance', getopt('TolX', 1e-8));
-    derivstep = getopt('FinDiffRelStep', eps^(1/3));
+    maxfev    = getopt('MaxFunctionEvaluations', ...
+                     getopt('MaxFunEvals', (100 + 100 * lm) * numel(x0)));
+    tolfun    = getopt('FunctionTolerance', getopt('TolFun', 1e-6));
+    tolx      = getopt('StepTolerance', getopt('TolX', 1e-6));
+    derivstep = getopt('FinDiffRelStep', sqrt(eps));
+    if ischar(maxfev)                    % MATLAB's '200*numberOfVariables'
+        maxfev = str2double(regexprep(lower(maxfev), '\*numberofvariables$', '')) * numel(x0);
+    end
     % the objective's own Jacobian, when the options say it returns one (either name)
     userjac = strcmpi(getopt('Jacobian', 'off'), 'on') || ...
               isequal(getopt('SpecifyObjectiveGradient', false), true);
 
     solver = @mrsuite_lm;
     algorithm = 'damped least squares (MRSuite, for trust-region-reflective)';
-    if strcmpi(getopt('Algorithm', ''), 'levenberg-marquardt')
+    if lm
         solver = @mrsuite_matlab_lm;
         algorithm = 'levenberg-marquardt';
     end
-    [x, residual, jacobian, iter, exitflag] = ...
-        solver(fun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac);
+    [x, residual, jacobian, iter, exitflag, evals] = ...
+        solver(fun, x0, lb, ub, maxiter, maxfev, tolfun, tolx, derivstep, userjac);
 
     resnorm = sum(residual(:).^2);
-    output = struct('iterations', iter, 'funcCount', NaN, ...
+    output = struct('iterations', iter, 'funcCount', evals, ...
                     'algorithm', algorithm, ...
                     'firstorderopt', norm(jacobian' * residual(:), inf), ...
                     'message', 'MRSuite Octave shim for lsqnonlin');

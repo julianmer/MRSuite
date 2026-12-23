@@ -1,4 +1,4 @@
-function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac)
+function [x, resid, J, iter, exitflag, evals] = mrsuite_matlab_lm(resfun, x0, lb, ub, maxiter, maxfev, tolfun, tolx, derivstep, userjac)
 % MRSUITE_MATLAB_LM  Bounded Levenberg-Marquardt on a residual vector, as MATLAB's steps.
 %
 % The lsqnonlin / lsqcurvefit shims' solver for a call that names the algorithm
@@ -12,7 +12,9 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
 %   lb, ub     bounds; [] means unbounded on that side
 %   userjac    take the Jacobian from resfun rather than by forward differences
 %   exitflag   MATLAB's: 1 gradient small, 3 sum of squares settled, 4 step small,
-%              0 hit maxiter
+%              0 hit maxiter or maxfev
+%   evals      the evaluations, counted as MATLAB counts them: one a trial point, one a
+%              variable for each difference Jacobian; maxfev of them end the fit
 %
 % The step solves (J'J + lambda*I) d = -J'r, MATLAB's default (ScaleProblem 'none'), from
 % lambda = 0.01 (InitDamping). A step that lowers the sum of squares at the first try
@@ -28,7 +30,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
 % g = J'r, P the projection, at 1e-4*tolfun of its starting value; the sum of squares
 % changing by less than tolfun of itself; a step shorter than tolx of ||x||.
 
-    if nargin < 9, userjac = false; end
+    if nargin < 10, userjac = false; end
     x = x0(:);
     n = numel(x);
     % as MATLAB: missing bounds are unbounded and extra ones ignored (op_creChoFit passes
@@ -49,6 +51,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
         resid = resid(:);
         J = forward_jacobian(resfun, x, resid, derivstep);
     end
+    evals = 1 + n * ~userjac;
     S = resid' * resid;
     g = J' * resid;
     first = optimality(x, g, clamp);
@@ -56,8 +59,9 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
     lambda = 1e-2;
     exitflag = 0;
     iter = 0;
+    capped = false;
     if first == 0, exitflag = 1; end
-    while exitflag == 0 && iter < maxiter
+    while exitflag == 0 && iter < maxiter && ~capped
         free = ~((x <= lb & g > 0) | (x >= ub & g < 0));
         A = J(:, free)' * J(:, free);
 
@@ -79,19 +83,22 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
                 rNew = resfun(xNew);
             end
             rNew = rNew(:);
+            evals = evals + 1;
             SNew = rNew' * rNew;
             if isfinite(SNew) && SNew < S, break; end
             if short, exitflag = 4; break; end
+            if evals >= maxfev, capped = true; break; end
             lambda = lambda * 10;
             retried = true;
         end
-        if exitflag, break; end
+        if exitflag || capped, break; end
 
         if isempty(JNew)
             if userjac
                 [~, JNew] = resfun(xNew);
             else
                 JNew = forward_jacobian(resfun, xNew, rNew, derivstep);
+                evals = evals + n;
             end
         end
         dS = S - SNew;
@@ -102,6 +109,8 @@ function [x, resid, J, iter, exitflag] = mrsuite_matlab_lm(resfun, x0, lb, ub, m
 
         if optimality(x, g, clamp) <= 1e-4 * tolfun * first
             exitflag = 1;
+        elseif evals >= maxfev
+            capped = true;
         elseif short
             exitflag = 4;
         elseif dS <= tolfun * S

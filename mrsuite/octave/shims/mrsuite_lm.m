@@ -1,4 +1,4 @@
-function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter, tolfun, tolx, derivstep, userjac)
+function [x, resid, J, iter, exitflag, evals] = mrsuite_lm(resfun, x0, lb, ub, maxiter, maxfev, tolfun, tolx, derivstep, userjac)
 % MRSUITE_LM  Bounded Levenberg-Marquardt on a residual vector.
 %
 % The lsqnonlin / lsqcurvefit shims' solver for a call that names no algorithm, where
@@ -12,7 +12,9 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
 %   x0         starting point
 %   lb, ub     bounds; [] means unbounded on that side
 %   userjac    take the Jacobian from resfun rather than by finite differences
-%   exitflag   1 converged, 0 hit maxiter
+%   exitflag   1 converged, 0 hit maxiter or maxfev
+%   evals      the evaluations, counted as MATLAB counts them: one a trial point, one a
+%              variable for each difference Jacobian; maxfev of them end the fit
 %
 % Bounds are handled by projection: each trial point is clamped into the box before the
 % residual is evaluated, and the damping is raised if the clamped step does not improve.
@@ -22,7 +24,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
 % Not used by the nlinfit shim, which keeps its own unbounded loop: that one is verified
 % against MATLAB to ~1e-8 and is deliberately left undisturbed.
 
-    if nargin < 9, userjac = false; end
+    if nargin < 10, userjac = false; end
     x = x0(:);
     n = numel(x);
     % as MATLAB: missing bounds are unbounded and extra ones ignored (op_creChoFit passes
@@ -38,11 +40,14 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
     resid = resfun(x);
     resid = resid(:);
     S = resid' * resid;
+    evals = 1;
 
     lambda = 1e-2;
     exitflag = 0;
     for iter = 1:maxiter
+        if evals >= maxfev, break; end
         J = jacobian(resfun, x, derivstep, numel(resid), userjac);
+        evals = evals + n * ~userjac;
         A = J' * J;
         g = -J' * resid;                 % steepest-descent direction for 0.5*||r||^2
         dA = diag(A);
@@ -62,6 +67,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
             xNew = clamp(x + delta);
             rNew = resfun(xNew);
             rNew = rNew(:);
+            evals = evals + 1;
             SNew = rNew' * rNew;
 
             if isfinite(SNew) && SNew < S
@@ -76,6 +82,7 @@ function [x, resid, J, iter, exitflag] = mrsuite_lm(resfun, x0, lb, ub, maxiter,
                 end
                 break;
             end
+            if evals >= maxfev, break; end
             lambda = lambda * 10;
         end
 

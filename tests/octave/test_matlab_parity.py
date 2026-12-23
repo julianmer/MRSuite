@@ -76,6 +76,15 @@ FIXED_BOUND_CASE = LORENTZ + """
     out = struct('beta', x, 'resnorm', resnorm, 'iterations', info.iterations);
 """
 
+# stopped by its evaluations: the count, the iterations and where it stops, as MATLAB's
+CAPPED_CASE = """
+    f = @(x) [x(1) - 1; 10 * (x(2) - x(1)^2)];
+    o = optimoptions('lsqnonlin', 'Display', 'off', 'Algorithm', 'levenberg-marquardt', ...
+                     'MaxFunctionEvaluations', 7);
+    [x, ~, ~, flag, info] = lsqnonlin(f, [-1.2; 1], [], [], o);
+    out = struct('x', x', 'flag', flag, 'count', info.funcCount, 'iterations', info.iterations);
+"""
+
 # as op_robustSpecReg calls it, on a matrix by columns, and the other shapes it accepts
 NANMEDIAN_CASE = """
     D = [1 NaN 3; 4 5 NaN; 2 8 6; NaN 7 9];
@@ -224,6 +233,20 @@ def test_lsqcurvefit_shim_holds_fixed_and_bounded_variables_as_matlab(lorentz_da
     assert worst < 1e-5, (f"lsqcurvefit diverges by {worst:.2e}\n"
                           f"  octave: {oct_out['beta']}\n  matlab: {mat_out['beta']}")
     assert oct_out["iterations"] <= 2 * mat_out["iterations"], (oct_out, mat_out)
+
+
+#************************#
+#   evaluations capped   #
+#************************#
+@needs_matlab
+@needs_octave
+def test_lsqnonlin_shim_stops_at_the_evaluations_matlab_allows():
+    oct_out = run_octave(CAPPED_CASE)
+    mat_out = run_matlab(CAPPED_CASE)
+
+    assert mat_out["flag"] == oct_out["flag"] == 0, (oct_out, mat_out)
+    assert (oct_out["count"], oct_out["iterations"]) == (mat_out["count"], mat_out["iterations"])
+    assert _worst(oct_out["x"], mat_out["x"]) < 1e-6, (oct_out, mat_out)
 
 
 #***************#

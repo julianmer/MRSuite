@@ -215,7 +215,7 @@ class SpantBridge(Bridge):
             per_item = {k: _write(v.list(), folder, k) for k, v in spectra.items()}
             done = r.run({"task": "call", "func": func, "inputs": inputs, "outputs": outputs,
                           "refs": [item.SpecFreqChemShift for item in items],
-                          "args": _plain(list(args)), "kwargs": _plain(plain),
+                          "args": dict(enumerate(_plain(list(args)))), "kwargs": _plain(plain),
                           "spectra": per_item}, folder)
             # spectra back as spectra; what else a function returns (an SNR), as it is
             return [_read_back(o, item) if os.path.exists(o) else _value(value)

@@ -21,6 +21,9 @@ suppressMessages({
 
 job <- fromJSON(commandArgs(trailingOnly = TRUE)[1], simplifyVector = TRUE,
                 simplifyDataFrame = FALSE)
+# the positional arguments may come as an object by position, which simplifies each alone:
+# as one array, a vector among them was split into scalars, a number beside a string a string
+job$args <- unname(job$args)
 
 #*************#
 #   spectra   #

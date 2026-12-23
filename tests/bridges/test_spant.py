@@ -40,6 +40,21 @@ def test_a_step_keeps_the_spectrum_what_it_was(spectrum):
     assert out.hdr_ext["ProcessingApplied"][-1]["Program"] == "spant"
 
 
+#***************************************************#
+#   a vector given by position stays one argument   #
+#***************************************************#
+def test_a_vector_given_by_position_stays_one_argument(spectrum):
+    """The arguments went to R as one array, which jsonlite made one vector: crop_spec(data,
+    (4.0, 0.2)) became crop_spec(data, 4, 0.2)."""
+    from mrsuite import spant
+
+    by_position = spant.crop_spec(spectrum.copy(), (4.0, 0.2))
+    by_name = spant.crop_spec(spectrum.copy(), xlim=(4.0, 0.2))
+
+    assert by_position.shape == by_name.shape and by_position.shape[3] < spectrum.shape[3]
+    assert np.array_equal(np.asarray(by_position[:]), np.asarray(by_name[:]))
+
+
 #************#
 #   values   #
 #************#

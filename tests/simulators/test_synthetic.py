@@ -56,6 +56,29 @@ def test_fsl_mrs_synthesises_from_a_basis_with_its_concentrations_as_truth():
     assert np.allclose(np.asarray(again.list()[1][:]), np.asarray(data.list()[1][:]))
 
 
+#**************************************************#
+#   fsl mrs shifts and broadens in its own units   #
+#**************************************************#
+def test_fsl_mrs_shifts_and_broadens_in_its_own_units():
+    """The shift is FSL-MRS's eps in rad/s and the broadening its gamma in 1/s, as the
+    docstring says: each FID is the unshifted one times exp(-(i eps + gamma more) t), a
+    positive eps moving the peaks down, by eps / (2 pi f0) ppm."""
+    pytest.importorskip("fsl_mrs")
+    if not BASIS_2016.exists():
+        pytest.skip("challenge submodule not checked out")
+
+    plain, _ = synthetic.fsl_mrs(str(BASIS_2016), noise=0.0)
+    item = plain.list()[0]
+    eps = 2 * np.pi * item.spectrometer_frequency[0] * 0.1                 # 0.1 ppm
+    moved, _ = synthetic.fsl_mrs(str(BASIS_2016), broadening=(9.0 + 27.0, 0.0), shift=eps,
+                                 noise=0.0)
+
+    t = np.arange(1, 401) * item.dwelltime                    # FSL-MRS's time starts at one dwell
+    ratio = np.asarray(moved.list()[0][:]).ravel()[:400] / np.asarray(item[:]).ravel()[:400]
+    assert np.allclose(ratio, np.exp(-(1j * eps + 27.0) * t), rtol=1e-6)
+    assert _naa(moved.list()[0])[0] < _naa(item)[0] - 0.05, "down in NIfTI-MRS's ppm"
+
+
 #***********#
 #   spant   #
 #***********#

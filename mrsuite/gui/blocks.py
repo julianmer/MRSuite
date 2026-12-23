@@ -620,7 +620,8 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           outputs=(Port("spectra", SPECTRA), Port("truth", TRUTH)),
           help="Spectra synthesised by FSL-MRS from a basis set: its signal model at given "
                "or standard concentrations, broadened, shifted, phased, with noise; the "
-               "concentrations as truth."),
+               "concentrations as truth. Broadening (gamma, sigma) is in 1/s and shift in "
+               "rad/s, as FSL-MRS takes them."),
     Block("spant-brain", "simulate", "spant brain spectra", folder="Spectrum simulation",
           call="synthetic.spant", imports=("from mrsuite.simulators import synthetic",),
           fields=(_value("n", "1"), _value("type", "'normal_v2'"),

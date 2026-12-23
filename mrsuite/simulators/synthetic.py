@@ -48,8 +48,11 @@ def fsl_mrs(basis: Any, n: int = 1, concentrations: Optional[Dict[str, float]] =
         concentrations (Optional[Dict[str, float]]): Per metabolite; FSL-MRS's standard
             concentrations for the metabolites left out (a random 1 to 5 for one it does
             not know, as it says).
-        broadening (Tuple[float, float]): Lorentzian and Gaussian broadening in Hz.
-        shift (float): Frequency shift in ppm.
+        broadening (Tuple[float, float]): Lorentzian and Gaussian broadening, FSL-MRS's
+            gamma and sigma in 1/s (a Lorentzian FWHM of gamma / pi Hz, a Gaussian one of
+            2.335 sigma / (2 pi sqrt(0.5)) Hz, as FSL-MRS reports them).
+        shift (float): Frequency shift, FSL-MRS's eps in rad/s: a positive eps moves the
+            peaks down, by eps / (2 pi f0) ppm.
         phi0, phi1 (float): Zero- and first-order phase, in radians and seconds, as
             FSL-MRS takes them.
         noise (float): The noise variance, as FSL-MRS's one-coil covariance.

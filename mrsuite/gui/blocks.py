@@ -811,15 +811,17 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
     Block("osprey-job", "fit", "Osprey job file", call="osprey.run_job",
           imports=("from mrsuite.bridges import osprey",),
           fields=(_value("job", positional=True),
-                  _pick("subspectrum", ("A", "sum", "diff1", "diff2", "diff3"))),
+                  _pick("subspectrum", ("A", "sum", "diff1", "diff2", "diff3",
+                                         "A_Basis_2", "diff1_Basis_2"))),
           start={"subspectrum": "A"},
           outputs=(Port("out", RESULTS),),
           help="An Osprey job file run as Osprey's RunOspreyJob runs it, in MATLAB: load, "
                "process, fit, a T1's co-registration and segmentation, quantification, the "
                "overview and a report per dataset, into the job's output folder; the fits of "
                "one sub-spectrum (A unedited, A or diff1 MEGA, sum or diff1-3 HERMES and "
-               "HERCULES), creatine ratios against the first's. Single voxel, fitted with "
-               "Osprey's own model, sub-spectra separately."),
+               "HERCULES; with measured MM, A_Basis_2 or diff1_Basis_2, refitted with each "
+               "dataset's own MM spectrum), creatine ratios against the first's. Single "
+               "voxel, fitted with Osprey's own model, sub-spectra separately."),
     Block("ratios", "fit", "Ratios to creatine", call="scoring.ratios", imports=(_RATIOS,),
           inputs=(Port("results", RESULTS),),
           fields=(_choice("to", ["tCr"], "'tCr'"), _value("scaling", "None")),

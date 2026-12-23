@@ -681,6 +681,22 @@ files_nii = {{'{t1}'}}; file_stat = ''; outputFolder = '{out}';
 """
 MEGA = OSPREY_ROOT / "exampledata" / "sdat" / "MEGA" / "sub-01" / "ses-01"
 
+# and its example with metabolite-nulled MM, as it ships but with each dataset's own MM
+# spectrum (opts.fit.MeanMM = 0), for both of its subjects, the second fit per dataset
+JOB_MM = """
+seqType = 'unedited'; editTarget = {{'none'}}; dataScenario = 'invivo';
+opts.SpecReg = 'RobSpecReg'; opts.SubSpecAlignment.mets = 'L2Norm';
+opts.ECC.raw = 0; opts.ECC.mm = 0;
+opts.saveLCM = 0; opts.savejMRUI = 0; opts.saveVendor = 0; opts.saveNII = 1; opts.savePDF = 0;
+opts.exportParams.flag = 0; opts.exportParams.path = '';
+opts.fit.includeMetabs = {{'default'}}; opts.fit.method = 'Osprey'; opts.fit.style = 'Separate';
+opts.fit.range = [0.5 4]; opts.fit.rangeWater = [2.0 7.4]; opts.fit.bLineKnotSpace = 0.4;
+opts.fit.fitMM = 1; opts.fit.GaussLBMM = 0; opts.fit.MeanMM = 0; opts.img.deface = 0;
+files = {act}; files_ref = {ref}; files_mm = {mm}; files_mm_ref = {mm_ref}; files_w = {{}};
+files_nii = {t1}; file_stat = ''; outputFolder = '{out}';
+"""
+MM = OSPREY_ROOT / "exampledata" / "sdat" / "UnEdited_with_MM_data"
+
 
 #***********************#
 #   run job in matlab   #
@@ -706,22 +722,24 @@ def run_job_in_matlab(job: str, folder: Path, monkeypatch, *args) -> list:
 #*****************#
 #   ospreys own   #
 #*****************#
-def assert_ospreys_own(fits: dict, folder: Path) -> None:
-    """Each fit against the tables OspreyQuantify wrote for its sub-spectrum: the creatine
-    ratios, and the amplitudes, which Osprey keeps at the scale the fit ran at; and its
-    curves, over one axis; and the job as its provenance. Then the report and the
-    container: the latter saved with both of its dataset counts, as Osprey's GUI reads
-    them."""
+def assert_ospreys_own(fits: dict, folder: Path, dataset: int = 0) -> None:
+    """Each fit against the tables OspreyQuantify wrote for its sub-spectrum and basis, in
+    the dataset's row: the creatine ratios, and the amplitudes, which Osprey keeps at the
+    scale the fit ran at; and its curves, over one axis; and the job as its provenance.
+    Then the report and the container: the latter saved with both of its dataset counts,
+    as Osprey's GUI reads them."""
     import csv
 
     import h5py
 
     for name, result in fits.items():
+        subspectrum, _, basis = name.partition("_Basis_")
         for kind, table, scale in (("internal", "tCr", 1.0),
                                    ("raw", "amplMets", result.raw["scale"])):
-            path = folder / "QuantifyResults" / f"{name}_{table}_Voxel_1_Basis_1.tsv"
+            path = (folder / "QuantifyResults"
+                    / f"{subspectrum}_{table}_Voxel_1_Basis_{basis or 1}.tsv")
             with open(path) as fh:
-                [own] = csv.DictReader(fh, delimiter="\t")
+                own = list(csv.DictReader(fh, delimiter="\t"))[dataset]
             ours = result.concentrations[kind]
             assert ours == pytest.approx({m: float(own[m]) * scale for m in ours},
                                          rel=1e-9, abs=1e-12), f"{name}: {table}"
@@ -791,6 +809,42 @@ def test_a_mega_job_with_a_t1_gives_ospreys_own_quantification_in_matlab(tmp_pat
     assert "spm12" in json.loads(fits["A"].provenance[0]["Details"]), "the SPM12 segmenting"
     for folder in ("SegMaps", "LCModelFiles", "jMRUIFiles", "NIfTIMRS"):
         assert any((tmp_path / "derivatives" / folder).iterdir()), folder
+
+
+#*********************************************************************#
+#   a job with measured mm gives ospreys second fit of each dataset   #
+#*********************************************************************#
+@pytest.mark.skipif(not MM.is_dir(), reason="osprey not fetched")
+def test_a_job_with_measured_mm_gives_ospreys_second_fit_of_each_dataset(tmp_path, monkeypatch):
+    """run_job on Osprey's example with metabolite-nulled MM: each dataset's fits with
+    Osprey's own MM model and with its own measured MM spectrum, as the tables of each
+    basis hold them; and the curves as Osprey's overview draws them, the second's with
+    each dataset's spectrum in the basis Osprey keeps for all."""
+    from mrsuite.bridges import osprey
+
+    subjects = ("sub-01", "sub-02")
+    def cell(paths):
+        return "{" + ", ".join(f"'{p}'" for p in paths) + "}"
+    def scans(scan, kind):
+        return cell(MM / s / "ses-01" / "mrs" / f"{s}_ses-01_{scan}"
+                    / f"{s}_ses-01_{kind}_noID.SDAT" for s in subjects)
+    results = run_job_in_matlab(JOB_MM.format(
+        act=scans("press", "PRESS_raw-act"), ref=scans("press_ref", "PRESS_raw-ref"),
+        mm=scans("press-inverted", "PRESS-Inverted_TI-600_raw-act"),
+        mm_ref=scans("press-inverted_ref", "PRESS-Inverted_TI-600_raw-ref"),
+        t1=cell(MM / s / "ses-01" / "anat"
+                / f"{s}_ses-01_T1w_scanner-space_FSL-skull-stripped.nii.gz" for s in subjects),
+        out=tmp_path / "derivatives"), tmp_path, monkeypatch)
+
+    assert [list(fits) for fits in results] == [["A", "A_Basis_2"]] * 2
+    for kk, fits in enumerate(results):
+        assert_ospreys_own(fits, tmp_path / "derivatives", kk)
+        assert "MMExp" in fits["A_Basis_2"].metabolites
+        for bf, name in enumerate(fits, start=1):
+            own = osprey.bridge.octave.eval(f"mrsuite_job.overview.Osprey.all_models_voxel_1"
+                                            f".metab{{{bf}, {kk + 1}, 1}}.fit", 1)
+            np.testing.assert_allclose(fits[name].raw["model"]["completeFit"], own,
+                                       rtol=1e-12, err_msg=f"{kk}: {name}")
 
 
 #*************************************************************#

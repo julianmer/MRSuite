@@ -16,6 +16,7 @@
 #*************#
 #   imports   #
 #*************#
+import itertools
 import json
 import os
 import re
@@ -628,7 +629,10 @@ def run_job(job: str, subspectrum: Optional[str] = None
 
     Edited data are fitted sub-spectrum by sub-spectrum (MEGA: A and diff1; HERMES and
     HERCULES: sum, diff1, diff2...), and their creatine ratios are formed as OspreyQuantify
-    forms them: against the creatine of the first.
+    forms them: against the creatine of the first. With measured, metabolite-nulled MM
+    (``files_mm``), Osprey fits unedited A and MEGA's A and diff1 a second time, with the
+    dataset's own MM spectrum in its basis: these come as 'A_Basis_2' and 'diff1_Basis_2',
+    as Osprey names their tables.
 
     MATLAB only: Osprey's water removal solves ``fid_temp'\\fid`` (FID-A's
     op_removeWater, line 92), and Octave solves complex systems like that one without
@@ -637,7 +641,8 @@ def run_job(job: str, subspectrum: Optional[str] = None
     Args:
         job (str): An Osprey job file of single-voxel data fitted with Osprey's own model,
             sub-spectra separately (``opts.fit.style = 'Separate'``).
-        subspectrum (Optional[str]): One sub-spectrum's fits only, e.g. 'diff1'.
+        subspectrum (Optional[str]): One sub-spectrum's fits only, e.g. 'diff1' or
+            'A_Basis_2'.
 
     Returns:
         One dict per dataset, in the job's order, of its fits by sub-spectrum, each with the
@@ -708,7 +713,7 @@ def run_job(job: str, subspectrum: Optional[str] = None
         end
         mrsuite_job = MRSCont;
         clear MRSCont
-        mrsuite_size = size(mrsuite_job.fit.results.metab.fitParams, [2 3]);
+        mrsuite_size = size(mrsuite_job.fit.results.metab.fitParams, [1 2 3]);
         mrsuite_spm = '';
         if ~isempty(mrsuite_job.files_nii)
             [mrsuite_v, mrsuite_r] = spm('Ver');
@@ -719,32 +724,46 @@ def run_job(job: str, subspectrum: Optional[str] = None
     if session.pull("mrsuite_spm"):
         details["spm12"] = session.pull("mrsuite_spm")
     entry = provenance.entry("Osprey", bridge.version(), "RunOspreyJob", details)
-    datasets, subspectra = (int(n) for n in np.ravel(session.pull("mrsuite_size")))
+    rows, datasets, subspectra = (int(n) for n in np.ravel(session.pull("mrsuite_size")))
     results = []
     for kk in range(1, datasets + 1):
         fits = {}
-        for ss in range(1, subspectra + 1):
-            # as osp_plotFit takes each fit, its basis and its data from the container: the
-            # fits of row 1, Osprey's own model (row 2 is the one with measured MM)
+        for ss, bf in itertools.product(range(1, subspectra + 1), range(1, rows + 1)):
+            # as OspreyOverview takes each fit, its basis and its data from the container. Row
+            # 1 is Osprey's own model; row 2, with measured MM, holds one basis for all
+            # datasets, into which each dataset's MM spline goes as OspreyOverview puts it
             session.eval(f"""
                 mrsuite_data = mrsuite_job.processed.metab{{{kk}}};
                 mrsuite_input.basisSet = mrsuite_job.fit.resBasisSet.metab.(['np_sw_' ...
                     num2str(round(mrsuite_data.sz(1))) '_' ...
-                    num2str(round(mrsuite_data.spectralwidth))]){{1, 1, {ss}}};
+                    num2str(round(mrsuite_data.spectralwidth))]){{{bf}, 1, {ss}}};
                 mrsuite_name = mrsuite_input.basisSet.names{{1}};
+                if {bf} == 2
+                    mrsuite_mm = mrsuite_job.processed.mm{{{kk}}};
+                    mrsuite_mm = op_zeropad(op_takesubspec(mrsuite_mm, ...
+                        find(strcmp(mrsuite_mm.names, [mrsuite_name '_spline']))), 2);
+                    mrsuite_i = find(strcmp(mrsuite_input.basisSet.name, 'MMExp'));
+                    mrsuite_factor = max(real(op_freqrange(mrsuite_input.basisSet, 0, ...
+                        1.2).specs(:, mrsuite_i))) / ...
+                        max(real(op_freqrange(mrsuite_mm, 0.7, 1.1).specs));
+                    mrsuite_input.basisSet.fids(:, mrsuite_i) = mrsuite_mm.fids * mrsuite_factor;
+                    mrsuite_input.basisSet.specs(:, mrsuite_i) = ...
+                        mrsuite_mm.specs * mrsuite_factor;
+                end
                 mrsuite_input.dataToFit = op_takesubspec(mrsuite_data, ...
                     find(strcmp(mrsuite_data.names, mrsuite_name)));
                 mrsuite_settings.scale = mrsuite_job.fit.scale{{{kk}}};
                 mrsuite_settings.fitRangePPM = mrsuite_fit.range;
                 mrsuite_settings.minKnotSpacingPPM = mrsuite_fit.bLineKnotSpace;
                 mrsuite_settings.GAP = mrsuite_fit.GAP.(mrsuite_name);
-                mrsuite_params = mrsuite_job.fit.results.metab.fitParams{{1, {kk}, {ss}}};
+                mrsuite_params = mrsuite_job.fit.results.metab.fitParams{{{bf}, {kk}, {ss}}};
                 mrsuite_model = fit_OspreyParamsToModel(mrsuite_input, mrsuite_settings, ...
                                                         mrsuite_params);
                 mrsuite_basis = mrsuite_input.basisSet;
                 mrsuite_scale = mrsuite_settings.scale;
             """)
-            fits[session.pull("mrsuite_name")] = to_result(
+            name = session.pull("mrsuite_name") + ("" if bf == 1 else f"_Basis_{bf}")
+            fits[name] = to_result(
                 session.pull("mrsuite_params"), session.pull("mrsuite_basis"),
                 scale=float(session.pull("mrsuite_scale")), model=session.pull("mrsuite_model"))
         # every sub-spectrum against the first one's creatine, as OspreyQuantify's quantCr

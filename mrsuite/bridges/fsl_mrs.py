@@ -511,7 +511,8 @@ def fit_mrsi(data: Any, basis: Any, mask: Any = None, ppmlim: Optional[tuple] = 
             reference; as ``fit``'s ``internal_reference``, FSL-MRS's own default as far as
             the basis has it when None.
         **options: Further ``fsl_mrsi`` flags by name, e.g. ``h2o='water.nii.gz'``,
-            ``tissue_frac=['csf.nii.gz', 'gm.nii.gz', 'wm.nii.gz']``, ``lorentzian=True``.
+            ``tissue_frac=['wm.nii.gz', 'gm.nii.gz', 'csf.nii.gz']`` (fsl_mrsi's order: WM, GM,
+            CSF), ``lorentzian=True``.
 
     Returns:
         Tuple[List[FitResult], np.ndarray]: The fits, concentrations by scaling ('raw',

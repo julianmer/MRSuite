@@ -165,13 +165,15 @@ class Ran(Exception):
 def test_relative_config_and_output_are_handed_whole(tmp_path, monkeypatch):
     """MRS4Brain changes folder as it goes: a configuration given relative to the caller was
     not found, and an output so given landed inside the one it moved to."""
-    def run(code, *args, **kwargs):
+    def run(self, code, *args, **kwargs):
         raise Ran(code)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "study" / "1").mkdir(parents=True)
     (tmp_path / "study" / "1" / "acqp").write_text("##$ACQ_dim=1\n")
     (tmp_path / "mine.mat").write_text("")
-    monkeypatch.setattr(mrs4brain.toolbox, "run", run)
+    # on the class: undone on the instance, the method stays behind, bound to it, and a
+    # copy of the toolbox for another runtime would run its code here
+    monkeypatch.setattr(type(mrs4brain.toolbox), "run", run)
 
     with pytest.raises(Ran) as ran:
         mrs4brain.quantify("study", 1, 2, "basis.BASIS", config="mine.mat", output="out")

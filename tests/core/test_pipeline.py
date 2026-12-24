@@ -24,6 +24,7 @@ pytest.importorskip("fsl_mrs")
 from nifti_mrs_plus import NIfTI_MRS_Plus
 from mrsuite import fsl_mrs
 from mrsuite.core.pipeline import Pipeline, get_result, results
+from mrsuite.core.result import FitResult, load, save
 
 
 #**********#
@@ -214,6 +215,29 @@ def test_processing_and_measurement_leave_on_one_object(data):
     assert get_result(out, "snr") == 12.3
     assert get_result(out, "step2") == 0.87
     assert np.allclose(np.asarray(out[0][:]), original)
+
+
+#*********#
+#   fit   #
+#*********#
+def test_a_fit_carries_what_was_measured_into_each_results_qc(data, tmp_path):
+    """The batch's measure reaches every result, a spectrum's only its own, and a fit's
+    own measure of the same name is not overwritten. Saved, an array comes back a list."""
+    def snr(d):
+        return d, 12.3
+
+    def removed(d):
+        return d, [np.array([0, 3]), np.array([7])]
+
+    def fit(d):
+        return [FitResult("x:y", qc={"snr": 5.0}), FitResult("x:y")]
+
+    fits = Pipeline([snr, removed, fit]).run(data)
+
+    assert fits[0].qc["snr"] == 5.0 and fits[1].qc["snr"] == 12.3
+    assert fits[0].qc["removed"].tolist() == [0, 3] and fits[1].qc["removed"].tolist() == [7]
+    save(fits, str(tmp_path / "fits.json"), raw=False)
+    assert load(str(tmp_path / "fits.json"))[1].qc == {"snr": 12.3, "removed": [7]}
 
 
 #*************#

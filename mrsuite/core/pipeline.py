@@ -26,6 +26,7 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tupl
 import numpy as np
 
 from mrsuite.core.method import Step
+from mrsuite.core.result import FitResult
 
 
 #*******************#
@@ -123,7 +124,8 @@ class Pipeline:
     that went in is the exception - that is a toolbox reporting a measurement alongside
     its output, and the rest is attached to the value under the step's name, readable
     afterwards with ``get_result(name)``; a second step of that name files its own as
-    ``name_2``, and so on.
+    ``name_2``, and so on. A fit carries it on in each result's ``qc``, under the same
+    names.
 
     Args:
         steps (Optional[Iterable[Callable]]): The steps, in order.
@@ -191,8 +193,17 @@ class Pipeline:
 
         A step usually builds a new NIfTI-MRS+ rather than mutating its input, and a new
         one starts with empty metadata. Without this, the step after a measuring one
-        would silently drop what it measured.
+        would silently drop what it measured. A fit hands it on in each result's qc: the
+        batch's to every result, a spectrum's to its own when there is one per spectrum.
         """
+        fits = isinstance(after, list) and after and all(isinstance(f, FitResult) for f in after)
+        if fits and _holds_results(before):
+            for i, fit in enumerate(after):
+                own = _bucket(before, i) if len(after) == len(before) else {}
+                for name, result in {**_bucket(before), **own}.items():
+                    fit.qc.setdefault(name, result)   # the fit's own measure of that name stays
+            return
+
         if after is before or not (_holds_results(before) and _holds_results(after)):
             return
 

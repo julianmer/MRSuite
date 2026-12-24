@@ -50,7 +50,8 @@ class FitResult:
         concentrations (Dict[str, Dict[str, float]]): Scaling -> metabolite -> value.
         uncertainties (Dict[str, Dict[str, float]]): Kind -> metabolite -> value, in the
             units of the matching scaling. 'percentage' is CRLB as a percentage.
-        qc (Dict[str, float]): Scalar quality measures, e.g. SNR, FWHM, MSE.
+        qc (Dict[str, Any]): Quality measures: the method's own, e.g. SNR, FWHM, MSE,
+            and what a pipeline's steps measured before the fit, by step name.
         provenance (List[Dict[str, str]]): How this came about, as NIfTI-MRS
             ProcessingApplied entries: the data's own processing history, then the fit,
             with its program, exact version, basis and options.
@@ -62,7 +63,7 @@ class FitResult:
     metabolites: List[str] = field(default_factory=list)
     concentrations: Dict[str, Dict[str, float]] = field(default_factory=dict)
     uncertainties: Dict[str, Dict[str, float]] = field(default_factory=dict)
-    qc: Dict[str, float] = field(default_factory=dict)
+    qc: Dict[str, Any] = field(default_factory=dict)
     provenance: List[Dict[str, str]] = field(default_factory=list)
     raw: Any = None
 
@@ -184,7 +185,8 @@ def save(results: Sequence[FitResult], path: str, raw: bool = True) -> None:
     """
     Results to a JSON file and, with ``raw``, the methods' own objects pickled beside it,
     as ``path`` + '.pkl'. The JSON reads back without MRSuite; the pickle only where the
-    libraries that made the objects are installed, at the same versions.
+    libraries that made the objects are installed, at the same versions. An array, as a
+    step before the fit may measure, is written as a list.
 
     Each file is written whole or not at all, and the JSON last: where it exists, both
     are complete. The pickle holds the JSON's SHA-256, so a pickle from another save
@@ -195,7 +197,7 @@ def save(results: Sequence[FitResult], path: str, raw: bool = True) -> None:
         path (str): The JSON file.
         raw (bool): Keep the methods' own objects too.
     """
-    content = json.dumps([r.to_dict() for r in results]).encode()
+    content = json.dumps([r.to_dict() for r in results], default=np.ndarray.tolist).encode()
     if raw:
         _write(path + ".pkl", pickle.dumps((hashlib.sha256(content).hexdigest(),
                                             [r.raw for r in results]), pickle.HIGHEST_PROTOCOL))

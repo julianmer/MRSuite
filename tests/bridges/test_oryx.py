@@ -57,13 +57,15 @@ class Ran(Exception):
 def test_relative_folders_are_handed_whole_and_an_earlier_copy_refused(tmp_path, monkeypatch):
     """Oryx runs in its copy of the patient, where folders given relative to the caller did
     not exist; and a second run into the same output met the first one's copy."""
-    def run(code, folder):
+    def run(self, code, folder):
         raise Ran(code, folder)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "K" / "exam_1" / "spectra").mkdir(parents=True)
     (tmp_path / "K" / "exam_1" / "spectra" / "k_act.spar").write_text("")
     monkeypatch.setattr(oryx, "build_spm12", lambda *a, **k: None)
-    monkeypatch.setattr(oryx.toolbox, "run", run)
+    # on the class: undone on the instance, the method stays behind, bound to it, and a
+    # copy of the toolbox for another runtime would run its code here
+    monkeypatch.setattr(type(oryx.toolbox), "run", run)
 
     with pytest.raises(Ran) as ran:
         oryx.maps("K", "out")

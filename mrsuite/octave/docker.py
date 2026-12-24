@@ -17,6 +17,7 @@
 #*************#
 #   imports   #
 #*************#
+import hashlib
 import importlib.util
 import os
 import shutil
@@ -32,6 +33,7 @@ REPO = HERE.parents[1]
 IMAGE = "mrsuite-octave"
 CONTAINER = os.environ.get("MRSUITE_OCTAVE_CONTAINER", "mrsuite-octave")
 DOCKERFILE = HERE / "dockerfile"      # it sits with the shims it serves
+LABEL = "mrsuite.dockerfile"           # what an image was built from, see build
 
 # oct2py exchanges data as .mat files whose absolute paths it embeds in the commands it
 # sends, so the container has to see them at those same paths: the scratch is the repo's,
@@ -87,24 +89,35 @@ def wake() -> bool:
 #***********#
 #   image   #
 #***********#
-def build(force: bool = False, image: str = IMAGE, dockerfile: Path = DOCKERFILE) -> str:
-    """Build an image if it is not already present: Octave's, unless told otherwise.
+def build(force: bool = False, image: str = IMAGE, dockerfile: Path = DOCKERFILE,
+          base: Optional[str] = None) -> str:
+    """Build an image unless the one present was built from this dockerfile: Octave's,
+    unless told otherwise.
+
+    Each build is labelled with a hash of its dockerfile and of the image it builds on, so
+    a changed dockerfile or a rebuilt base rebuilds it. The label is compared rather than
+    rebuilding through Docker's cache every time: a cached build still makes a new image
+    id, and a new id replaces the container, killing the sessions in it.
 
     Args:
-        force: Rebuild even when the image exists.
+        force: Rebuild even when the image is current.
         image: The tag to build.
         dockerfile: Its dockerfile; the folder it sits in is the build context.
+        base: The local image the dockerfile builds on, if any.
 
     Returns:
         The image tag.
     """
-    have = _docker("image", "inspect", image, check=False, timeout=60).returncode == 0
-    if have and not force:
+    made = Path(dockerfile).read_bytes() + (image_id(base).encode() if base else b"")
+    stamp = hashlib.sha256(made).hexdigest()
+    have = _docker("image", "inspect", "-f", f'{{{{index .Config.Labels "{LABEL}"}}}}', image,
+                   check=False, timeout=60)
+    if have.returncode == 0 and have.stdout.strip() == stamp and not force:
         return image
 
     # named explicitly: docker build looks for a capitalised Dockerfile by default
-    _docker("build", "-t", image, "-f", str(dockerfile), str(Path(dockerfile).parent),
-            timeout=3600)
+    _docker("build", "--label", f"{LABEL}={stamp}", "-t", image, "-f", str(dockerfile),
+            str(Path(dockerfile).parent), timeout=3600)
     return image
 
 
@@ -159,9 +172,9 @@ def _is_current() -> bool:
 #**************#
 #   image id   #
 #**************#
-def image_id() -> str:
-    """The current image's id, or '' when it has not been built."""
-    proc = _docker("image", "inspect", "-f", "{{.Id}}", IMAGE, check=False, timeout=60)
+def image_id(image: str = IMAGE) -> str:
+    """An image's id, Octave's unless told otherwise, or '' when it has not been built."""
+    proc = _docker("image", "inspect", "-f", "{{.Id}}", image, check=False, timeout=60)
     return proc.stdout.strip()
 
 
@@ -173,6 +186,7 @@ def start() -> str:
 
     Idempotent: an already-running container is left alone. Returns the container name.
     """
+    build()           # first: a changed dockerfile makes a new image, which the container lacks
     state = _state()
     if state is not None and not _is_current():
         # made from another environment, whose oct2py is elsewhere, or from an image
@@ -185,7 +199,6 @@ def start() -> str:
         _docker("start", CONTAINER, timeout=120)
         return CONTAINER
 
-    build()
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
     # run as the host user, so the .mat files octave writes stay readable outside the
     # container; a bare uid has no passwd entry, hence the explicit HOME

@@ -111,6 +111,34 @@ def test_docker_is_refused_on_windows_with_what_to_do(monkeypatch):
             resolve("docker")
 
 
+#******************************************#
+#   an image is rebuilt when it is stale   #
+#******************************************#
+def test_an_image_is_rebuilt_when_its_dockerfile_or_its_base_changes(monkeypatch, tmp_path):
+    """An image was built only when absent, so a changed dockerfile kept the old one."""
+    labels, built, ids = {}, [], {"base": "sha256:1"}
+
+    def run(*args, **kwargs):
+        if args[0] == "build":
+            built.append(args[args.index("-t") + 1])
+            labels[built[-1]] = args[args.index("--label") + 1].partition("=")[2]
+            return subprocess.CompletedProcess(args, 0, "", "")
+        return subprocess.CompletedProcess(args, 0 if args[-1] in labels else 1,
+                                           labels.get(args[-1], ""), "")
+
+    monkeypatch.setattr(docker, "_docker", run)
+    monkeypatch.setattr(docker, "image_id", lambda image=docker.IMAGE: ids[image])
+    dockerfile = tmp_path / "dockerfile"
+    dockerfile.write_text("FROM base\n")
+    make = lambda: docker.build(image="layer", dockerfile=dockerfile, base="base")
+    make(), make()                                    # built once, then current
+    dockerfile.write_text("FROM base\nRUN true\n")
+    make()
+    ids["base"] = "sha256:2"
+    make()
+    assert built == ["layer"] * 3
+
+
 #*************#
 #   session   #
 #*************#

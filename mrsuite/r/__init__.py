@@ -100,7 +100,7 @@ def run(job: Dict[str, Any], folder: str, runtime: Optional[str] = None,
         image = docker.build(image=IMAGE, dockerfile=Path(HERE) / "dockerfile")
         if layer:
             image = docker.build(image=f"{IMAGE}-{layer}",
-                                 dockerfile=Path(HERE) / f"dockerfile.{layer}")
+                                 dockerfile=Path(HERE) / f"dockerfile.{layer}", base=IMAGE)
         # as the host user, so what R writes stays the caller's; a bare uid has no HOME
         command = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
                    "-e", "HOME=/tmp", *docker.mounts(), image] + command

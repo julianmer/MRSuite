@@ -139,14 +139,18 @@ def maps(patient: str, output: str, fcsf: float = 0.3, snr: float = 8.0, fwhm: f
         Maps: The maps, the voxels kept per metabolite, and how they were made.
 
     Raises:
-        ValueError: A folder not in Oryx's layout.
+        ValueError: A folder not in Oryx's layout, or an output that holds it already.
     """
+    patient, output = os.path.abspath(patient), os.path.abspath(output)    # Oryx runs in copy
     spectra = os.path.join(patient, "exam_1", "spectra")
     acts = sorted(glob.glob(os.path.join(spectra, "*_act.spar")))
     if not acts:
         raise ValueError(f"{patient} is not in Oryx's layout: no exam_1/spectra/*_act.spar")
-    name = os.path.basename(os.path.normpath(patient))
+    name = os.path.basename(patient)
     copy = os.path.join(output, name)
+    if os.path.exists(copy):
+        raise ValueError(f"{output} holds {name} already, an earlier run's copy or the patient "
+                         f"itself: give another output")
     shutil.copytree(patient, copy)
     spectra = os.path.join(copy, "exam_1", "spectra")
     spar = os.path.basename(acts[0])

@@ -117,3 +117,36 @@ def test_the_svs_demo_gives_the_same_in_matlab(tmp_path):
 def test_an_mrsi_experiment_is_refused_in_one_line():
     with pytest.raises(ValueError, match="MRS4Brain's MRSI does not run under Octave"):
         mrs4brain.quantify(str(MRSI), 20, 21, "basis.BASIS")
+
+
+#**************************************************************************************************#
+#                                            Class Ran                                             #
+#**************************************************************************************************#
+#                                                                                                  #
+# MRS4Brain reached, with what it was handed.                                                      #
+#                                                                                                  #
+#**************************************************************************************************#
+class Ran(Exception):
+    """MRS4Brain reached, with what it was handed."""
+
+
+#********************#
+#   relative paths   #
+#********************#
+def test_relative_config_and_output_are_handed_whole(tmp_path, monkeypatch):
+    """MRS4Brain changes folder as it goes: a configuration given relative to the caller was
+    not found, and an output so given landed inside the one it moved to."""
+    def run(code, *args, **kwargs):
+        raise Ran(code)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "study" / "1").mkdir(parents=True)
+    (tmp_path / "study" / "1" / "acqp").write_text("##$ACQ_dim=1\n")
+    (tmp_path / "mine.mat").write_text("")
+    monkeypatch.setattr(mrs4brain.toolbox, "run", run)
+
+    with pytest.raises(Ran) as ran:
+        mrs4brain.quantify("study", 1, 2, "basis.BASIS", config="mine.mat", output="out")
+    code = ran.value.args[0]
+    assert f"load('{tmp_path / 'mine.mat'}')" in code
+    assert f"SVSClass('{tmp_path / 'out'}'" in code
+

@@ -105,7 +105,7 @@ def compile_basis(basis: Union[str, Path], out: Union[str, Path], te: float,
             basis on the data's grid. More points than the basis has is refused.
 
     Returns:
-        str: The path written.
+        str: The path written, in full: a config takes a relative one as inside MRS-Sim.
     """
     try:
         from fsl_mrs.utils import mrs_io
@@ -151,7 +151,7 @@ def compile_basis(basis: Union[str, Path], out: Union[str, Path], te: float,
     part = f"{out}.{os.getpid()}.part"
     scipy_io.savemat(part, {"metabolites": metabolites, "header": header}, appendmat=False)
     os.replace(part, out)
-    return str(out)
+    return os.path.abspath(out)
 
 
 #***********#
@@ -223,7 +223,7 @@ def distributions(samples: Dict[str, np.ndarray], folder: Union[str, Path],
     n = {len(np.ravel(v)) for v in samples.values()}
     if len(n) != 1:
         raise ValueError(f"every parameter needs the same number of samples, not {sorted(n)}")
-    folder = Path(folder)
+    folder = Path(os.path.abspath(folder))         # MRS-Sim runs from its own checkout
     for own in ("parameters", "fits"):                  # only what an earlier call wrote
         shutil.rmtree(folder / own, ignore_errors=True)
     for i in range(n.pop()):

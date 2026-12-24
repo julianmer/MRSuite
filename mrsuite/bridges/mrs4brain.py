@@ -79,9 +79,9 @@ def quantify(study: str, metabolite: int, water: int, basis: Any, config: Option
                          f"MRS4Brain's MRSI does not run under Octave, only its SVS")
     shipped = os.path.join(toolbox.root, "Others", "SVS_config", f"{config}.mat")
     config = os.path.join(toolbox.root, "Others", "SVS_parameters.mat") if config is None \
-        else shipped if os.path.isfile(shipped) else config
+        else shipped if os.path.isfile(shipped) else os.path.abspath(config)
     lcmodel = binaries.resolve_executable()
-    folder = output or scratch("mrs4brain_")
+    folder = os.path.abspath(output) if output else scratch("mrs4brain_")   # MRS4Brain cds
     os.makedirs(folder, exist_ok=True)
     # MRS4Brain runs LCModel from its configured folder, as ./lcmodel there on macOS and by
     # the shim's mapping of its developers' path on Linux

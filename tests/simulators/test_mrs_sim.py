@@ -174,6 +174,23 @@ def test_a_dot_basis_compiles_to_mrs_sims_own_mat(tmp_path):
                               te=30.0)
 
 
+#********************#
+#   relative paths   #
+#********************#
+def test_relative_paths_are_where_the_caller_is(tmp_path, monkeypatch):
+    """MRS-Sim runs from its own checkout and reads a config's relative basis inside it: a
+    compiled basis came back relative, and the distributions were written in MRS-Sim."""
+    monkeypatch.chdir(tmp_path)
+    mat = mrs_sim.compile_basis(BASIS_2016, "challenge.mat", te=30.0, points=2048)
+    assert mat == str(tmp_path / "challenge.mat")
+    assert set(mrs_sim.basis({"PM_basis_set": mat, "metabolites": ["NAA"]})) == {"NAA"}
+
+    rng = np.random.default_rng(0)
+    samples = {"NAA": rng.lognormal(0.5, 0.1, 40), "snr": rng.normal(100, 5, 40)}
+    copula = mrs_sim.distributions(samples, "fitted")
+    assert all(Path(path).is_relative_to(tmp_path / "fitted") for path in copula.values())
+
+
 #************#
 #   recipe   #
 #************#

@@ -39,6 +39,40 @@ def test_a_folder_in_another_layout_is_refused_in_one_line(tmp_path):
         oryx.maps(str(tmp_path), str(tmp_path / "out"))
 
 
+#**************************************************************************************************#
+#                                            Class Ran                                             #
+#**************************************************************************************************#
+#                                                                                                  #
+# Oryx reached, with what it was handed.                                                           #
+#                                                                                                  #
+#**************************************************************************************************#
+class Ran(Exception):
+    """Oryx reached, with what it was handed."""
+
+
+#********************#
+#   relative paths   #
+#********************#
+def test_relative_folders_are_handed_whole_and_an_earlier_copy_refused(tmp_path, monkeypatch):
+    """Oryx runs in its copy of the patient, where folders given relative to the caller did
+    not exist; and a second run into the same output met the first one's copy."""
+    def run(code, folder):
+        raise Ran(code, folder)
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "K" / "exam_1" / "spectra").mkdir(parents=True)
+    (tmp_path / "K" / "exam_1" / "spectra" / "k_act.spar").write_text("")
+    monkeypatch.setattr(oryx, "build_spm12", lambda *a, **k: None)
+    monkeypatch.setattr(oryx.toolbox, "run", run)
+
+    with pytest.raises(Ran) as ran:
+        oryx.maps("K", "out")
+    code, folder = ran.value.args
+    assert folder == str(tmp_path / "out" / "K")
+    assert str(tmp_path / "out" / "K" / "exam_1" / "spectra") in code
+    with pytest.raises(ValueError, match="holds K already"):
+        oryx.maps("K", "out")
+
+
 #**********#
 #   maps   #
 #**********#

@@ -19,6 +19,7 @@
 #*************#
 import hashlib
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -161,12 +162,15 @@ def mounts() -> List[str]:
 def _is_current() -> bool:
     """Whether the existing container runs the current image and sees every path this
     environment needs."""
-    proc = _docker("inspect", "-f",
-                   "{{.Image}} {{range .Mounts}}{{.Source}}:{{.Destination}}"
-                   "{{if not .RW}}:ro{{end}} {{end}}",
-                   CONTAINER, check=False, timeout=60)
-    have = proc.stdout.split()
-    return bool(have) and have[0] == image_id() and set(mounts()[1::2]) <= set(have[1:])
+    proc = _docker("inspect", "-f", "{{.Image}} {{json .Mounts}}", CONTAINER, check=False,
+                   timeout=60)
+    if proc.returncode != 0:
+        return False
+    # as JSON: a path may hold a space
+    image, _, listed = proc.stdout.partition(" ")
+    have = {f"{m['Source']}:{m['Destination']}" + ("" if m["RW"] else ":ro")
+            for m in json.loads(listed)}
+    return image == image_id() and set(mounts()[1::2]) <= have
 
 
 #**************#

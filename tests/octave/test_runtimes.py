@@ -139,6 +139,25 @@ def test_an_image_is_rebuilt_when_its_dockerfile_or_its_base_changes(monkeypatch
     assert built == ["layer"] * 3
 
 
+#**********************************************#
+#   a mount with a space keeps the container   #
+#**********************************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_container_mounting_a_path_with_a_space_is_kept(monkeypatch, tmp_path):
+    """The mounts were read split on spaces, so such a path never matched, and every session
+    removed the container, killing the sessions in it."""
+    folder = tmp_path / "with space"
+    folder.mkdir()
+    monkeypatch.setattr(docker, "CONTAINER", "mrsuite-octave-test-space")
+    monkeypatch.setattr(docker, "mounts", lambda: ["-v", f"{folder}:{folder}"])
+    docker.stop(remove=True)                          # left by an aborted run
+    try:
+        docker.start()
+        assert docker._is_current()
+    finally:
+        docker.stop(remove=True)
+
+
 #*************#
 #   session   #
 #*************#

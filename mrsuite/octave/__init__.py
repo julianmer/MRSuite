@@ -322,6 +322,10 @@ def build_spm12(spm_root: str, runtime: Optional[str] = None) -> str:
     beside the code that calls it, in the checkout (a class's private folder among them,
     so they cannot live elsewhere). Nothing of SPM's is changed; what is built is new files.
 
+    For MATLAB, SPM12 ships them for Intel Macs, Linux and Windows. Where it ships none, on
+    Apple silicon, the same Makefile builds them with MATLAB's mex, under MATLAB's extension,
+    so they sit beside Octave's without touching them.
+
     SPM12's C is older than C23, which GCC 15 compiles by default and which makes ``bool``
     a keyword, so it is compiled as GNU C17, on top of the flags mkoctfile would use.
 
@@ -332,7 +336,7 @@ def build_spm12(spm_root: str, runtime: Optional[str] = None) -> str:
     Args:
         spm_root (str): An SPM12 checkout.
         runtime (Optional[str]): 'local', 'docker', 'matlab' or 'auto'; where it is
-            compiled (for MATLAB nothing is: SPM12 ships its MEX files).
+            compiled.
 
     Returns:
         The checkout, built.
@@ -341,9 +345,16 @@ def build_spm12(spm_root: str, runtime: Optional[str] = None) -> str:
         RuntimeError: If the build fails.
     """
     which = resolve_runtime(runtime)
-    if which == "matlab":                       # SPM12 ships MATLAB's MEX files
-        return spm_root
     src = os.path.join(spm_root, "src")
+    if which == "matlab":
+        ext, script = matlab.mex()
+        if not os.path.exists(os.path.join(spm_root, f"spm_bsplinc.{ext}")):
+            proc = subprocess.run(["make", f"MEXEXT={ext}", f"MEXBIN={script}", "install"],
+                                  capture_output=True, text=True, cwd=src, timeout=3600)
+            if proc.returncode != 0 or not os.path.exists(
+                    os.path.join(spm_root, f"spm_bsplinc.{ext}")):
+                raise RuntimeError(f"SPM12's MEX build failed (matlab):\n{proc.stderr[-2000:]}")
+        return spm_root
     marker, tag = os.path.join(src, ".mrsuite-platform"), platform_tag(which)
     built = os.path.exists(os.path.join(spm_root, "spm_bsplinc.mex"))
     if built and os.path.exists(marker):

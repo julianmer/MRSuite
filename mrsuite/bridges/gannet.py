@@ -30,7 +30,7 @@ from mrsuite.core.result import FitResult
 from mrsuite.octave import build_spm12, scratch
 from mrsuite.octave.toolbox import Toolbox
 
-toolbox = Toolbox("gannet", "Gannet", shims="gannet", drivers="gannet")
+toolbox = Toolbox("gannet", "Gannet", shims="gannet", drivers=("gannet", "platform"))
 
 # Gannet's own names for what it reports per metabolite, as MRSuite files them: water-scaled
 # institutional units, the ratio to creatine, then GannetQuantify's tissue corrections

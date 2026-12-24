@@ -16,6 +16,8 @@
 #*************#
 #   imports   #
 #*************#
+import copy
+import json
 import os
 import textwrap
 
@@ -53,6 +55,33 @@ def test_the_svs_demo_through_preprocessing_and_lcmodel(tmp_path):
     assert entry["Program"] == "MRS4Brain" and entry["Version"].endswith("364e12e")
     assert '"fid-a"' in entry["Details"] and '"lcmodel"' in entry["Details"]
     assert any(tmp_path.rglob("*.mat")), "its experiment saved where asked"
+
+
+#*******************************#
+#   the bridge runs in matlab   #
+#*******************************#
+@needs_matlab
+@pytest.mark.skipif(not SVS.is_dir(), reason="mrs4brain not fetched")
+def test_the_bridge_gives_the_svs_demo_in_matlab(tmp_path, monkeypatch):
+    """The bridge under MATLAB, which draws no progress dialog without a window and says
+    MACA64 on Apple silicon, where MRS4Brain runs LCModel only on the platforms it knows:
+    the values of MRS4Brain run on its own in MATLAB."""
+    pytest.importorskip("matlab.engine")
+    toolbox = copy.copy(mrs4brain.toolbox)
+    toolbox._runtime, toolbox._octave = "matlab", None
+    monkeypatch.setattr(mrs4brain, "toolbox", toolbox)
+    try:
+        result, = mrs4brain.quantify(str(SVS / "20240306_153617_SPECIAL"), 12, 11,
+                                    str(SVS / "14p1T_SPECIAL_SVS_TE9ms_Demo.BASIS"),
+                                    config="Demo_SVS_14p1T_SPECIAL", output=str(tmp_path))
+    finally:
+        if toolbox._octave is not None:
+            toolbox.octave.exit()
+    mm = result.conc("molarity")
+
+    assert (mm["NAA+NAAG"], mm["Glu+Gln"], mm["Cr+PCr"]) == \
+        pytest.approx((12.438, 16.099, 10.584), abs=5e-3)
+    assert json.loads(result.provenance[0]["Details"])["runtime"]["runtime"] == "matlab"
 
 
 #************#

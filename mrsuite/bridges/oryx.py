@@ -30,7 +30,8 @@ from mrsuite.core import provenance
 from mrsuite.octave import build_spm12
 from mrsuite.octave.toolbox import Toolbox
 
-toolbox = Toolbox("oryx-mrsi", "Oryx-MRSI", shims="oryx", front=("spm12",))
+toolbox = Toolbox("oryx-mrsi", "Oryx-MRSI", shims="oryx", drivers=("oryx", "platform"),
+                  front=("spm12",))
 
 # the GUI's pre-defined maps and the ppm each is drawn at (Oryx.m, lines 948 and 949)
 METABOLITES = {"Cr+PCr": 3.03, "Glu+Gln": 2.25, "GPC+PCh": 3.2, "Ins": 3.52, "Lac": 1.3,

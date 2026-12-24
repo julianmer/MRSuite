@@ -30,7 +30,7 @@ from mrsuite.core.method import method
 from mrsuite.octave.toolbox import Toolbox
 
 PROGRAM = "Wat_Lip_Removal_L2"
-toolbox = Toolbox("wat-lip-removal-l2", PROGRAM, drivers="wat_lip_l2")
+toolbox = Toolbox("wat-lip-removal-l2", PROGRAM, drivers=("wat_lip_l2",))
 
 
 #*************#

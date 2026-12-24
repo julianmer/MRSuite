@@ -266,15 +266,28 @@ def test_spm12_is_built_again_for_a_runtime_it_was_not_built_for(tmp_path, monke
     assert (tmp_path / "src" / ".mrsuite-platform").read_text() == "linux-x86_64-octave10\n"
 
 
-#*******************************#
-#   spm12 as it is for matlab   #
-#*******************************#
-def test_spm12_is_taken_as_it_is_for_matlab(tmp_path, monkeypatch):
-    """SPM12 ships MATLAB's MEX files; under MATLAB it was built for Octave all the same,
-    and on a machine without Octave that failed."""
+#**********************#
+#   spm12 for matlab   #
+#**********************#
+def test_spm12_is_built_for_matlab_only_where_it_ships_none(tmp_path, monkeypatch):
+    """SPM12 ships MATLAB's MEX files but Apple silicon's: there its Makefile builds them
+    with MATLAB's mex, under MATLAB's extension, and never Octave's build."""
     import mrsuite.octave as octave
 
+    (tmp_path / "src").mkdir()
+    builds = []
+
+    def make(cmd, **kwargs):
+        builds.append((cmd, kwargs["cwd"]))
+        (tmp_path / "spm_bsplinc.mexmaca64").write_text("built")
+        return type("Done", (), {"returncode": 0, "stderr": ""})()
+
     monkeypatch.setattr(octave, "resolve_runtime", lambda runtime=None: "matlab")
-    monkeypatch.setattr(octave.subprocess, "run", lambda *a, **k: pytest.fail("built"))
+    monkeypatch.setattr(octave.matlab, "mex", lambda: ("mexmaca64", "/matlab/bin/mex"))
+    monkeypatch.setattr(octave.subprocess, "run", make)
 
     assert octave.build_spm12(str(tmp_path), runtime="matlab") == str(tmp_path)
+    octave.build_spm12(str(tmp_path), runtime="matlab")   # built for this MATLAB already
+
+    assert builds == [(["make", "MEXEXT=mexmaca64", "MEXBIN=/matlab/bin/mex", "install"],
+                       str(tmp_path / "src"))]

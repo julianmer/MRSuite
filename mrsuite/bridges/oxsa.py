@@ -30,7 +30,7 @@ from mrsuite.core.result import FitResult
 from mrsuite.octave.toolbox import Toolbox
 
 # OXSA's repository holds its toolbox under main/, beside its sample data and a compiled GUI
-toolbox = Toolbox("oxsa", "OXSA", drivers="oxsa", within="main")
+toolbox = Toolbox("oxsa", "OXSA", drivers=("oxsa",), within="main")
 
 
 #************#

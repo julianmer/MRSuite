@@ -18,8 +18,10 @@
 #*************#
 #   imports   #
 #*************#
+import os
 from collections.abc import Mapping
-from typing import Any, Optional
+from functools import lru_cache
+from typing import Any, Optional, Tuple
 
 import numpy as np
 
@@ -86,6 +88,26 @@ def to_matlab(value: Any) -> Any:
     if callable(getattr(value, "to_dict", None)):              # NIfTI-MRS' Hdr_Ext
         return to_matlab(value.to_dict())
     raise TypeError(f"cannot pass a {type(value).__name__} to MATLAB")
+
+
+#*********#
+#   mex   #
+#*********#
+@lru_cache(maxsize=None)
+def mex() -> Tuple[str, str]:
+    """
+    This MATLAB's MEX extension and its mex script, asked of MATLAB itself.
+
+    Returns:
+        Tuple[str, str]: The extension, e.g. 'mexmaca64', and the script's path.
+    """
+    import matlab.engine
+
+    engine = matlab.engine.start_matlab("-nodesktop -nosplash")
+    try:
+        return engine.mexext(), os.path.join(engine.matlabroot(), "bin", "mex")
+    finally:
+        engine.quit()
 
 
 #*****************#

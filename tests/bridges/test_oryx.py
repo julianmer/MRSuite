@@ -16,6 +16,7 @@
 #*************#
 #   imports   #
 #*************#
+import copy
 import shutil
 import textwrap
 
@@ -90,6 +91,34 @@ def test_k01_to_its_metabolite_maps(tmp_path):
     entry = maps.provenance[0]
     assert entry["Program"] == "Oryx-MRSI" and entry["Version"].endswith("0b6ae5e")
     assert '"spm12"' in entry["Details"]
+
+
+#*************************************#
+#   its session stands in in matlab   #
+#*************************************#
+@needs_matlab
+def test_its_session_reports_progress_and_names_a_platform_spm12_knows_in_matlab():
+    """Oryx's segmentation reports progress on the GUI's figure, which MATLAB draws only in
+    a visible window, and SPM12 refuses Apple silicon's MACA64: its MATLAB session takes
+    both, with SPM12 built for that MATLAB."""
+    pytest.importorskip("matlab.engine")
+    from mrsuite.octave import build_spm12
+
+    toolbox = copy.copy(oryx.toolbox)
+    toolbox._runtime, toolbox._octave = "matlab", None
+    build_spm12(str(externals.ensure("spm12")), runtime="matlab")
+    try:
+        toolbox.octave.eval("d = uiprogressdlg([], 'Message', 'wait', 'Title', 'Segmentation'); "
+                            "d.Value = 0.5; mrsuite_value = d.Value; "
+                            "mrsuite_filesys = spm_platform('filesys'); "
+                            "mrsuite_mex = which('spm_bsplinc'); mrsuite_ext = mexext;")
+        value, filesys, mex, ext = (toolbox.octave.pull(f"mrsuite_{name}")
+                                    for name in ("value", "filesys", "mex", "ext"))
+    finally:
+        toolbox.octave.exit()
+
+    assert (value, filesys) == (0.5, "unx")
+    assert mex.endswith(f"spm_bsplinc.{ext}"), "a MEX file of this MATLAB's"
 
 
 #************#

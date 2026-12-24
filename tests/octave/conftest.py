@@ -17,7 +17,6 @@
 #   imports   #
 #*************#
 import json
-import os
 import pathlib
 import subprocess
 import tempfile
@@ -28,7 +27,7 @@ import numpy as np
 import pytest
 
 from mrsuite import externals
-from mrsuite.octave import shim_path
+from mrsuite.octave import build_spm12, shim_path
 
 from tests.conftest import MATLAB
 
@@ -103,16 +102,8 @@ COMPUTER = """
 #**********************#
 @lru_cache(maxsize=None)
 def spm12_for_matlab():
-    """SPM12 with MEX files for this MATLAB. It ships them for Intel Macs, Linux and
-    Windows; for Apple silicon's (mexmaca64) its own Makefile builds them with MATLAB's mex,
-    beside its code in the checkout, all but its EEG/MEG externals' (as for Octave)."""
-    spm, bindir = externals.path("spm12"), pathlib.Path(os.path.realpath(MATLAB)).parent
-    mexext = subprocess.run([bindir / "mexext"], capture_output=True, text=True,
-                            check=True).stdout.strip()
-    if not (spm / f"spm_bsplinc.{mexext}").exists():
-        subprocess.run(["make", f"MEXEXT={mexext}", f"MEXBIN={bindir / 'mex'}", "install"],
-                       cwd=spm / "src", capture_output=True, check=True)
-    return spm
+    """SPM12 with MEX files for this MATLAB, as the bridges build it."""
+    return build_spm12(str(externals.path("spm12")), runtime="matlab")
 
 
 #****************#

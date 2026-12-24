@@ -41,15 +41,17 @@ class Toolbox:
     toolbox's calls only. The toolbox's folder goes on recursively, as its installation
     says; other externals it needs go in front of it (``front``, their top folder only, as
     SPM12 asks) or behind it (``behind``, recursively). MRSuite's own MATLAB code for a
-    toolbox (``drivers/<name>``) goes on under every runtime; the shims only under Octave,
-    since MATLAB has what they stand in for. Figures are drawn off screen, by gnuplot where
+    toolbox (``drivers/<name>``) goes on under every runtime, and with it what stands in for
+    a window or a platform in MATLAB too; the shims only under Octave, since MATLAB has what
+    they stand in for. Figures are drawn off screen, by gnuplot where
     Octave has it, which prints without a display.
 
     Args:
         external (str): The toolbox, a key of ``externals.REGISTRY``.
         program (str): Its own name, for provenance.
         shims (Optional[str]): Its folder of scoped shims, if it has one.
-        drivers (Optional[str]): Its folder of MRSuite's MATLAB code, if it has one.
+        drivers (Sequence[str]): Its folders of MRSuite's MATLAB code, ``platform`` among
+            them where it or SPM12 asks which platform it runs on.
         front (Sequence[str]): Externals to put in front of it, their top folder only.
         behind (Sequence[str]): Externals to put behind it, recursively.
         within (str): The folder of its repository that is the toolbox, where the
@@ -62,11 +64,11 @@ class Toolbox:
     #   init   #
     #**********#
     def __init__(self, external: str, program: str, shims: Optional[str] = None,
-                 drivers: Optional[str] = None, front: Sequence[str] = (),
+                 drivers: Sequence[str] = (), front: Sequence[str] = (),
                  behind: Sequence[str] = (), within: str = "", runtime: Optional[str] = None,
                  verbose: bool = False):
         self.external, self.program, self.within = external, program, within
-        self.shims, self.drivers = shims, drivers
+        self.shims, self.drivers = shims, tuple(drivers)
         self.front, self.behind = tuple(front), tuple(behind)
         self._runtime, self._verbose = runtime, verbose
         self._octave = None
@@ -92,8 +94,8 @@ class Toolbox:
                 octave.eval(f"addpath(genpath('{externals.ensure(name)}'), '-end');")
             for name in self.front:
                 octave.eval(f"addpath('{externals.ensure(name)}');")
-            if self.drivers:
-                octave.eval(f"addpath('{os.path.join(HERE, 'drivers', self.drivers)}');")
+            for name in self.drivers:
+                octave.eval(f"addpath('{os.path.join(HERE, 'drivers', name)}');")
             if self.shims and not self.matlab:
                 octave.eval(f"addpath('{os.path.join(shim_path(), self.shims)}');")
             octave.eval("set(0, 'defaultfigurevisible', 'off');")

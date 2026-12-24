@@ -5,7 +5,7 @@ classdef mrsuite_progress_dialog < handle
 % Cancelable, ShowPercentage, CancelRequested, Icon), set from name-value pairs, which
 % toolbox code sets, reads and deletes; nothing is drawn.
 %
-% Part of MRSuite's Octave compatibility shims.
+% MRSuite's driver code for Oryx, on the path under every runtime.
 
     properties
         Value = 0; Message = ''; Title = ''; Indeterminate = 'off';

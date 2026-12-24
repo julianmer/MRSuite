@@ -29,7 +29,8 @@ from mrsuite.core.result import FitResult
 from mrsuite.octave import scratch
 from mrsuite.octave.toolbox import Toolbox
 
-toolbox = Toolbox("mrs4brain", "MRS4Brain", shims="mrs4brain", behind=("fid-a",),
+toolbox = Toolbox("mrs4brain", "MRS4Brain", shims="mrs4brain",
+                  drivers=("mrs4brain", "platform"), behind=("fid-a",),
                   within="MRS4BRAIN_toolbox")
 
 
@@ -89,7 +90,9 @@ def quantify(study: str, metabolite: int, water: int, basis: Any, config: Option
     os.symlink(lcmodel, os.path.join(programs, "lcmodel"))
     name = os.path.basename(os.path.normpath(study))
     steps = ("create_Bruker_rawstudy", "preprocessing_SVS_FidA", "SVS_quantification")
-    # each step catches its own errors and hands back what went wrong, empty when nothing did
+    # each step catches its own errors and hands back what went wrong, empty when nothing did;
+    # of the progress dialog it is handed it only sets a message and a value, so a struct
+    # stands in, as MATLAB draws one only in a visible window
     run = "".join(f"msg = svs.{s}(prog); if any(~cellfun(@isempty, msg)), "
                   f"error('MRS4Brain {s}: %s', "
                   f"strjoin(cellfun(@char, msg, 'UniformOutput', false), '; ')); end; "
@@ -103,7 +106,7 @@ def quantify(study: str, metabolite: int, water: int, basis: Any, config: Option
                        'expnb', {{{int(water)}, {int(metabolite)}}}, ...
                        'exp_name', {{'{name}_{int(water)}', '{name}_{int(metabolite)}'}}, ...
                        'ref_bool', {{true, false}}, 'met_bool', {{false, true}});
-            prog = uiprogressdlg([], 'Title', 'SVS');
+            prog = struct('Message', '', 'Value', 0);
             svs = SVSClass('{folder}', 'mrsuite', s, p);
             {run}
             mrsuite_names = cellstr(svs.Met_names);

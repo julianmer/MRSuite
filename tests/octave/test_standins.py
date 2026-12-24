@@ -22,6 +22,7 @@ import os
 import pytest
 
 from mrsuite.octave import shim_path
+from mrsuite.octave.toolbox import HERE
 from tests.conftest import needs_octave
 from tests.octave.conftest import run_octave
 
@@ -34,6 +35,14 @@ pytestmark = needs_octave
 def scope(name: str) -> str:
     """Octave code putting a toolbox's scoped shims in front, as its session does."""
     return f"addpath('{os.path.join(shim_path(), name)}');\n"
+
+
+#************#
+#   driver   #
+#************#
+def driver(name: str) -> str:
+    """Octave code putting one of MRSuite's driver folders on, as a toolbox's session does."""
+    return f"addpath('{os.path.join(HERE, 'drivers', name)}');\n"
 
 
 #**********#
@@ -135,7 +144,7 @@ def test_array2table_names_the_columns_and_counts_the_names():
 #   releases   #
 #**************#
 def test_release_errors_and_progress_answer_as_matlabs():
-    out = run_octave("""
+    out = run_octave(driver("oryx") + """
         try, error('mine:id', 'went wrong'); catch err, end
         d = uiprogressdlg([], 'Title', 'Segmentation', 'Message', 'wait');
         d.Value = 0.5;
@@ -212,7 +221,7 @@ def test_oryx_textread_skips_blank_lines_as_matlabs(tmp_path):
 #***************#
 def test_mrs4brain_strings_numbers_and_files_answer_as_matlabs(tmp_path):
     saved = tmp_path / "saved.mat"
-    out = run_octave(scope("mrs4brain") + f"""
+    out = run_octave(scope("mrs4brain") + driver("mrs4brain") + driver("platform") + f"""
         line = 'Signal' + newline;
         x = 3;
         save('{saved}', 'x');
@@ -245,7 +254,7 @@ def test_mrs4brain_computer_is_a_mac_it_knows_on_apple_silicon(tmp_path):
     (tmp_path / "ismac.m").write_text("function t = ismac()\n  t = true;\nend\n")
     (tmp_path / "system.m").write_text(
         "function [s, out] = system(varargin)\n  s = 0; out = sprintf('arm64\\n');\nend\n")
-    out = run_octave(scope("mrs4brain") + f"""
+    out = run_octave(driver("platform") + f"""
         addpath('{tmp_path}');
         out = struct('computer', computer());
     """)

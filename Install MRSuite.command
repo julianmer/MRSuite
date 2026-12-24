@@ -39,8 +39,16 @@ curl -fL --progress-bar -o "$MAMBA" \
 chmod +x "$MAMBA"
 
 echo "2/5  Python, FSL-MRS, Octave and R, into $ENVIRONMENT"
-"$MAMBA" create --yes --root-prefix "$HOME_MRSUITE/micromamba" --prefix "$ENVIRONMENT" \
-    --file environment.yml
+WITHOUT_FSL=""
+if ! "$MAMBA" create --yes --root-prefix "$HOME_MRSUITE/micromamba" --prefix "$ENVIRONMENT" \
+        --file environment.yml; then
+    # FSL's own server, down for days at a time, would take everything else with it
+    echo "Trying again without FSL-MRS, in case FSL's server is what cannot be reached"
+    WITHOUT_FSL="$HOME_MRSUITE/environment-without-fsl.yml"
+    grep -v fslconda environment.yml > "$WITHOUT_FSL"
+    "$MAMBA" create --yes --root-prefix "$HOME_MRSUITE/micromamba" --prefix "$ENVIRONMENT" \
+        --file "$WITHOUT_FSL"
+fi
 
 echo "3/5  spant, built by R (a few minutes)"       # the version mrsuite/r/dockerfile pins
 # conda's R links Fortran from the folder of the gfortran it was built with, which a newer
@@ -65,3 +73,7 @@ run mrsuite-gui --check
 
 echo "
 MRSuite is installed: open it from Applications, as any app."
+if [ -n "$WITHOUT_FSL" ]; then
+    echo "FSL-MRS is not: FSL's server could not be reached. Open this file again once it can
+be, to install MRSuite anew with it."
+fi

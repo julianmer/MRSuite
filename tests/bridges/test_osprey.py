@@ -699,9 +699,9 @@ files_nii = {t1}; file_stat = ''; outputFolder = '{out}';
 MM = OSPREY_ROOT / "exampledata" / "sdat" / "UnEdited_with_MM_data"
 
 
-#******************************************#
+#********************************************#
 #   its session names a platform in matlab   #
-#******************************************#
+#********************************************#
 def test_its_session_names_a_platform_spm12_knows_in_matlab():
     """SPM12, which Osprey's segmentation runs, refuses Apple silicon's MACA64 in MATLAB;
     Osprey's session names the platform as SPM12 knows it, and Osprey's own LCModel choice
@@ -721,6 +721,29 @@ def test_its_session_names_a_platform_spm12_knows_in_matlab():
 
     assert filesys == ("win" if sys.platform == "win32" else "unx")
     assert os_name == {"darwin": "macos", "win32": "win"}.get(sys.platform, "unix")
+
+
+#***********************************************#
+#   its session tells matlab its own platform   #
+#***********************************************#
+def test_its_session_tells_matlab_its_own_platform_in_matlab(tmp_path):
+    """The stand-in naming the platform as SPM12 knows it told MATLAB's own code so too, and
+    on Apple silicon exportapp then looked for an Intel window to draw in, and failed."""
+    pytest.importorskip("matlab.engine")
+    from mrsuite.bridges import osprey
+
+    session = osprey.OspreyBridge(runtime="matlab").octave
+    try:
+        session.eval(f"f = figure('Visible', 'off'); axes(uipanel(f)); plot(1:3); "
+                     f"exportapp(f, '{tmp_path / 'page.pdf'}'); close(f); "
+                     f"mrsuite_arch = computer('arch');")
+        arch = session.pull("mrsuite_arch")
+    finally:
+        session.exit()
+
+    assert (tmp_path / "page.pdf").stat().st_size > 0
+    assert arch == {"darwin": "maci64", "win32": "pcwin64"}.get(sys.platform, "glnxa64"), \
+        "the toolboxes still told the platform they know"
 
 
 #***********************#

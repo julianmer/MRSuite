@@ -67,7 +67,7 @@ The GUI writes its graphs out the same way.
 ```python
 from mrsuite.report import report
 
-print(report(spectra, fits))                # or report(spectra, fits, path="report.md")
+print(report(spectra, fits["LCModel"]))     # or with path="report.md"
 ```
 
 `report` writes the MRSinMRS checklist (Lin et al., NMR Biomed 2021) item by item from what the

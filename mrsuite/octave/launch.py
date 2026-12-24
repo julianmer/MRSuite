@@ -19,6 +19,17 @@ import os
 import signal
 import subprocess
 import sys
+from typing import Any, Callable
+
+
+#*************#
+#   passing   #
+#*************#
+def _passing(container: str, pid: str, name: str) -> Callable[..., Any]:
+    """A signal handler sending Octave the signal ``name``, by its pid file in the container."""
+    return lambda *_: subprocess.run(
+        ["docker", "exec", container, "sh", "-c", f'kill -{name} "$(cat "$0")"', pid],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 #**********#
@@ -33,10 +44,13 @@ def main(container: str, *args: str) -> int:
     own: Docker takes a Ctrl-C as its own and ends. Octave's pid is kept in a file in the
     container, which nothing can remove as the session closes: a session starting removes
     those of sessions gone, and puts its own whole, as another starting may be reading.
+    A session closing hangs up on this launcher alone, and a busy Octave went on: it is
+    killed, as a local one stops on the hangup, without the workspace it would dump on one.
     """
     pid = f"/tmp/octave-{os.getpid()}.pid"                      # in the container
-    signal.signal(signal.SIGINT, lambda *_: subprocess.run(
-        ["docker", "exec", container, "sh", "-c", 'kill -INT "$(cat "$0")"', pid]))
+    signal.signal(signal.SIGINT, _passing(container, pid, "INT"))
+    signal.signal(signal.SIGHUP, _passing(container, pid, "KILL"))
+    signal.signal(signal.SIGTERM, _passing(container, pid, "KILL"))
     octave = subprocess.Popen(["docker", "exec", "-i", container, "sh", "-c",
                                'for f in /tmp/octave-*.pid; do kill -0 "$(cat "$f")" || rm -f "$f";'
                                ' done 2>/dev/null; echo $$ > "$0.new"; mv "$0.new" "$0";'

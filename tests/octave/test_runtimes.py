@@ -259,6 +259,26 @@ def test_a_closed_session_leaves_no_pid_file():
         second.exit()
 
 
+#******************************************#
+#   a closed session stops a busy octave   #
+#******************************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_closed_session_stops_a_busy_octave_in_the_container():
+    """A session closing hung up on the launcher alone: Octave in the container went on
+    with the command it was running, as a local one, hung up on, does not."""
+    oc = session(str(docker.HERE), runtime="docker")
+    busy = str(int(oc.eval("getpid()", nout=1)))
+    oc._engine.repl.sendline("pause(60)")           # not waited for: closed mid-command
+    oc.exit()
+    for _ in range(40):
+        if docker._docker("exec", docker.CONTAINER, "kill", "-0", busy,
+                          check=False).returncode != 0:
+            break
+        time.sleep(0.25)
+    else:
+        pytest.fail("Octave still busy in the container")
+
+
 #*********************************#
 #   a timeout keeps the session   #
 #*********************************#

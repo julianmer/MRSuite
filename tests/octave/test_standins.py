@@ -236,6 +236,23 @@ def test_mrs4brain_strings_numbers_and_files_answer_as_matlabs(tmp_path):
     assert out["name"] == "x1st"
 
 
+#***********************************************************#
+#   mrs4brain computer is a mac it knows on apple silicon   #
+#***********************************************************#
+def test_mrs4brain_computer_is_a_mac_it_knows_on_apple_silicon(tmp_path):
+    """MRS4Brain runs LCModel only on MACI64, PCWIN64 and GLNXA64; the stand-in said MACA64
+    on Apple silicon, and LCModel never ran. Here a Mac whose uname says arm64."""
+    (tmp_path / "ismac.m").write_text("function t = ismac()\n  t = true;\nend\n")
+    (tmp_path / "system.m").write_text(
+        "function [s, out] = system(varargin)\n  s = 0; out = sprintf('arm64\\n');\nend\n")
+    out = run_octave(scope("mrs4brain") + f"""
+        addpath('{tmp_path}');
+        out = struct('computer', computer());
+    """)
+
+    assert out["computer"] == "MACI64"
+
+
 #*************#
 #   spinach   #
 #*************#

@@ -154,8 +154,9 @@ class Graph:
         """A block, by its key; its id."""
         b = blocks.block(key)
         self._count += 1
-        node = Node(f"n{self._count}", key, self._name(b), position=tuple(position))
+        node = Node(f"n{self._count}", key, "", position=tuple(position))
         node.values = self._pipeline(node)
+        node.name = self._name(b, values=node.values)   # a model's after its checkpoint
         self.nodes[node.id] = node
         return node.id
 
@@ -286,12 +287,14 @@ class Graph:
     #**********#
     def show(self, id: str, name: str, on: bool = True) -> None:
         """An argument with a default on the block, to wire in, or off it again with its
-        wire."""
+        wire. What the block made goes with the wire, and where its outputs change (an
+        augmentation's water), as it was made under other names."""
         node = self.nodes[id]
+        outputs = self.ports(id)[1]
         node.shown = [n for n in node.shown if n != name] + [name] * on
         wired = len(self.edges)
         self._drop_wires(node)
-        if len(self.edges) < wired:
+        if len(self.edges) < wired or self.ports(id)[1] != outputs:
             self.invalidate(id)
 
     #****************#
@@ -434,6 +437,10 @@ class Graph:
             where, function = b.options[node.option]
             args = self._args(node, self.fields(id), wires, b.wrap)
             outputs = self.ports(id)[1]
+            if len(outputs) > 1 and "water" not in wires and "water" not in node.values:
+                # called without it, the call hands back one batch, which two names split
+                raise ValueError(f"{node.name}: wire a water reference into water, or take "
+                                 f"it off the block")
             if len(outputs) > 1:              # the spectra and the water, called as it is
                 names = [f"{node.name}_{p.name}" for p in outputs]
                 given = ", ".join(filter(None, [wires["data"], args]))
@@ -821,7 +828,7 @@ class Graph:
     @staticmethod
     def _pipeline(node: Node) -> Dict[str, Any]:
         """A step's form as its toolbox's own pipeline starts it (see blocks.PIPELINE), a
-        call's as its block starts it."""
+        call's or a model's as its block starts it."""
         b = blocks.block(node.block)
         return dict(blocks.PIPELINE.get(b.options[node.option], ({}, ""))[0]) if b.step else \
             dict(b.start)

@@ -1323,6 +1323,32 @@ def test_a_file_argument_has_a_button_to_choose_it_and_a_run_waits_its_turn(monk
     simulate(graph, script)
 
 
+#************************************************#
+#   play during a run leaves the run as it was   #
+#************************************************#
+@needs_challenge
+def test_play_during_a_run_leaves_the_run_as_it_was(monkeypatch):
+    """▶ on a block that has run, while another runs: the run goes on, and the block keeps
+    what it made; it dropped it, which stopped the run, and then started nothing."""
+    graph = Graph()
+    done, running = graph.add("ismrm2016"), graph.add("ismrm2016")
+    graph.set(done, "n", 1)
+    graph.set(running, "n", 1)
+    slow(monkeypatch, graph, running)
+
+    async def script(user, app):
+        await app.run(done)
+        run = asyncio.create_task(app.run(running))
+        await until(lambda: app.running == running)
+        with app.client:
+            await app.act(done, "run")
+        await user.should_see("Already running; stop it first")
+        await run
+        assert graph.nodes[done].made is not None and graph.nodes[running].made is not None
+
+    simulate(graph, script)
+
+
 #****************************************************************#
 #   an argument with a default goes on the block by its button   #
 #****************************************************************#

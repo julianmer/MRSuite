@@ -658,7 +658,7 @@ class App:
         if what == "remove":
             self.removed("node", [id])
         elif what == "run":
-            if self.graph.nodes[id].made is not None:     # run again, as it was asked to
+            if self.graph.nodes[id].made is not None and not self.busy:   # run again, as asked
                 self.graph.invalidate(id)
             await self.run(id)
         elif what == "preview":

@@ -176,7 +176,7 @@ class Block:
         outputs (Tuple[Port, ...]): What a call makes; several when it returns a tuple.
         fixed (Dict[str, str]): Arguments a call always gets, as code.
         wrap (Dict[str, str]): Code a field's value is put into, as '{}' marks.
-        start (Dict[str, Any]): A call's form as it starts, as if typed in it.
+        start (Dict[str, Any]): A call's or a model's form as it starts, as if typed in it.
         analyses (Tuple[Tuple[str, str], ...]): A score's choice of analysis, as
             (module, function).
         model (str): A trained model's class, e.g. 'mrsuite.models.wand.WAND'; the block
@@ -839,12 +839,14 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           imports=("from mrsuite import models",),
           fields=(_pick("checkpoint", ZOO["wand"]), _value("remove", "None"),
                   _value("keep", "None")),
+          start={"checkpoint": ZOO["wand"][0]},
           inputs=(Port("data", SPECTRA),), outputs=(Port("out", SPECTRA),),
           help="Decomposes each spectrum into its metabolites, baseline and artifacts: the "
                "spectrum without the components removed (e.g. ['artifacts']), with only those "
                "kept ('metabolites' for all), or, with neither, every component apart."),
     Block("mlp", "models", "QuantMLP", model="mrsuite.models.mlp.MLP", out=RESULTS,
           imports=("from mrsuite import models",), fields=(_pick("checkpoint", ZOO["mlp"]),),
+          start={"checkpoint": ZOO["mlp"][0]},
           inputs=(Port("data", SPECTRA),), outputs=(Port("out", RESULTS),),
           help="Quantifies each spectrum with a multilayer perceptron, trained supervised on "
                "simulated spectra or self-supervised with a signal model."),

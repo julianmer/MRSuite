@@ -1242,11 +1242,14 @@ def test_a_model_block_loads_its_checkpoint_and_runs_it_as_a_step_with_its_optio
     graph.connect(data, "spectra", wand, "data")
     graph.connect(wand, "out", mlp, "data")
 
+    # as added, each runs: WAND with its one checkpoint, QuantMLP with the supervised one
+    assert "models.load('MRSuite/wand-ismrm2016').step()" in graph.code(wand)[0]
+    assert graph.nodes[mlp].values["checkpoint"] == "MRSuite/mlp-supervised-7t-slaser"
+    graph.set(wand, "checkpoint", None)
     with pytest.raises(ValueError, match="choose a checkpoint"):
         graph.code(wand)
     graph.set(wand, "checkpoint", "MRSuite/wand-ismrm2016")
     graph.set(wand, "remove", ["artifacts"])
-    graph.set(mlp, "checkpoint", "MRSuite/mlp-supervised-7t-slaser")
     assert graph.code(wand)[0] == ("wand_ismrm2016 = Pipeline([models.load('MRSuite/"
                                    "wand-ismrm2016').step(remove=['artifacts'])])"
                                    ".run(ismrm2016_spectra)")
@@ -1393,17 +1396,17 @@ def test_how_many_outputs_octave_gives_is_not_a_blocks_to_set():
 #   names   #
 #***********#
 def test_a_block_is_named_after_what_it_does():
-    """A fit after its toolbox, renamed when another is chosen; a model after its checkpoint;
-    the rest after their block; never a name twice."""
+    """A fit after its toolbox, renamed when another is chosen; a model after its checkpoint,
+    the one it starts with too; the rest after their block; never a name twice."""
     graph = Graph()
     fit, again = graph.add("lcm-fit"), graph.add("lcm-fit")
     wand, averaging = graph.add("wand"), graph.add("averaging")
     assert [graph.nodes[k].name for k in (fit, again, wand, averaging)] == \
-        ["fsl_mrs_fit", "fsl_mrs_fit_2", "wand", "averaging"]
+        ["fsl_mrs_fit", "fsl_mrs_fit_2", "wand_ismrm2016", "averaging"]
 
     graph.choose(again, 1)                                    # LCModel
-    graph.set(wand, "checkpoint", "MRSuite/wand-ismrm2016")
-    assert [graph.nodes[k].name for k in (again, wand)] == ["lcmodel_fit", "wand_ismrm2016"]
+    graph.set(wand, "checkpoint", None)
+    assert [graph.nodes[k].name for k in (again, wand)] == ["lcmodel_fit", "wand"]
     graph.choose(fit, 1)
     assert graph.nodes[fit].name == "lcmodel_fit_2"
 
@@ -1615,3 +1618,46 @@ def test_an_augment_block_hands_on_the_water_it_varied():
     water = graph.output(scaled, "water")
     assert isinstance(water, NIfTI_MRS_Plus) and isinstance(graph.output(scaled), NIfTI_MRS_Plus)
     assert len(water) == len(graph.output(data, "water")) == 1
+
+
+#*********************************************************#
+#   an augment block given no water on its port says so   #
+#*********************************************************#
+def test_an_augment_block_given_no_water_on_its_port_says_so():
+    """The second output comes with the argument on the block, wired or not; called without
+    water, the augmentation hands back one batch, which the two names split: two spectra
+    became one each, silently."""
+    pytest.importorskip("augmentrum")
+    graph = Graph()
+    data = graph.add("ismrm2016")
+    graph.set(data, "n", 2)
+    scaled = graph.add("amplitude-scaling")
+    graph.connect(data, "spectra", scaled, "data")
+    graph.ask(scaled)
+    graph.show(scaled, "water")
+
+    with pytest.raises(ValueError, match="wire a water reference into water, or take it off"):
+        graph.code(scaled)
+
+
+#***************************************************#
+#   the water on or off drops what the block made   #
+#***************************************************#
+def test_the_water_on_or_off_drops_what_the_block_made():
+    """Its outputs change names with the water, so what it made under the old ones went
+    unread: every redraw raised until it ran again."""
+    pytest.importorskip("augmentrum")
+    graph = Graph()
+    data = graph.add("ismrm2016")
+    graph.set(data, "n", 1)
+    scaled = graph.add("amplitude-scaling")
+    graph.connect(data, "spectra", scaled, "data")
+    graph.ask(scaled)
+    graph.run()
+
+    graph.show(scaled, "water")
+    assert graph.output(scaled) is None and graph.output(data) is not None
+    graph.connect(data, "water", scaled, "water")
+    graph.run()
+    graph.show(scaled, "water", on=False)
+    assert graph.output(scaled) is None

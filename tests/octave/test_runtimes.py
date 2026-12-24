@@ -20,6 +20,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -225,6 +226,37 @@ def test_a_home_of_root_or_none_is_not_mounted(home, monkeypatch):
     makes a missing one, as root."""
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: cls(home)))
     assert not any(v.split(":")[0] == home for v in docker.mounts()[1::2])
+
+
+#*****************************************#
+#   a closed session leaves no pid file   #
+#*****************************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_closed_session_leaves_no_pid_file():
+    """Each session left the file naming its Octave in the container, for as long as the
+    container lived."""
+    def files():
+        listed = docker._docker("exec", docker.CONTAINER, "sh", "-c",
+                                'cat /tmp/octave-*.pid 2>/dev/null', check=False).stdout
+        return listed.split()
+
+    def alive(pid):
+        return docker._docker("exec", docker.CONTAINER, "kill", "-0", pid,
+                              check=False).returncode == 0
+
+    first = session(str(docker.HERE), runtime="docker")
+    gone = str(int(first.eval("getpid()", nout=1)))
+    assert gone in files()
+    first.exit()
+    for _ in range(40):                        # Octave ends once it reads the end of input
+        if not alive(gone):
+            break
+        time.sleep(0.25)
+    second = session(str(docker.HERE), runtime="docker")
+    try:
+        assert gone not in files(), "the closed session's pid file is still there"
+    finally:
+        second.exit()
 
 
 #*********************************#

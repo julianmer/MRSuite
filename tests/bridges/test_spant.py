@@ -20,6 +20,7 @@ import numpy as np
 import pytest
 
 from mrsuite import r
+from mrsuite.octave import docker
 
 pytestmark = pytest.mark.skipif(not r.available(), reason="Rscript not on PATH")
 
@@ -53,6 +54,26 @@ def test_a_vector_given_by_position_stays_one_argument(spectrum):
 
     assert by_position.shape == by_name.shape and by_position.shape[3] < spectrum.shape[3]
     assert np.array_equal(np.asarray(by_position[:]), np.asarray(by_name[:]))
+
+
+#******************************************************#
+#   a path given is written where it names in docker   #
+#******************************************************#
+@pytest.mark.skipif(not docker.available(), reason="docker runtime unavailable")
+@pytest.mark.parametrize("relative", [False, True])
+def test_a_path_given_is_written_where_it_names_in_docker(spectra, tmp_path, monkeypatch,
+                                                         relative):
+    """R's container saw MRSuite's folders alone and began in its root, so a path given,
+    absolute or relative, named nothing there."""
+    from mrsuite import spant
+
+    monkeypatch.setattr(r, "RUNTIME", "docker")
+    if relative:
+        monkeypatch.chdir(tmp_path)
+    fname = "w.nii.gz" if relative else str(tmp_path / "w.nii.gz")
+    spant.write_mrs(spectra, fname=fname, format="nifti", force=True)
+
+    assert (tmp_path / "w.nii.gz").exists()
 
 
 #************#

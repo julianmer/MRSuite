@@ -160,6 +160,14 @@ def mounts() -> List[str]:
     return [arg for volume in volumes for arg in ("-v", volume)]
 
 
+#*************#
+#   visible   #
+#*************#
+def visible(path: str) -> bool:
+    """Whether a container sees a host path, absolute, through mounts()."""
+    return any(Path(path).is_relative_to(volume.split(":")[0]) for volume in mounts()[1::2])
+
+
 #****************#
 #   is current   #
 #****************#

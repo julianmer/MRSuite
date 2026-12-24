@@ -25,7 +25,7 @@ import shutil
 import subprocess
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from mrsuite.octave import docker
 
@@ -101,9 +101,15 @@ def run(job: Dict[str, Any], folder: str, runtime: Optional[str] = None,
         if layer:
             image = docker.build(image=f"{IMAGE}-{layer}",
                                  dockerfile=Path(HERE) / f"dockerfile.{layer}", base=IMAGE)
-        # as the host user, so what R writes stays the caller's; a bare uid has no HOME
+        # as the host user, so what R writes stays the caller's; a bare uid has no HOME. In
+        # the caller's folder, with the folders of the paths the job names, so that a path,
+        # relative or absolute, names in R what it names here
+        here = os.getcwd()
+        named = {here} | {os.path.dirname(p) for p in _paths(job)}
+        extra = [arg for p in sorted(named) if p != os.sep and os.path.isdir(p)
+                 and not docker.visible(p) for arg in ("-v", f"{p}:{p}")]
         command = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-                   "-e", "HOME=/tmp", *docker.mounts(), image] + command
+                   "-e", "HOME=/tmp", *docker.mounts(), *extra, "-w", here, image] + command
     proc = subprocess.run(command, capture_output=True, text=True)
     if proc.returncode != 0 or not os.path.exists(result):
         raise RuntimeError(f"R job '{job['task']}' failed:\n{proc.stderr[-2000:]}")
@@ -142,3 +148,17 @@ def _asked(task: str, runtime: str) -> Dict[str, Any]:
         return run({"task": task}, folder, runtime)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+#***********#
+#   paths   #
+#***********#
+def _paths(value: Any) -> List[str]:
+    """The absolute paths among a job's values, at any depth."""
+    if isinstance(value, str):
+        return [value] if os.path.isabs(value) else []
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, (list, tuple)):
+        return [p for v in value for p in _paths(v)]
+    return []

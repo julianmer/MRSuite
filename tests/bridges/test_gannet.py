@@ -17,6 +17,7 @@
 #*************#
 #   imports   #
 #*************#
+import copy
 import os
 import re
 import shutil
@@ -26,6 +27,7 @@ import pytest
 
 from mrsuite import externals
 from mrsuite.bridges import gannet
+from mrsuite.octave import docker
 from tests.conftest import needs_matlab, needs_octave
 
 MEGA = externals.path("osprey") / "exampledata" / "sdat" / "MEGA" / "sub-01" / "ses-01"
@@ -77,10 +79,12 @@ class Ran(Exception):
 def linked(monkeypatch, *calls) -> list:
     """The files Gannet is handed, as the links in each call's code resolve, for calls of
     ``fit`` whose Octave run is caught."""
-    def caught(code, folder):
+    def caught(self, code, folder):
         raise Ran(code)
 
-    monkeypatch.setattr(gannet.toolbox, "run", caught)
+    # on the class: undone on the instance, the method stays behind, bound to it, and a
+    # copy of the toolbox for another runtime would run its code here
+    monkeypatch.setattr(type(gannet.toolbox), "run", caught)
     handed = []
     for kwargs in calls:
         with pytest.raises(Ran) as ran:
@@ -226,6 +230,31 @@ def native(folder, metabolite, water, edits=(), t1=None, spm=None):
         body += textwrap.dedent(TISSUE)
     return run_matlab(f"G = '{externals.path('gannet')}'; W = '{folder}'; A = '{metabolite.name}'; "
                       f"B = '{water.name}'; T = '{t1.name if t1 else ''}'; S = '{spm}';\n" + body)
+
+
+#*****************************************#
+#   mega press gives the same in docker   #
+#*****************************************#
+@pytest.mark.skipif(not docker.available(), reason="docker runtime unavailable")
+@pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
+def test_mega_press_gives_the_same_in_docker(monkeypatch):
+    """The container had neither gnuplot nor a font, so the figures Gannet draws as it fits
+    the water failed, and it fitted nothing."""
+    toolbox = copy.copy(gannet.toolbox)
+    toolbox._runtime, toolbox._octave = "docker", None
+    monkeypatch.setattr(gannet, "toolbox", toolbox)
+    mrs = MEGA / "mrs"
+    try:
+        result, = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
+                            str(mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat"))
+    finally:
+        if toolbox._octave is not None:
+            toolbox.octave.exit()
+
+    assert result.conc("water")["GABA"] == pytest.approx(2.0930, abs=5e-4)
+    assert result.crlb("fit_error")["GABA"] == pytest.approx(5.550, abs=5e-3)
+    assert result.conc("water")["Glx"] == pytest.approx(5.1764, abs=5e-4)
+    assert result.qc["water_fwhm"] == pytest.approx(9.277, abs=5e-3)
 
 
 #*****************************************#

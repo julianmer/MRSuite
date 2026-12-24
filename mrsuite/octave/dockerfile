@@ -19,12 +19,17 @@ FROM debian:trixie-slim
 
 # octave-signal and octave-image are Debian's prebuilt forge packages, so no headless
 # `pkg install -forge` compile step. octave-dev supplies mkoctfile, which builds
-# Osprey's bundled L-BFGS-B-C solver.
+# Osprey's bundled L-BFGS-B-C solver. gnuplot draws the toolboxes' figures off screen,
+# with FreeSans, Octave's default font, and Ghostscript makes a PDF of one; without them a
+# figure fails, and with it Gannet's water fit.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         octave \
         octave-dev \
         octave-signal \
         octave-image \
+        gnuplot-nox \
+        fonts-freefont-otf \
+        ghostscript \
         build-essential \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*

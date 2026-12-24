@@ -27,7 +27,8 @@ import pytest
 
 from mrsuite import r
 from mrsuite.bridges.fid_a import FIDABridge
-from mrsuite.octave import _platform_tag, docker, platform_tag, resolve_runtime, session
+from mrsuite.octave import (_platform_tag, docker, platform_tag, resolve_runtime, scratch,
+                            session)
 
 HAVE_LOCAL = shutil.which("octave-cli") is not None
 HAVE_DOCKER = docker.available()
@@ -156,6 +157,25 @@ def test_a_container_mounting_a_path_with_a_space_is_kept(monkeypatch, tmp_path)
         assert docker._is_current()
     finally:
         docker.stop(remove=True)
+
+
+#****************************************#
+#   a figure is drawn in the container   #
+#****************************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_figure_is_drawn_and_printed_in_the_container():
+    """The image had no graphics toolkit, nor a font, so every figure failed: FID-A's
+    op_rmbadaverages, Osprey's PDFs, the figures Gannet draws as it fits the water."""
+    folder = scratch("mrsuite_figure_")
+    oc = session(str(docker.HERE), runtime="docker")
+    try:
+        for ext in ("png", "pdf"):
+            oc.eval(f"set(0, 'defaultfigurevisible', 'off'); f = figure; plot(1:3); "
+                    f"title('a b'); print(f, '-d{ext}', '{folder}/f.{ext}'); close(f);")
+        assert all(os.path.getsize(os.path.join(folder, f"f.{e}")) > 0 for e in ("png", "pdf"))
+    finally:
+        oc.exit()
+        shutil.rmtree(folder)
 
 
 #*************#

@@ -22,6 +22,10 @@ os.environ.setdefault("KERAS_TORCH_DEVICE", "cpu")      # before anything import
 os.environ.setdefault("KERAS_BACKEND", "torch")         # as learn sets it
 
 import json
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -207,6 +211,37 @@ def test_a_model_learns_in_place(tmp_path):
     assert first["from"] == {"source": {"name": "step-150", "revision": None},
                              "training": recipe["training"]}
     assert tuned.source is None             # the weights are no longer the ones loaded
+
+
+#****************#
+#   apples gpu   #
+#****************#
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="no Apple GPU")
+def test_a_model_learns_and_predicts_on_apples_gpu():
+    """Keras learns on Apple's GPU where there is one, and it holds no float64, which the
+    models prepare: learning there stopped at its first batch, and predicting after it
+    too. Keras settles its device once per process, so in a process of its own."""
+    code = textwrap.dedent("""
+        import json, os
+        os.environ["KERAS_TORCH_DEVICE"] = "mps"       # as Keras chooses on a Mac
+        os.environ["KERAS_BACKEND"] = "torch"
+        from tests.training.test_learn import (ToySource, MLP, MLP_METABOLITES,
+                                               MLP_ACQUISITION)
+        mlp = MLP(MLP_METABOLITES, 602, 957, MLP_ACQUISITION)
+        source = ToySource(MLP_METABOLITES, MLP_ACQUISITION)
+        losses = mlp.learn(source, steps=4, batch=4, lr=1e-3)
+        data, _ = source.batch(2)
+        out = mlp.predict(mlp.prepare(data))
+        print(json.dumps({"device": next(mlp.parameters()).device.type,
+                          "losses": losses, "out": out.cpu().tolist()}))
+    """)
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         cwd=Path(__file__).resolve().parents[2], timeout=600)
+    assert run.returncode == 0, run.stderr[-2000:]
+    got = json.loads(run.stdout.strip().splitlines()[-1])
+
+    assert got["device"] == "mps"
+    assert np.isfinite(got["losses"]).all() and np.isfinite(got["out"]).all()
 
 
 #*****************************************************#

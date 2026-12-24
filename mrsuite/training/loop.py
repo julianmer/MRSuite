@@ -26,6 +26,7 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import numpy as np
 from safetensors.numpy import load_file, save_file
 
 from mrsuite.models.base import classpath
@@ -103,7 +104,8 @@ def learn(model: Any, source: Any, steps: int, objective: str, batch: int, lr: f
             for _ in range(steps + 1):
                 try:
                     data, truth = source.batch(batch, recycle=True)
-                    made = model.prepare(data), model.target(truth, data, objective)
+                    made = (_host(model.prepare(data), keras),
+                            model.target(truth, data, objective))
                 except BaseException as err:        # raised where Keras asked for it
                     made = err
                 self.ready.put(made)
@@ -155,6 +157,16 @@ def learn(model: Any, source: Any, steps: int, objective: str, batch: int, lr: f
     history = trainable.fit(Stream(), steps_per_epoch=every, epochs=steps // every,
                             shuffle=False, callbacks=[Keep()])
     return history.history["loss"]
+
+
+#**********#
+#   host   #
+#**********#
+def _host(batch: Any, keras: Any) -> np.ndarray:
+    """A prepared batch on the host, in Keras' float type. Keras moves a batch to the device
+    as it is and casts it to that type there, where Apple's GPU holds no float64."""
+    batch = np.asarray(batch)
+    return batch.astype(keras.config.floatx()) if batch.dtype == np.float64 else batch
 
 
 #*************#

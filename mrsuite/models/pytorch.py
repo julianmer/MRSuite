@@ -35,7 +35,8 @@ from mrsuite.models.base import HUB, Model
 class TorchModel(Model, torch.nn.Module, PyTorchModelHubMixin, **HUB):
     """A Model in PyTorch: implement prepare, forward and interpret, as for any torch module.
 
-    Prediction runs ``forward`` in eval mode without gradients, on the model's device.
+    Prediction runs ``forward`` in eval mode without gradients, on the model's device: in
+    float32 on Apple's GPU, which holds no float64, where learning on a Mac leaves it.
     Calling the model on a tensor is plain PyTorch, so training code is unchanged, and
     ``learn`` trains the module itself through Keras' TorchModuleWrapper.
     """
@@ -50,8 +51,11 @@ class TorchModel(Model, torch.nn.Module, PyTorchModelHubMixin, **HUB):
         mode = self.training
         self.eval()
         try:
+            x = torch.as_tensor(x)
+            if device.type == "mps" and x.dtype == torch.float64:   # Apple's GPU has none
+                x = x.float()
             with torch.no_grad():
-                return self(torch.as_tensor(x).to(device))
+                return self(x.to(device))
         finally:
             self.train(mode)
 

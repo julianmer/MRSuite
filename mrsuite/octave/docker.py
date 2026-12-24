@@ -82,7 +82,8 @@ def wake() -> bool:
     if shutil.which("docker") is None:
         return False
     try:
-        _docker("desktop", "start", check=False, timeout=180)
+        with externals.saying("Starting Docker Desktop…"):
+            _docker("desktop", "start", check=False, timeout=180)
     except subprocess.TimeoutExpired:
         return False
     return available()

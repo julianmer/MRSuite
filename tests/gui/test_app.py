@@ -948,6 +948,45 @@ def test_a_download_under_way_is_said_in_the_status(monkeypatch):
     simulate(graph, script)
 
 
+#***************************************************#
+#   docker desktop starting is said in the status   #
+#***************************************************#
+@needs_challenge
+def test_docker_desktop_starting_is_said_in_the_status(monkeypatch):
+    """A closed Docker Desktop takes a while to start, of which the status said nothing:
+    the block looked stuck."""
+    import subprocess
+    import time
+
+    from mrsuite.octave import docker
+
+    started = []
+
+    def run(*args, **kwargs):
+        if args[:2] == ("desktop", "start"):
+            time.sleep(1)
+            started.append(True)
+        return subprocess.CompletedProcess(args, 1 if args[0] == "info" and not started else 0,
+                                           "", "")
+
+    monkeypatch.setattr(docker.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(docker, "_docker", run)
+    graph = Graph()
+    data = graph.add("ismrm2016")
+    graph.set(data, "n", 1)
+    code = graph.code
+    monkeypatch.setattr(graph, "code", lambda k: (lambda line, imports, names: (
+        "docker.wake()\n" + line if k == data else line,
+        imports | {"from mrsuite.octave import docker"}, names))(*code(k)))
+
+    async def script(user, app):
+        task = asyncio.create_task(app.run())
+        await until(lambda: app.status.text == "Starting Docker Desktop…")
+        await task
+
+    simulate(graph, script)
+
+
 #*************#
 #   mid-run   #
 #*************#

@@ -30,7 +30,7 @@ import tarfile
 import tempfile
 import urllib.request
 from pathlib import Path
-from typing import Iterable, Iterator, List, Optional
+from typing import ContextManager, Iterable, Iterator, List, Optional
 
 # name -> (git url, commit): the repository and the commit of it MRSuite runs
 REGISTRY = {
@@ -83,7 +83,7 @@ REGISTRY = {
 
 CHECKOUT = Path(__file__).resolve().parents[1]
 
-_FETCHING: List[str] = []       # what is downloading now, said in the GUI's status
+_WAITING: List[str] = []        # what MRSuite waits on now, said in the GUI's status
 _UMASK = os.umask(0o022)        # read once, so what is fetched is as readable as any file made
 os.umask(_UMASK)
 
@@ -223,35 +223,48 @@ def fetched(what: str, folder: Path, url: str, names: Iterable[str]) -> List[Pat
     return [folder / n for n in names]
 
 
+#************#
+#   saying   #
+#************#
+@contextlib.contextmanager
+def saying(message: str, say: bool = True) -> Iterator[None]:
+    """
+    Say what MRSuite waits on while it does: once on stderr, and in now() for the GUI.
+
+    Args:
+        message (str): What, as a person reads it.
+        say (bool): Whether to say it on stderr too; not where it is said there already.
+    """
+    if say:
+        print(message, file=sys.stderr, flush=True)
+    _WAITING.append(message)
+    try:
+        yield
+    finally:
+        _WAITING.remove(message)
+
+
 #**************#
 #   fetching   #
 #**************#
-@contextlib.contextmanager
-def fetching(what: str, where: Path, say: bool = True) -> Iterator[None]:
+def fetching(what: str, where: Path, say: bool = True) -> ContextManager[None]:
     """
-    Say what is downloading while it does: once on stderr, and in now() for the GUI.
+    Say what is downloading while it does, as saying does.
 
     Args:
         what (str): What, as a person reads it, its size included.
         where (Path): The folder it goes into.
         say (bool): Whether to say it on stderr too; not where the fetch says it already.
     """
-    message = f"Downloading {what} into {where}…"
-    if say:
-        print(message, file=sys.stderr, flush=True)
-    _FETCHING.append(message)
-    try:
-        yield
-    finally:
-        _FETCHING.remove(message)
+    return saying(f"Downloading {what} into {where}…", say)
 
 
 #*********#
 #   now   #
 #*********#
 def now() -> Optional[str]:
-    """What is downloading now, as fetching says it, or None."""
-    return _FETCHING[-1] if _FETCHING else None
+    """What MRSuite waits on now, as saying says it, or None."""
+    return _WAITING[-1] if _WAITING else None
 
 
 #**************#

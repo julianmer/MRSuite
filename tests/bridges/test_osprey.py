@@ -815,6 +815,26 @@ def test_a_job_gives_ospreys_own_quantification_in_matlab(tmp_path, monkeypatch)
     assert np.linalg.norm(curves["data"] - curves["fit"]) < 0.2 * np.linalg.norm(curves["data"])
 
 
+#****************************************#
+#   a job saves ospreys pdfs in matlab   #
+#****************************************#
+@pytest.mark.skipif(not PRESS.is_dir(), reason="osprey not fetched")
+def test_a_job_saves_ospreys_pdfs_in_matlab(tmp_path, monkeypatch):
+    """With opts.savePDF, Osprey lays out each page in the GUI Layout Toolbox, which MRSuite
+    did not fetch, and saves it with saveas, which MATLAB refuses for such a page since
+    R2025a: the job failed after OspreyLoad."""
+    [fits] = run_job_in_matlab(JOB.format(
+        act=PRESS / "sub-01_ses-01_press" / "sub-01_PRESS_35_act.sdat",
+        ref=PRESS / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        out=tmp_path / "derivatives").replace("opts.savePDF = 0", "opts.savePDF = 1"),
+        tmp_path, monkeypatch)
+
+    assert list(fits) == ["A"]
+    figures = tmp_path / "derivatives" / "Figures"
+    for module in ("OspreyLoad", "OspreyProcess", "OspreyFit", "OspreyOverview"):
+        assert any((figures / module).rglob("*.pdf")), f"{module}'s pages"
+
+
 #**************************************************************#
 #   an edited job gives ospreys own quantification in matlab   #
 #**************************************************************#

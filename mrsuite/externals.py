@@ -42,6 +42,9 @@ REGISTRY = {
               "1eaa2075625745beb7632f608dc2947b73295309"),
     "gannet": ("https://github.com/markmikkelsen/Gannet.git",
                "f437bb77224d6fd5a02489670dee461a54e30e34"),
+    # MATLAB's GUI Layout Toolbox, from its author: Osprey lays out the pages of its PDFs in it
+    "gui-layout-toolbox": ("https://github.com/djmsampson/layout2.git",
+                           "7ff17c90ce089d40f79d7fc690eb465067756eca"),
     "mrs-digital-phantom": ("https://github.com/dennisvds/MRS-Digital-Phantom.git",
                             "acf2dcb2015a2d27560295157774fdde8ef7d9a2"),
     "mrs-sim": ("https://github.com/JohnLaMaster/MRS-Sim.git",

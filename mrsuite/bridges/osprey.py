@@ -44,6 +44,8 @@ OSPREY_ROOT = externals.path("osprey")
 # MRSuite's stand-in naming the platform as SPM12 knows it, which Osprey's segmentation runs
 PLATFORM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "octave",
                         "drivers", "platform")
+# MRSuite's stand-in saving the pages of Osprey's PDFs, which MATLAB's saveas refuses
+DRIVERS = os.path.join(os.path.dirname(PLATFORM), "osprey")
 # Osprey's spectral registrations, which its pipeline starts from op_preref's frequency
 PREREFERENCED = {"op_robustSpecReg", "op_probabSpecReg", "op_SpecRegFreqRestrict"}
 # the sub-spectra Osprey fits, sub-spectra separately, by sequence (osp_fitUnEdited,
@@ -687,6 +689,10 @@ def run_job(job: str, subspectrum: Optional[str] = None
         if subspectrum not in fitted:
             raise ValueError(f"{job}: Osprey fits no sub-spectrum {subspectrum!r} of "
                              f"{sequence} data; it fits {', '.join(fitted)}")
+    # what Osprey's PDFs ask of MATLAB (opts.savePDF): the GUI Layout Toolbox, as Osprey's
+    # installation does, and the saving of their pages
+    layout = externals.ensure("gui-layout-toolbox") / "tbx" / "layout"
+    session.eval(f"addpath('{layout}'); addpath('{DRIVERS}');")
     # RunOspreyJob's modules. OspreyProcess ends with the exports the job asks for, which loop
     # over 1:MRSCont.nDatasets, a pair since OspreyLoad: MATLAB used its first element until
     # R2025a and refuses it since, so they run after it, as it runs them, on a copy whose

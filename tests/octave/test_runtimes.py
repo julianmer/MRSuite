@@ -178,6 +178,40 @@ def test_a_figure_is_drawn_and_printed_in_the_container():
         shutil.rmtree(folder)
 
 
+#*****************************************#
+#   each container has its own launcher   #
+#*****************************************#
+def test_each_container_has_its_own_launcher(monkeypatch):
+    """One launcher served every container, so a session asked of one could start in
+    another's."""
+    made = {}
+    for name in ("mrsuite-octave-a", "mrsuite-octave-b"):
+        monkeypatch.setattr(docker, "CONTAINER", name)
+        made[name] = docker.executable()
+    try:
+        assert len(set(made.values())) == 2
+        assert all(f'"{name}"' in Path(path).read_text() for name, path in made.items())
+    finally:
+        for path in made.values():
+            os.remove(path)
+
+
+#*********************************#
+#   a timeout keeps the session   #
+#*********************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_timeout_stops_octave_in_the_container_and_keeps_the_session():
+    """docker exec passes no signal on, so a timeout ended the client, left Octave busy in
+    the container and the session dead."""
+    oc = session(str(docker.HERE), runtime="docker")
+    try:
+        with pytest.raises(Exception, match="Timed out"):
+            oc.eval("while true, end", timeout=3)
+        assert oc.feval("plus", 6, 7, timeout=60) == 13
+    finally:
+        oc.exit()
+
+
 #*************#
 #   session   #
 #*************#

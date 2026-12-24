@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import List, Optional
 
@@ -234,10 +235,12 @@ def executable() -> str:
     oct2py will not take a command with arguments: it resolves OCTAVE_EXECUTABLE with
     shutil.which() and rejects a name without "octave" in it, so the docker invocation
     has to be behind a path. Generated rather than shipped, since it is a build artefact
-    of the chosen container, not source.
+    of the chosen container, not source; one for each container, so a session asked of
+    one never starts in another. It hands over to launch.py, which passes a Ctrl-C on.
     """
     TEMP_DIR.mkdir(parents=True, exist_ok=True)
-    path = TEMP_DIR / "octave-docker"
-    path.write_text(f'#!/bin/sh\nexec docker exec -i "{CONTAINER}" octave-cli "$@"\n')
+    path = TEMP_DIR / f"octave-docker-{CONTAINER}"
+    launch = HERE / "launch.py"
+    path.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{launch}" "{CONTAINER}" "$@"\n')
     path.chmod(0o755)
     return str(path)

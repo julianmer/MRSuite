@@ -11,8 +11,8 @@ function z = dot(x, y, varargin)
 % ---------------
 % Octave hands these dot products to BLAS (sdot, cdotc, zdotc), which answer with a value
 % and not through an argument, and an Octave built for another BLAS's way of handing a
-% single or complex value back reads it wrongly. conda-forge's Octave 9.4 for Apple Silicon,
-% which links Apple's Accelerate, is one: there
+% single or complex value back reads it wrongly. conda-forge's Octave 9.4 for Apple Silicon
+% is one, whether it runs on Apple's Accelerate or on OpenBLAS: there
 %
 %     a = [1+2i; 3-1i];
 %     dot(a, a)                      -> 0 + 4.8e-299i, or a crash     (15)

@@ -924,8 +924,39 @@ def test_a_job_gives_one_sub_spectrums_fits_or_names_the_others(tmp_path, monkey
         out=tmp_path / "derivatives"), tmp_path, monkeypatch, "A")
 
     assert len(fits) == 1 and isinstance(fits[0], FitResult)
-    with pytest.raises(ValueError, match="no sub-spectrum 'diff1'; it fits A$"):
+    with pytest.raises(ValueError, match="no sub-spectrum 'diff1' of UnEdited data; it fits A$"):
         osprey.run_job(str(tmp_path / "job.m"), "diff1")
+
+
+#********************************************************************#
+#   a sub spectrum the sequence has not is refused before the run   #
+#********************************************************************#
+@pytest.mark.parametrize("flags, mm, asked, fits", [
+    ([0, 0, 1, 0], [0, 0], "A", "sum, diff1, diff2, diff3"),
+    ([0, 1, 0, 0], [0, 0], "A_Basis_2", "A, diff1"),
+    ([1, 0, 0, 0], [1, 1], "diff1", "A, A_Basis_2, A_Basis_3")])
+def test_a_sub_spectrum_the_sequence_has_not_is_refused_before_the_run(monkeypatch, flags,
+                                                                       mm, asked, fits):
+    """The GUI's block starts at 'A', which HERMES does not fit: it was said only after
+    loading, processing, fitting, segmenting, quantifying and the reports."""
+    from mrsuite.bridges import osprey
+
+    class Session:
+        evals = 0
+
+        def eval(self, code):
+            Session.evals += 1
+
+        def pull(self, name):
+            return {"mrsuite_flags": [1] * 5, "mrsuite_sequence": flags,
+                    "mrsuite_mm": mm}[name]
+
+    monkeypatch.setattr(osprey, "resolve_runtime", lambda runtime: "matlab")
+    monkeypatch.setattr(osprey, "bridge", type("Bridge", (), {"_runtime": "matlab",
+                                                              "octave": Session()})())
+    with pytest.raises(ValueError, match=f"no sub-spectrum {asked!r} .*; it fits {fits}$"):
+        osprey.run_job("job.m", asked)
+    assert Session.evals == 1, "OspreyJob only"
 
 
 #**********************************************#

@@ -46,6 +46,11 @@ PLATFORM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
                         "drivers", "platform")
 # Osprey's spectral registrations, which its pipeline starts from op_preref's frequency
 PREREFERENCED = {"op_robustSpecReg", "op_probabSpecReg", "op_SpecRegFreqRestrict"}
+# the sub-spectra Osprey fits, sub-spectra separately, by sequence (osp_fitUnEdited,
+# osp_fitMEGA, osp_fitHERMES with diff3 for a third target, osp_fitHERCULES); unedited and
+# MEGA again with measured MM (_Basis_2) and with a mean MM model (_Basis_3)
+SUBSPECTRA = {"UnEdited": ("A",), "MEGA": ("A", "diff1"),
+              "HERMES": ("sum", "diff1", "diff2", "diff3"), "HERCULES": ("sum", "diff1", "diff2")}
 
 
 #**************************************************************************************************#
@@ -647,8 +652,9 @@ def run_job(job: str, subspectrum: Optional[str] = None
         RuntimeError: Under Octave.
         ValueError: For a job of MRSI or PRIAM data, fitted with LCModel, concatenated, or
             of MEGA data with a mean MM model but no measured MM, for which Osprey loads a
-            file from its author's disk (osp_fitMEGA, line 352); for a sub-spectrum it does
-            not fit, after the run.
+            file from its author's disk (osp_fitMEGA, line 352); for a sub-spectrum Osprey
+            does not fit for the job's sequence, before the run, and one it did not fit after
+            all (diff3 of HERMES with two targets), after it.
     """
     if resolve_runtime(bridge._runtime) != "matlab":
         raise RuntimeError("Osprey's jobs run in MATLAB only: Octave solves the complex "
@@ -663,11 +669,24 @@ def run_job(job: str, subspectrum: Optional[str] = None
                          strcmp(mrsuite_fit.style, 'Separate'), ...
                          ~(mrsuite_job.flags.isMEGA && mrsuite_fit.MeanMM && ...
                            isempty(mrsuite_job.files_mm))];
+        mrsuite_sequence = [mrsuite_job.flags.isUnEdited, mrsuite_job.flags.isMEGA, ...
+                            mrsuite_job.flags.isHERMES, mrsuite_job.flags.isHERCULES];
+        mrsuite_mm = [~isempty(mrsuite_job.files_mm), logical(mrsuite_fit.MeanMM)];
     """)
     if not np.asarray(session.pull("mrsuite_flags")).all():
         raise ValueError(f"{job}: run_job takes single-voxel data fitted with Osprey's own "
                          f"model, sub-spectra separately, and a mean MM model only "
                          f"with measured MM")
+    if subspectrum is not None:                # said now, not after the whole run
+        sequence = list(SUBSPECTRA)[int(np.argmax(np.ravel(session.pull("mrsuite_sequence"))))]
+        measured, mean = np.ravel(session.pull("mrsuite_mm")).astype(bool)
+        fitted = list(SUBSPECTRA[sequence])
+        if sequence in ("UnEdited", "MEGA"):
+            fitted += [f"{n}_Basis_{k}" for k, on in ((2, measured), (3, mean)) if on
+                       for n in SUBSPECTRA[sequence]]
+        if subspectrum not in fitted:
+            raise ValueError(f"{job}: Osprey fits no sub-spectrum {subspectrum!r} of "
+                             f"{sequence} data; it fits {', '.join(fitted)}")
     # RunOspreyJob's modules. OspreyProcess ends with the exports the job asks for, which loop
     # over 1:MRSCont.nDatasets, a pair since OspreyLoad: MATLAB used its first element until
     # R2025a and refuses it since, so they run after it, as it runs them, on a copy whose

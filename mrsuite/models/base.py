@@ -322,8 +322,9 @@ class Model(Method, ModelHubMixin, **HUB):
             List[float]: The mean loss over each stretch of ``every`` steps.
 
         Raises:
-            ValueError: If the objective is not one the model has, or the source's
-                spectra are shaped or acquired unlike the ones the model takes.
+            ValueError: If the objective is not one the model has, the source's spectra
+                are shaped or acquired unlike the ones the model takes, or ``resume`` is
+                not the checkpoint the model was loaded from.
         """
         from mrsuite.training.loop import learn
 
@@ -335,6 +336,11 @@ class Model(Method, ModelHubMixin, **HUB):
             raise ValueError(f"{type(self).__name__} takes single spectra; the source gives "
                              f"{[t for t in source.dim_tags if t]} too")
         self._compare(source.acquisition)
+        loaded = (getattr(self, "source", None) or {}).get("name")
+        if resume and loaded != provenance.portable(resume):
+            raise ValueError(f"resume continues the checkpoint the model was loaded from, "
+                             f"and it was loaded from {loaded or 'none'}: load {resume} "
+                             f"with from_pretrained first")
         return learn(self, source, steps, objective, batch, lr, every, to, resume)
 
     #*************#

@@ -227,6 +227,24 @@ def test_learning_resumes_with_adams_state_and_counts_on(tmp_path):
     assert scalars("step-30")["f"] == pytest.approx(1e-4)
 
 
+#****************************************************************#
+#   resuming another checkpoint than the one loaded is refused   #
+#****************************************************************#
+def test_resuming_another_checkpoint_than_the_one_loaded_is_refused(tmp_path):
+    """Adam's state alone was loaded: a fresh model trained from scratch, at the moments of
+    weights it never had, and wrote its checkpoints over the ones resumed."""
+    source = ToySource(MLP_METABOLITES, MLP_ACQUISITION)
+    MLP(MLP_METABOLITES, 602, 957, MLP_ACQUISITION).learn(source, steps=4, every=2,
+                                                          to=str(tmp_path))
+    fresh = MLP(MLP_METABOLITES, 602, 957, MLP_ACQUISITION)
+    with pytest.raises(ValueError, match="loaded from none"):
+        fresh.learn(source, steps=2, to=str(tmp_path), resume=str(tmp_path / "step-4"))
+    earlier = MLP.from_pretrained(tmp_path / "step-2")
+    with pytest.raises(ValueError, match="loaded from step-2"):
+        earlier.learn(source, steps=2, to=str(tmp_path), resume=str(tmp_path / "step-4"))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["step-2", "step-4"], "none written"
+
+
 #***************************************************#
 #   a checkpoint is there only once written whole   #
 #***************************************************#

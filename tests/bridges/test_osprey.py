@@ -20,6 +20,7 @@
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -698,21 +699,41 @@ files_nii = {t1}; file_stat = ''; outputFolder = '{out}';
 MM = OSPREY_ROOT / "exampledata" / "sdat" / "UnEdited_with_MM_data"
 
 
+#******************************************#
+#   its session names a platform in matlab   #
+#******************************************#
+def test_its_session_names_a_platform_spm12_knows_in_matlab():
+    """SPM12, which Osprey's segmentation runs, refuses Apple silicon's MACA64 in MATLAB;
+    Osprey's session names the platform as SPM12 knows it, and Osprey's own LCModel choice
+    is the same for either."""
+    pytest.importorskip("matlab.engine")
+    from mrsuite.bridges import osprey
+    from tests.octave.conftest import spm12_for_matlab
+
+    session = osprey.OspreyBridge(runtime="matlab").octave
+    try:
+        session.eval(f"addpath('{spm12_for_matlab()}'); "
+                     "mrsuite_filesys = spm_platform('filesys'); "
+                     "mrsuite_lcmodel = osp_platform('lcmodel'); mrsuite_os = mrsuite_lcmodel.os;")
+        filesys, os_name = session.pull("mrsuite_filesys"), session.pull("mrsuite_os")
+    finally:
+        session.exit()
+
+    assert filesys == ("win" if sys.platform == "win32" else "unx")
+    assert os_name == {"darwin": "macos", "win32": "win"}.get(sys.platform, "unix")
+
+
 #***********************#
 #   run job in matlab   #
 #***********************#
 def run_job_in_matlab(job: str, folder: Path, monkeypatch, *args) -> list:
     """run_job on a job file written to ``folder``, in MATLAB, with SPM12 on the path as
-    Osprey's toolbox check asks, and the platform named as one SPM12 knows, as for the other
-    toolboxes' SPM12 runs in MATLAB."""
+    Osprey's toolbox check asks."""
     pytest.importorskip("matlab.engine")
-    import textwrap
-
     from mrsuite.bridges import osprey
-    from tests.octave.conftest import COMPUTER, spm12_for_matlab
+    from tests.octave.conftest import spm12_for_matlab
 
     (folder / "job.m").write_text(job)
-    (folder / "computer.m").write_text(textwrap.dedent(COMPUTER).strip() + "\n")
     bridge = osprey.OspreyBridge(runtime="matlab")
     monkeypatch.setattr(osprey, "bridge", bridge)
     bridge.octave.eval(f"addpath('{spm12_for_matlab()}'); addpath('{folder}');")

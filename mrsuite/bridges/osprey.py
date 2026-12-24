@@ -41,6 +41,9 @@ from mrsuite.core.result import FitResult
 from mrsuite.octave import build_lbfgsb, resolve_runtime, scratch
 
 OSPREY_ROOT = externals.path("osprey")
+# MRSuite's stand-in naming the platform as SPM12 knows it, which Osprey's segmentation runs
+PLATFORM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "octave",
+                        "drivers", "platform")
 # Osprey's spectral registrations, which its pipeline starts from op_preref's frequency
 PREREFERENCED = {"op_robustSpecReg", "op_probabSpecReg", "op_SpecRegFreqRestrict"}
 
@@ -220,14 +223,19 @@ class OspreyBridge(FIDABridge):
         The core fit reaches lbfgsb_wrapper, and Osprey ships only MATLAB MEX binaries
         of it. Best effort: the build needs mkoctfile, and everything outside the fit
         works without it, so a failure here is reported rather than fatal.
+
+        Under every runtime the platform stand-in goes on: SPM12 refuses MATLAB's MACA64 on
+        Apple silicon, and Osprey takes its MACI64 alike, for the same LCModel binary.
         """
-        if self._octave is None and resolve_runtime(self._runtime) != "matlab":
-            try:
-                build_lbfgsb(self._root, runtime=self._runtime)
-            except (FileNotFoundError, RuntimeError) as exc:
-                warnings.warn(f"Osprey's L-BFGS-B-C solver was not built ({exc}); "
-                              f"fit_runFit will fail, other functions are unaffected.",
-                              stacklevel=2)
+        if self._octave is None:
+            if resolve_runtime(self._runtime) != "matlab":
+                try:
+                    build_lbfgsb(self._root, runtime=self._runtime)
+                except (FileNotFoundError, RuntimeError) as exc:
+                    warnings.warn(f"Osprey's L-BFGS-B-C solver was not built ({exc}); "
+                                  f"fit_runFit will fail, other functions are unaffected.",
+                                  stacklevel=2)
+            FIDABridge.octave.fget(self).eval(f"addpath('{PLATFORM}');")
         return FIDABridge.octave.fget(self)
 
     #*************#

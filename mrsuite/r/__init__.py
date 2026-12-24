@@ -23,6 +23,7 @@ import json
 import os
 import shutil
 import subprocess
+import uuid
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -95,7 +96,7 @@ def run(job: Dict[str, Any], folder: str, runtime: Optional[str] = None,
     path, result = os.path.join(folder, "job.json"), os.path.join(folder, "result.json")
     with open(path, "w") as fh:
         json.dump({**job, "result": result}, fh)
-    command = ["Rscript", driver, path]
+    command, name = ["Rscript", driver, path], None
     if resolve_runtime(runtime) == "docker":
         image = docker.build(image=IMAGE, dockerfile=Path(HERE) / "dockerfile")
         if layer:
@@ -108,9 +109,16 @@ def run(job: Dict[str, Any], folder: str, runtime: Optional[str] = None,
         named = {here} | {os.path.dirname(p) for p in _paths(job)}
         extra = [arg for p in sorted(named) if p != os.sep and os.path.isdir(p)
                  and not docker.visible(p) for arg in ("-v", f"{p}:{p}")]
-        command = ["docker", "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
-                   "-e", "HOME=/tmp", *docker.mounts(), *extra, "-w", here, image] + command
-    proc = subprocess.run(command, capture_output=True, text=True)
+        name = f"{IMAGE}-{uuid.uuid4().hex}"
+        command = ["docker", "run", "--rm", "--name", name,
+                   "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+                   *docker.mounts(), *extra, "-w", here, image] + command
+    try:
+        proc = subprocess.run(command, capture_output=True, text=True)
+    except BaseException:       # a Ctrl-C kills the client, and R would go on in its container
+        if name:
+            docker._docker("kill", name, check=False)
+        raise
     if proc.returncode != 0 or not os.path.exists(result):
         raise RuntimeError(f"R job '{job['task']}' failed:\n{proc.stderr[-2000:]}")
     with open(result) as fh:

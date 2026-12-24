@@ -16,6 +16,13 @@
 #*************#
 #   imports   #
 #*************#
+import os
+import shutil
+import signal
+import threading
+import time
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -74,6 +81,42 @@ def test_a_path_given_is_written_where_it_names_in_docker(spectra, tmp_path, mon
     spant.write_mrs(spectra, fname=fname, format="nifti", force=True)
 
     assert (tmp_path / "w.nii.gz").exists()
+
+
+#********************************************#
+#   an interrupted job stops its container   #
+#********************************************#
+@pytest.mark.skipif(not docker.available(), reason="docker runtime unavailable")
+def test_an_interrupted_job_stops_its_container():
+    """An interrupt killed the docker client alone, and R went on in its container."""
+    from mrsuite.octave import scratch
+
+    docker.build(image=r.IMAGE, dockerfile=Path(r.HERE) / "dockerfile")
+    folder = scratch("mrsuite_r_")
+    driver = os.path.join(folder, "sleep.R")
+    with open(driver, "w") as fh:
+        fh.write("Sys.sleep(120)\n")
+
+    def running():
+        listed = docker._docker("ps", "--no-trunc", "--format", "{{.ID}} {{.Command}}").stdout
+        return [line.split()[0] for line in listed.splitlines() if driver in line]
+
+    # a run started in the background ignores Ctrl-C, as a shell starts it
+    previous = signal.signal(signal.SIGINT, signal.default_int_handler)
+    threading.Timer(10, os.kill, (os.getpid(), signal.SIGINT)).start()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            r.run({"task": "sleep"}, folder, runtime="docker", driver=driver)
+        for _ in range(20):
+            if not running():
+                break
+            time.sleep(0.5)
+        assert not running(), "R still running in its container"
+    finally:
+        signal.signal(signal.SIGINT, previous)
+        for container in running():
+            docker._docker("kill", container, check=False)
+        shutil.rmtree(folder)
 
 
 #************#

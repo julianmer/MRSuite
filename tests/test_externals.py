@@ -246,7 +246,8 @@ def test_the_octave_container_sees_what_an_install_fetched(installed, monkeypatc
 
     assert f"{home}:{home}" in volumes and home.is_dir(), "made here, else Docker makes it as root"
     assert f"{package}:{package}:ro" in volumes
-    assert not any(package.is_relative_to(p) for p in writable), "never written"
+    # the deeper mount is what a container sees: the package read-only, in the home folder
+    assert not any(p.is_relative_to(package) for p in writable), "never written"
 
 
 #*******************#

@@ -19,6 +19,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -194,6 +195,36 @@ def test_each_container_has_its_own_launcher(monkeypatch):
     finally:
         for path in made.values():
             os.remove(path)
+
+
+#***************************************#
+#   a file in the home folder is seen   #
+#***************************************#
+@pytest.mark.skipif(not HAVE_DOCKER, reason="docker runtime unavailable")
+def test_a_file_in_the_home_folder_is_seen_in_the_container():
+    """The container saw MRSuite's folders alone, so data kept anywhere else in the home
+    folder was not there."""
+    folder = Path(tempfile.mkdtemp(prefix=".mrsuite-test-", dir=Path.home()))
+    try:
+        (folder / "data.txt").write_text("41 + 1")
+        oc = session(str(docker.HERE), runtime="docker")
+        try:
+            assert oc.feval("fileread", str(folder / "data.txt")) == "41 + 1"
+        finally:
+            oc.exit()
+    finally:
+        shutil.rmtree(folder)
+
+
+#*******************************************#
+#   a home of root or none is not mounted   #
+#*******************************************#
+@pytest.mark.parametrize("home", ["/", "/nonexistent-mrsuite-home"])
+def test_a_home_of_root_or_none_is_not_mounted(home, monkeypatch):
+    """A service account's home, / or none, was mounted all the same: Docker refuses /, and
+    makes a missing one, as root."""
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: cls(home)))
+    assert not any(v.split(":")[0] == home for v in docker.mounts()[1::2])
 
 
 #*********************************#

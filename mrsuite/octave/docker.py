@@ -141,7 +141,8 @@ def mounts() -> List[str]:
     The repo covers the toolboxes, the shims, the data and oct2py's scratch. oct2py also
     adds its own package directory to the Octave path, so that has to be visible too, and
     an installed MRSuite keeps the toolboxes, data, scratch and MEX in its own folder
-    (see externals.local). Code is mounted read-only: an installed package is never written.
+    (see externals.local). The home folder holds the user's own data, wherever in it.
+    Code is mounted read-only: an installed package is never written.
     oct2py is located, not imported: its import starts a session, which fails loudly
     before OCTAVE_EXECUTABLE points into the container.
     """
@@ -152,6 +153,8 @@ def mounts() -> List[str]:
         externals.home().mkdir(parents=True, exist_ok=True)   # else Docker makes it, as root
         code.append(HERE.parent)                               # the shims and drivers
         mine = [externals.home(), TEMP_DIR.parent]             # the scratch as imported
+    if Path.home().is_dir() and Path.home().parent != Path.home():  # a service account's
+        mine.append(Path.home())                       # /, which Docker refuses, or none at all
     volumes = [f"{p}:{p}" for p in dict.fromkeys(map(str, mine))]
     volumes += [f"{p}:{p}:ro" for p in dict.fromkeys(map(str, code))]
     return [arg for volume in volumes for arg in ("-v", volume)]

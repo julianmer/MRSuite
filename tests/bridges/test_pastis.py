@@ -9,7 +9,8 @@
 # Purpose: PASTIS's fit and processing steps. The result mapping is asserted on arrays, the        #
 #          refusals happen before its repository is fetched, a spectrum made of its own basis      #
 #          functions comes back with their amplitudes, and its transient steps keep NIfTI-MRS's    #
-#          dimensions: coils combined away, transients realigned or rejected.                      #
+#          dimensions: coils combined away, transients realigned or rejected; and the fit against  #
+#          PASTIS's own demo notebooks.                                                            #
 #                                                                                                  #
 ####################################################################################################
 
@@ -17,12 +18,18 @@
 #*************#
 #   imports   #
 #*************#
+import importlib
+
 import numpy as np
+import pandas as pd
 import pytest
+import scipy.signal
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
+from mrsuite import externals
 from mrsuite.bridges import pastis
+from mrsuite.bridges.suspect import _read
 from mrsuite.core.basis import Basis
 from mrsuite.core.result import FitResult
 from mrsuite.simulators import bases
@@ -297,3 +304,122 @@ def test_a_grid_of_voxels_is_refused_not_cut_to_one():
                          dim_tags=["DIM_COIL", "DIM_DYN", None])
     with pytest.raises(ValueError, match=r"one voxel, not a grid of \(2, 1, 1\)"):
         pastis.combine(grid)
+
+
+#**********#
+#   demo   #
+#**********#
+# PASTIS's demo notebooks as they ship (demo/demo_data_processing.ipynb, then
+# demo/demo_data_fitting.ipynb), on their spinal-cord sLASER: the pipeline as designed there,
+# for the dataset the fit keeps (TE above 30 ms, the long-TE files), and the fit as set up
+# there, with no figures
+DEMO = externals.path("pastis") / "demo" / "data"
+DEMO_METABOLITES = ["Water", "LipA", "LipB", "LipC", "NAA", "NAAG", "Cr_CH3", "Cr_CH2", "PCr",
+                    "GPC", "PC", "mI", "Glu", "Gln", "Tau"]
+
+
+#**************#
+#   own demo   #
+#**************#
+def _own_demo():
+    """PASTIS's demo: the reconstructed spectrum the fit is given, and the fit tool after it."""
+    sim, reco, fit = pastis._modules()
+    p = reco.pipeline()
+    p.job_list = [p.job["phasing"], p.job["scaling"], p.job["channel_combining"],
+                  p.job["noise_estimation"], p.job["zero_filling"], p.job["realigning"],
+                  p.job["data_rejecting"], p.job["averaging"], p.job["calibrating"],
+                  p.job["cropping"], p.job["displaying"]]
+    p.settings.update({"storage_file": "db_reconstructed_data.pkl", "POI_range_ppm": [4.5, 4.8],
+                       "POI_shift_range_ppm": [1.8, 2.2], "POI_shift_true_ppm": 2.008,
+                       "POI_SNR_range_ppm": [1.8, 2.2], "POI_LW_range_ppm": [4.5, 4.8],
+                       "allowed_apodization": 1.0, "display": False,
+                       "raise_error_on_badreco": True})
+    p.job["realigning"]["allowed_apodization"] = 5.0
+    p.job["data_rejecting"]["POI_SNR_range_ppm"] = [4.5, 4.8]
+    p.job["cropping"]["final_npts"] = 2048
+    p.job["displaying"]["allowed_apodization"] = 5.0
+    p.job["analyzing_snr"]["half_factor"] = True
+    p.job["ref_data_analyzing_snr"]["half_factor"] = True
+    p.save_template("reco_pipeline_spinalcord")
+    p = reco.pipeline("reco_pipeline_spinalcord")
+    p.dataset[0]["legend"] = "sLASER short TE"
+    p.dataset[0]["dcm"]["files"] = [str(DEMO / "spinal_cord_sLASER_longTE_WS.dcm"),
+                                    str(DEMO / "spinal_cord_sLASER_longTE_noWS.dcm")]
+    p.dataset[0]["raw"]["files"] = [str(DEMO / "spinal_cord_sLASER_longTE_WS.dat"),
+                                    str(DEMO / "spinal_cord_sLASER_longTE_noWS.dat")]
+    p.run()
+    p.save_datasets()
+
+    df = pd.read_pickle("db_reconstructed_data.pkl")
+    df = df.loc[df["reco_dataset_raw_data_sequence_te"] > 30]
+    tool = fit.fit_pastis()
+    import pastis.aliases as xxx
+    importlib.reload(xxx)
+    tool.display_enable = False
+    tool.metabolites_area_integration = [xxx.m_NAA_CH3, xxx.m_Cr_CH3, xxx.m_Cho_CH3]
+    tool.area_integration_peak_ranges = [0.1, 0.1, 0.1]
+    tool.metabolites = [getattr(xxx, f"m_{name}") for name in DEMO_METABOLITES]
+    tool.params_min = tool.params_min.set_default_min().add_macromolecules_min()
+    tool.params_max = tool.params_max.set_default_max().add_macromolecules_max()
+    tool.params_init = (tool.params_min + tool.params_max) / 2.0
+    tool.params_min[:, xxx.p_cm] = 0.0
+    tool.params_max[:, xxx.p_cm] = 200.0
+    tool.params_max[xxx.m_All_MMs, xxx.p_cm] = 1000.0
+    tool.params_init[:, xxx.p_cm] = 0.0
+    tool.params_init[tool.metabolites, xxx.p_cm] = 0.1
+    tool.params_min[:, xxx.p_dd] = 5
+    tool.params_min[xxx.m_All_MMs, xxx.p_dd] = 150
+    tool.params_max[xxx.m_All_MMs, xxx.p_dd] = 300
+    tool.params_init[:, xxx.p_dd] = tool.params_min[:, xxx.p_dd] * 1.1
+    tool.params_min[:, xxx.p_df] = -10.0
+    tool.params_max[:, xxx.p_df] = 10.0
+    tool.params_init[:, xxx.p_df] = 0.0
+    tool.params_min[:, xxx.p_dp] = -0.1
+    tool.params_max[:, xxx.p_dp] = +0.1
+    tool.params_init[:, xxx.p_dp] = 0.0
+    tool.params_linklock[:] = xxx.ll_FIXED
+    tool.params_linklock[tool.metabolites, :] = xxx.ll_FREE
+    tool.params_linklock[tool.metabolites, xxx.p_dp] = xxx.ll_SLAVE1
+    tool.params_linklock[xxx.m_Cr_CH3, xxx.p_dp] = xxx.ll_MASTER1
+    tool.params_linklock[xxx.m_Water, :] = xxx.ll_FREE
+    tool.params_max[xxx.m_Water, xxx.p_cm] = 1000
+
+    data = df.iloc[0]["reco_dataset_raw_data_obj"].correct_peak_removal_1d(50, [4.3, 6], False)
+    tool = tool.copy()
+    tool.data = data
+    tool.run()
+    return data, tool
+
+
+#***********************************************#
+#   the fit gives what pastiss own demo gives   #
+#***********************************************#
+@needs_pastis
+@needs_pygamma
+@pytest.mark.skipif(not DEMO.is_dir(), reason="pastis not fetched")
+def test_the_fit_gives_what_pastiss_own_demo_gives(tmp_path, monkeypatch):
+    """PASTIS's demo notebooks, their pipeline on the Twix data and their fit; then the
+    bridge, given the spectrum the demo fitted as NIfTI-MRS, a basis simulated for the
+    data's sequence (its TR, its pulses), and the demo's metabolites: every parameter of
+    every group the same (25 Dec: to the last digit; with the phase tied to NAA, as the
+    bridge tied it before, amplitudes up to 3 % of the largest apart). Two stand-ins for
+    PASTIS's pipeline on today's libraries, which the bridge does not use: SciPy 1.13 moved
+    tukey to scipy.signal.windows, and the pipeline's closing table, which only prints,
+    formats one-element arrays as numbers, which NumPy 2.4 refuses."""
+    _, reco, _ = pastis._modules()
+    monkeypatch.setattr(scipy.signal, "tukey", scipy.signal.windows.tukey, raising=False)
+    monkeypatch.setattr(reco.pipeline, "display_analyze_results", lambda self: None)
+    monkeypatch.chdir(tmp_path)                # the pipeline keeps its template and data here
+    data, own = _own_demo()
+    names = list(own.meta_bs.keys())
+    seq = own.sequence
+
+    basis = pastis.basis(te=seq.te, sequence="slaser", tr=seq.tr, vref=seq.vref,
+                         exc_pulse_duration=seq.pulse_exc_duration,
+                         rfc_pulse_duration=seq.pulse_rfc_duration,
+                         rfc_pulse_voltage=seq.pulse_rfc_voltage)
+    ours = pastis.fit(_read(data), basis, metabolites=DEMO_METABOLITES)
+
+    assert ours.raw["names"] == names
+    np.testing.assert_allclose(ours.raw["parameters"], np.asarray(own.params_fit, float),
+                               rtol=1e-9, atol=1e-12)

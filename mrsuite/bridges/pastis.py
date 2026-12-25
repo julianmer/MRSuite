@@ -243,9 +243,10 @@ def fit(data: Any, basis: Basis, metabolites: Optional[Sequence[str]] = None,
     frequency shift and a phase. The fit is set up as PASTIS's own example runs it: every
     parameter of the fitted groups free within its bounds (amplitude 0-200, damping from 5
     Hz, shift within 10 Hz, phase within 0.1 rad) but the phase, which they all share with
-    the template's reference metabolite (NAA in Brain_7T); the template's macromolecules
-    broad (damping 150-300 Hz, amplitude to 1000); Water free with its own bounds when
-    fitted; the groups not fitted fixed at zero.
+    creatine's CH3 (Cr_CH3) where it is fitted, else with the template's reference
+    metabolite (NAA in Brain_7T); the template's macromolecules broad (damping 150-300 Hz,
+    amplitude to 1000); Water free with its own bounds when fitted; the groups not fitted
+    fixed at zero.
 
     Args:
         data: NIfTI-MRS or NIfTI-MRS+ of single spectra. A batch is fitted spectrum by
@@ -299,9 +300,12 @@ def fit(data: Any, basis: Basis, metabolites: Optional[Sequence[str]] = None,
         raise ValueError(f"not in PASTIS's template {named['template']!r}: {unknown}; it holds "
                          f"{names}")
     index = [names.index(n) for n in chosen]
-    # the phase is shared with the template's reference metabolite, else the first fitted;
-    # PASTIS's peak-area integration, which precedes its fit, takes the reference's singlet
-    reference = aliases.m_Ref_MB if aliases.m_Ref_MB in index else index[0]
+    # the phase is shared with Cr_CH3, as PASTIS's demo fit ties it, else with the template's
+    # reference metabolite, else with the first fitted
+    if "Cr_CH3" in chosen:
+        master = names.index("Cr_CH3")
+    else:
+        master = aliases.m_Ref_MB if aliases.m_Ref_MB in index else index[0]
 
     mrs = _view(reco, data)
     mrs = mrs.analyze_noise_nd()              # the noise level its Cramer-Rao bounds are scaled by
@@ -334,7 +338,7 @@ def fit(data: Any, basis: Basis, metabolites: Optional[Sequence[str]] = None,
     link[:] = aliases.ll_FIXED
     link[index, :] = aliases.ll_FREE
     link[index, dp] = aliases.ll_SLAVE1
-    link[reference, dp] = aliases.ll_MASTER1
+    link[master, dp] = aliases.ll_MASTER1
     if "Water" in chosen:
         water = names.index("Water")
         link[water, :] = aliases.ll_FREE

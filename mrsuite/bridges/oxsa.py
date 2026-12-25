@@ -29,8 +29,9 @@ from mrsuite.core.method import method
 from mrsuite.core.result import FitResult
 from mrsuite.octave.toolbox import Toolbox
 
-# OXSA's repository holds its toolbox under main/, beside its sample data and a compiled GUI
-toolbox = Toolbox("oxsa", "OXSA", drivers=("oxsa",), within="main")
+# the whole repository, as OXSA's startup.m puts it on the path: its toolbox under main/ calls
+# helpers in utils/ (its priors' strjoin_pja, its DICOM reader's hash)
+toolbox = Toolbox("oxsa", "OXSA", drivers=("oxsa",))
 
 
 #************#

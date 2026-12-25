@@ -197,6 +197,17 @@ def test_priors_offered_stand_on_their_own():
     assert not any(name.endswith("_chooseInit") for name in offered)
 
 
+#**********************************************#
+#   every prior offered is one oxsa can make   #
+#**********************************************#
+@needs_octave
+def test_every_prior_offered_is_one_oxsa_can_make():
+    """Each set ``priors`` offers, made by OXSA in the toolbox's session: its multi-peak sets
+    call helpers in utils/, beside main/, which OXSA's startup.m puts on the path too."""
+    for name in oxsa.priors():
+        oxsa.toolbox.octave.eval(f"evalc('AMARES.priorKnowledge.{name}();');")
+
+
 #*************************************************#
 #   a prior oxsa lacks is refused with its list   #
 #*************************************************#
@@ -219,7 +230,7 @@ def test_the_fit_gives_what_oxsas_own_phantom_example_gives_in_matlab(monkeypatc
     the bridge called it before, ended 7 % lower in a worse minimum)."""
     pytest.importorskip("matlab.engine")
     monkeypatch.setattr(oxsa, "toolbox", Toolbox("oxsa", "OXSA", drivers=("oxsa",),
-                                                   within="main", runtime="matlab"))
+                                                   runtime="matlab"))
     session = oxsa.toolbox.octave
     try:
         session.eval(f"load('{externals.ensure('oxsa') / 'sample-data' / 'sampleData.mat'}'); "
@@ -243,3 +254,4 @@ def test_the_fit_gives_what_oxsas_own_phantom_example_gives_in_matlab(monkeypatc
         assert bounds[key] == pytest.approx(np.ravel(own[f"Standard_deviation_of_{name}"]),
                                             rel=1e-9), key
     assert ours.raw["offset"] == pytest.approx(float(own["offsetPPM"]), rel=1e-12)
+

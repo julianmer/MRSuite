@@ -65,6 +65,24 @@ def test_a_procedure_is_fitted_to_the_basis_set():
         "parametrizations"]["metAmpl"], "no constraint left: none"
 
 
+#****************************************************************#
+#   a procedure the basis set holds is fitted as it is written   #
+#****************************************************************#
+def test_a_procedure_the_basis_set_holds_is_fitted_as_it_is_written():
+    """Osprey's own basis sets hold more than its procedures list (Ala, Cit, Gly, ...);
+    fitted too, they moved Cr and PCr by half on Osprey's PRESS example. Where the basis set
+    holds every function the steps list, the procedure is Osprey's as written; one missing,
+    and every step is fitted to the basis set's names."""
+    from mrsuite.bridges import osprey_glcm
+
+    original = osprey_glcm.procedure()
+    listed = original["Steps"][1]["basisset"]["include"]
+    assert osprey_glcm.adapted(original, ["Ala", "H2O", *listed, "Gly"]) == original
+
+    steps = osprey_glcm.adapted(original, ["Ala", "H2O", *listed[1:]])
+    assert steps["Steps"][0]["basisset"]["include"][0] == "Ala", "adapted, as without Asc"
+
+
 #**************************************************#
 #   constraints written flat are adapted as well   #
 #**************************************************#
@@ -165,3 +183,4 @@ def test_octave_fits_as_matlab_does(spectrum, monkeypatch):
     for name in ("NAA", "Cr", "PCr", "Glu", "Ins"):
         assert octave.concentrations["internal"][name] == pytest.approx(
             matlab.concentrations["internal"][name], rel=1e-3), name
+

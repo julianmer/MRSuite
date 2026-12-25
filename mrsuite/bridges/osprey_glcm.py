@@ -129,13 +129,15 @@ def adapted(steps: Dict[str, Any], names: List[str]) -> Dict[str, Any]:
 
     Osprey's procedures are written for its own basis sets: each step lists the basis
     functions it includes by Osprey's names (its default metabolites), and the soft
-    constraints tie amplitudes by those names, so another basis set's functions would be
-    left out of the fit without a word, and a constraint on a function it lacks would
-    fail. So each step's list becomes the functions the basis set has, as every fitter here
-    fits the basis it is given, all but the water function (H2O, which no procedure of
-    Osprey's includes) and, where the step's own list leaves out macromolecules and lipids,
-    those (Osprey's rule for them: names starting MM or Lip); and a soft constraint stays
-    only when every function it names is there.
+    constraints tie amplitudes by those names. A basis set that holds every function the
+    steps list, as Osprey's own do, is fitted as the procedure is written, so the fit is
+    Osprey's own. Another basis set's functions would be left out of the fit without a
+    word, and a constraint on a function it lacks would fail. So there each step's list
+    becomes the functions the basis set has, as every fitter here fits the basis it is
+    given, all but the water function (H2O, which no procedure of Osprey's includes) and,
+    where the step's own list leaves out macromolecules and lipids, those (Osprey's rule
+    for them: names starting MM or Lip); and a soft constraint stays only when every
+    function it names is there.
 
     Args:
         steps (Dict[str, Any]): A procedure, as ``procedure`` reads it.
@@ -145,6 +147,9 @@ def adapted(steps: Dict[str, Any], names: List[str]) -> Dict[str, Any]:
         Dict[str, Any]: The procedure, adapted; the one given is left as it was.
     """
     steps = json.loads(json.dumps(steps))
+    lists = [step.get("basisset", {}).get("include") for step in steps["Steps"]]
+    if all(lists) and set().union(*lists) <= set(names):
+        return steps
     names = [n for n in names if n != "H2O"]
     for step in steps["Steps"]:
         included = step.get("basisset", {}).get("include")
@@ -227,7 +232,8 @@ def fit(data: Any, basis: Any, model: Union[str, Dict[str, Any]] = DEFAULT, mm: 
             every fitter here does, and drops the procedure's ``mmdef``; 'osprey' keeps the
             procedure's, which simulates Osprey's set in place of the basis set's and
             scales it to the water function the basis set then has to hold. Either way the
-            procedure is fitted to the basis set's names (see ``adapted``).
+            procedure is fitted as written where the basis set holds every function it
+            lists, and to the basis set's names where not (see ``adapted``).
         timeout (Optional[float]): Seconds the fit may take in the interpreter.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 

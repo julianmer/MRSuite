@@ -8,7 +8,8 @@
 #                                                                                                  #
 # Purpose: Osprey's generalized linear-combination model through its own bridge: its model         #
 #          procedures found and fitted to the basis set at hand, a fit of the challenge spectrum   #
-#          as a uniform result in Octave, and the same fit in MATLAB where there is one.           #
+#          as a uniform result in Octave, and the same fit in MATLAB where there is one; and the   #
+#          fit against Osprey 3.0's own job pipeline in MATLAB.                                    #
 #                                                                                                  #
 ####################################################################################################
 
@@ -184,3 +185,74 @@ def test_octave_fits_as_matlab_does(spectrum, monkeypatch):
         assert octave.concentrations["internal"][name] == pytest.approx(
             matlab.concentrations["internal"][name], rel=1e-3), name
 
+
+#************#
+#   matlab   #
+#************#
+# Osprey 3.0's own example job (exampledata/sdat/UnEdited/jobSDAT.m) as it ships, with the
+# gLCM and its default model procedures, for its sub-01 alone and with no T1
+PRESS = (externals.path("osprey-3") / "exampledata" / "sdat" / "UnEdited" / "sub-01" / "ses-01"
+         / "mrs")
+JOB = """
+seqType = 'unedited'; editTarget = {{'none'}}; dataScenario = 'invivo';
+opts.SpecReg = 'RobSpecReg'; opts.SubSpecAlignment.mets = 'L2Norm';
+opts.ECC.raw = 1; opts.ECC.mm = 1;
+opts.saveLCM = 0; opts.savejMRUI = 0; opts.saveVendor = 0; opts.saveNII = 0; opts.savePDF = 0;
+opts.exportParams.flag = 0; opts.exportParams.path = '';
+opts.fit.method = 'Osprey_gLCM';
+defaults = fullfile('Osprey_gLCM', 'fitClass', 'model-procedures', 'defaults');
+opts.fit.ModelProcedure.metab = {{which(fullfile(defaults, ...
+    '3Step_Spline_invivo_Reg_Optim_Full_soft_constraint.json'))}};
+opts.fit.ModelProcedure.ref = {{which(fullfile(defaults, '1Step_water.json'))}};
+opts.img.deface = 1;
+files = {{'{act}'}}; files_ref = {{'{ref}'}}; files_w = {{}}; files_mm = {{}}; files_nii = {{}};
+file_stat = ''; outputFolder = '{out}';
+"""
+
+
+#*************************************************************#
+#   the fit gives what ospreys own pipeline gives in matlab   #
+#*************************************************************#
+@needs_matlab
+@pytest.mark.skipif(not PRESS.is_dir(), reason="osprey-3 not fetched")
+def test_the_fit_gives_what_ospreys_own_pipeline_gives_in_matlab(tmp_path, monkeypatch):
+    """OspreyJob, OspreyLoad, OspreyProcess and OspreyFit of the 3.0 branch in MATLAB, with
+    SPM12 on the path as Osprey's toolbox check asks; then the bridge, on MATLAB too, given
+    the spectrum that pipeline fitted, Osprey's ppm at its centre, and the basis set as
+    Osprey_gLCM reads it from the file, with Osprey's macromolecules: every amplitude and
+    every CRLB the same (25 Dec: to the last digit)."""
+    pytest.importorskip("matlab.engine")
+    from mrsuite.bridges import osprey_glcm
+    from tests.octave.conftest import spm12_for_matlab
+
+    (tmp_path / "jobPRESS.m").write_text(JOB.format(
+        act=PRESS / "sub-01_ses-01_press" / "sub-01_PRESS_35_act.sdat",
+        ref=PRESS / "sub-01_ses-01_press-ref" / "sub-01_PRESS_35_ref.sdat",
+        out=tmp_path / "derivatives"))
+    bridge = osprey_glcm.Osprey3Bridge(runtime="matlab")
+    monkeypatch.setattr(osprey_glcm, "bridge", bridge)
+    session = bridge.octave
+    try:
+        session.eval(f"addpath('{spm12_for_matlab()}'); cd('{tmp_path}'); "
+                     "MRSCont = OspreyFit(OspreyProcess(OspreyLoad(OspreyJob('jobPRESS.m'))));")
+        session.eval("m = MRSCont.fit.results.metab{1}; last = m.Model{end}; "
+                     "fitted = logical(m.BasisSets.includeInFit(end, :)); "
+                     "mrsuite_names = m.BasisSets.names(fitted); "
+                     "mrsuite_ampl = last.parsOut.metAmpl; mrsuite_crlb = last.rawCRLB.metAmpl; "
+                     "mrsuite_data = MRSCont.processed.metab{1}; "
+                     "B = load(MRSCont.fit.basisSet); "
+                     "B = fit_sortBasisSet(recalculateBasisSpecs(B.BASIS));")
+        names = [str(n) for n in np.ravel(session.pull("mrsuite_names"))]
+        ampl, crlb = (np.ravel(session.pull(v)) for v in ("mrsuite_ampl", "mrsuite_crlb"))
+        data = session.pull("mrsuite_data")
+        bridge.centre_ppm = float(np.ravel(data["centerFreq"])[0])
+
+        ours = osprey_glcm.fit(bridge.codec.fida2nifti(data), session.pull("B"), mm="osprey")
+    finally:
+        session.exit()
+
+    assert ours.metabolites == names and len(names) == 29
+    np.testing.assert_allclose(np.ravel(ours.raw["parsOut"]["metAmpl"]), ampl, rtol=1e-9,
+                               atol=1e-12)
+    np.testing.assert_allclose(np.ravel(ours.raw["rawCRLB"]["metAmpl"]), crlb, rtol=1e-9,
+                               atol=1e-12)

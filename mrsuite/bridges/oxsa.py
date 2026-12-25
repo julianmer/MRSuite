@@ -50,10 +50,13 @@ def priors() -> List[str]:
 #*********#
 @method("OXSA", version=toolbox.version, runtime=toolbox.runtime, name="AMARES")
 def fit(data: Any, prior: Union[str, Dict[str, Any]], begin_time: float = 0.0,
-        opts: Optional[Dict[str, Any]] = None) -> FitResult:
+        exp_offset: float = 0.0, opts: Optional[Dict[str, Any]] = None) -> FitResult:
     """
     Fit with OXSA's AMARES, as MRSuite's uniform result.
 
+    The fit is OXSA's own ``AMARES.amares``, as its examples and its GUI run it: it finds
+    where the prior's peaks sit in the spectrum, near ``exp_offset``, shifts the prior by
+    that offset, and takes off the FID's DC level before AMARES fits.
     Each peak has an amplitude, a chemical shift, a linewidth and a phase, bounded and
     linked as the prior knowledge says (multiplets with fixed splittings and amplitude
     ratios, shared linewidths or phases, a Gaussian width for Voigt lines). OXSA counts
@@ -76,8 +79,12 @@ def fit(data: Any, prior: Union[str, Dict[str, Any]], begin_time: float = 0.0,
             phases in degrees, bounds as [low, high]; an empty list where OXSA has [].
         begin_time (float): The time of the first point in s (OXSA's beginTime, its
             first-order phase); 0 for processed spectra.
-        opts (Optional[dict]): amaresFit's options by name: ``MaxIter``, ``MaxFunEvals``,
-            ``TolFun``, ``noiseVariance``, ``firstOrder``.
+        exp_offset (float): Where the prior's peaks are expected, in ppm from the carrier
+            (OXSA's expOffset; its GUI's default, 0).
+        opts (Optional[dict]): AMARES.amares' and amaresFit's options by name:
+            ``fixOffset`` (the offset, not searched), ``noConvOffset``,
+            ``offsetSearchLimit``, ``MaxIter``, ``MaxFunEvals``, ``TolFun``,
+            ``noiseVariance``, ``firstOrder``.
 
     Returns:
         A FitResult, or one per spectrum for a batch. Concentrations: 'raw' the
@@ -85,7 +92,7 @@ def fit(data: Any, prior: Union[str, Dict[str, Any]], begin_time: float = 0.0,
         one; uncertainties: 'raw' the Cramer-Rao bounds of the amplitudes and
         'percentage' their share; qc: the residual's norm over the data's, the
         iterations and the solver's exit flag; raw: every fitted parameter and bound per
-        peak, the chemical shifts also in the spectrum's ppm.
+        peak, the chemical shifts also in the spectrum's ppm, and the offset found.
 
     Raises:
         ValueError: If a spectrum is not a single FID, or the fit returns non-finite
@@ -99,7 +106,7 @@ def fit(data: Any, prior: Union[str, Dict[str, Any]], begin_time: float = 0.0,
     try:                                      # the session's error, Octave's or MATLAB's
         out = toolbox.octave.feval("mrsuite_oxsa_fit", fid, float(data.dwelltime),
                                    float(data.spectrometer_frequency[0]), float(begin_time),
-                                   prior, priors(), opts or {}, nout=1)
+                                   float(exp_offset), prior, priors(), opts or {}, nout=1)
     except Exception as err:                  # noqa: BLE001 - said as OXSA's, with its message
         said = [line for line in str(err).splitlines()
                 if line.startswith("error: ") and "called from" not in line]
@@ -115,10 +122,11 @@ def _result(out: Dict[str, Any], centre: float = 0.0) -> FitResult:
     What the driver returned, as MRSuite's uniform result.
 
     Args:
-        out (dict): ``names`` (one per fitted component), ``results`` and ``crb`` (OXSA's
-            fitResults and CRBResults: amplitude, chemShift, linewidth, phase, and sigma
-            for Voigt lines, one value per component), ``reference`` (the reference
-            component, 1-based, or empty), ``exitflag``, ``iterations``,
+        out (dict): ``names`` (one per fitted component), ``results`` and ``crb`` (the
+            fitted values and Cramer-Rao bounds of AMARES.amares' Results: amplitude,
+            chemShift, linewidth, phase, and sigma for Voigt lines, one value per
+            component), ``offset`` (the offset it found, in ppm), ``reference`` (the
+            reference component, 1-based, or empty), ``exitflag``, ``iterations``,
             ``relative_norm``, ``residual_norm``.
         centre (float): The spectrum's centre in ppm, which OXSA's shifts count from.
 
@@ -128,8 +136,7 @@ def _result(out: Dict[str, Any], centre: float = 0.0) -> FitResult:
     # a cell of chars, or one char for one peak
     names = [str(n) for n in np.asarray(out["names"], dtype=object).reshape(-1)]
     values = {k: np.asarray(v, float).reshape(-1) for k, v in dict(out["results"]).items()}
-    bounds = {k: np.asarray(v, float).reshape(-1) for k, v in dict(out["crb"]).items()
-              if k != "covariance"}
+    bounds = {k: np.asarray(v, float).reshape(-1) for k, v in dict(out["crb"]).items()}
     amplitudes = dict(zip(names, (float(a) for a in values["amplitude"])))
     if not all(np.isfinite(list(amplitudes.values()))):
         raise ValueError(f"OXSA returned non-finite amplitudes: {amplitudes}")
@@ -151,8 +158,7 @@ def _result(out: Dict[str, Any], centre: float = 0.0) -> FitResult:
         qc={k: v for k, v in qc.items() if np.isfinite(v)},
         raw={"names": names, "parameters": values, "bounds": bounds,
              "ppm": dict(zip(names, (centre + float(s) for s in values["chemShift"]))),
-             "covariance": np.asarray(dict(out["crb"]).get("covariance")),
-             "residual_norm": float(out["residual_norm"])})
+             "offset": float(out["offset"]), "residual_norm": float(out["residual_norm"])})
 
 
 step = Deferred(sys.modules[__name__])

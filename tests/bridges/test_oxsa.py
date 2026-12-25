@@ -77,9 +77,8 @@ def test_result_maps_what_the_driver_returns():
            "results": {"amplitude": np.array([2.0, 1.0]), "chemShift": np.array([0.1, 4.9]),
                        "linewidth": np.array([20.0, 25.0]), "phase": np.array([10.0, 10.0])},
            "crb": {"amplitude": np.array([0.02, 0.05]), "chemShift": np.array([0.001, 0.002]),
-                   "linewidth": np.array([0.5, 0.8]), "phase": np.array([1.0, 1.0]),
-                   "covariance": np.eye(7)},
-           "reference": np.array([[1.0]]), "exitflag": 1.0, "iterations": 7.0,
+                   "linewidth": np.array([0.5, 0.8]), "phase": np.array([1.0, 1.0])},
+           "offset": 0.3, "reference": np.array([[1.0]]), "exitflag": 1.0, "iterations": 7.0,
            "relative_norm": 0.01, "residual_norm": 3.0}
 
     result = oxsa._result(out, centre=0.0)
@@ -90,7 +89,7 @@ def test_result_maps_what_the_driver_returns():
     assert result.crlb("raw")["Pi"] == 0.05
     assert result.crlb("percentage")["Pi"] == pytest.approx(5.0)
     assert result.qc == {"relative_norm": 0.01, "iterations": 7.0, "exitflag": 1.0}
-    assert result.raw["ppm"]["Pi"] == pytest.approx(4.9)
+    assert result.raw["ppm"]["Pi"] == pytest.approx(4.9) and result.raw["offset"] == 0.3
 
 
 #*****************************************#
@@ -101,9 +100,8 @@ def test_one_peak_and_no_reference_still_map():
     no internal scaling; a bound OXSA could not compute is no percentage."""
     out = {"names": "Peak1", "results": {"amplitude": 3.0, "chemShift": 0.0, "linewidth": 9.0,
                                          "phase": 0.0},
-           "crb": {"amplitude": np.nan, "chemShift": np.nan, "linewidth": np.nan, "phase": np.nan,
-                   "covariance": np.full((4, 4), np.nan)},
-           "reference": np.zeros((0, 0)), "exitflag": 1.0, "iterations": 3.0,
+           "crb": {"amplitude": np.nan, "chemShift": np.nan, "linewidth": np.nan, "phase": np.nan},
+           "offset": 0.0, "reference": np.zeros((0, 0)), "exitflag": 1.0, "iterations": 3.0,
            "relative_norm": 0.2, "residual_norm": 1.0}
 
     result = oxsa._result(out, centre=4.65)
@@ -204,3 +202,4 @@ def test_a_prior_oxsa_lacks_is_refused_with_its_list():
     data = _peaks(512, 1 / 5000.0, 120.3, ((0.0, 1.0),))
     with pytest.raises(RuntimeError, match="no prior knowledge 'PK_Brain'.*PK_7T_Cardiac"):
         oxsa.fit(data, "PK_Brain")
+

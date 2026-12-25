@@ -8,7 +8,8 @@
 #                                                                                                  #
 # Purpose: Fitting with OXSA's AMARES. The result mapping is asserted on what the driver           #
 #          returns, the refusals happen before Octave is needed, and synthetic 31P peaks pin the   #
-#          orientation and the ppm convention: a shift counted from the carrier, as OXSA counts.   #
+#          orientation and the ppm convention: a shift counted from the carrier, as OXSA counts;   #
+#          and the fit against OXSA's own phantom example in MATLAB.                               #
 #                                                                                                  #
 ####################################################################################################
 
@@ -21,9 +22,11 @@ import pytest
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
+from mrsuite import externals
 from mrsuite.bridges import oxsa
 from mrsuite.core.result import FitResult
-from tests.conftest import needs_octave
+from mrsuite.octave.toolbox import Toolbox
+from tests.conftest import needs_matlab, needs_octave
 
 # two 31P peaks as OXSA's three tables: PCr at the carrier, the reference, and Pi 4.8 ppm up
 TWO_PEAKS = {
@@ -203,3 +206,40 @@ def test_a_prior_oxsa_lacks_is_refused_with_its_list():
     with pytest.raises(RuntimeError, match="no prior knowledge 'PK_Brain'.*PK_7T_Cardiac"):
         oxsa.fit(data, "PK_Brain")
 
+
+#******************************************************************#
+#   the fit gives what oxsas own phantom example gives in matlab   #
+#******************************************************************#
+@needs_matlab
+def test_the_fit_gives_what_oxsas_own_phantom_example_gives_in_matlab(monkeypatch):
+    """OXSA's examples/example_phantomData.m as it ships, in MATLAB: AMARES.amares on voxel 3
+    of its 31P phantom, its single-peak prior, its begin time and expected offset; then the
+    bridge, on MATLAB too, given that voxel's FID as AMARES.amares takes it out of the spec:
+    every fitted value and bound the same (25 Dec: to the last digit; amaresFit alone, as
+    the bridge called it before, ended 7 % lower in a worse minimum)."""
+    pytest.importorskip("matlab.engine")
+    monkeypatch.setattr(oxsa, "toolbox", Toolbox("oxsa", "OXSA", drivers=("oxsa",),
+                                                   within="main", runtime="matlab"))
+    session = oxsa.toolbox.octave
+    try:
+        session.eval(f"load('{externals.ensure('oxsa') / 'sample-data' / 'sampleData.mat'}'); "
+                     "own = AMARES.amares(spec, 1, 3, 4.7038e-4, 0, "
+                     "AMARES.priorKnowledge.PK_SinglePeak, 0, 'quiet', true); "
+                     "own = rmfield(own, {'fitStatus', 'resFigureHandle'}); "
+                     "fid = specInvFft(double(spec.spectra{1}(:, 3))); "
+                     "dwell = spec.dwellTime; f0 = spec.imagingFrequency;")
+        own, fid = session.pull("own"), np.ravel(session.pull("fid")).astype(complex)
+        data = gen_nifti_mrs(fid.reshape(1, 1, 1, -1), float(session.pull("dwell")),
+                             float(session.pull("f0")), nucleus="31P")
+
+        ours = oxsa.fit(data, "PK_SinglePeak", begin_time=4.7038e-4)
+    finally:
+        session.exit()
+
+    fitted, bounds = ours.raw["parameters"], ours.raw["bounds"]
+    for key, name in (("amplitude", "Amplitudes"), ("chemShift", "ChemicalShifts"),
+                      ("linewidth", "Linewidths"), ("phase", "Phases")):
+        assert fitted[key] == pytest.approx(np.ravel(own[name]), rel=1e-9), key
+        assert bounds[key] == pytest.approx(np.ravel(own[f"Standard_deviation_of_{name}"]),
+                                            rel=1e-9), key
+    assert ours.raw["offset"] == pytest.approx(float(own["offsetPPM"]), rel=1e-12)

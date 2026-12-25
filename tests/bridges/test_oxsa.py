@@ -9,7 +9,7 @@
 # Purpose: Fitting with OXSA's AMARES. The result mapping is asserted on what the driver           #
 #          returns, the refusals happen before Octave is needed, and synthetic 31P peaks pin the   #
 #          orientation and the ppm convention: a shift counted from the carrier, as OXSA counts;   #
-#          and the fit against OXSA's own phantom example in MATLAB.                               #
+#          and the fit against OXSA's own phantom and cardiac CSI examples in MATLAB.              #
 #                                                                                                  #
 ####################################################################################################
 
@@ -22,7 +22,7 @@ import pytest
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
-from mrsuite import externals
+from mrsuite import externals, io, mrsi
 from mrsuite.bridges import oxsa
 from mrsuite.core.result import FitResult
 from mrsuite.octave.toolbox import Toolbox
@@ -255,3 +255,52 @@ def test_the_fit_gives_what_oxsas_own_phantom_example_gives_in_matlab(monkeypatc
                                             rel=1e-9), key
     assert ours.raw["offset"] == pytest.approx(float(own["offsetPPM"]), rel=1e-12)
 
+
+# OXSA's 3 T cardiac CSI as it ships (sample-data/csi-3tCardiac): series 22's one DICOM
+CSI = sorted((externals.path("oxsa") / "sample-data" / "csi-3tCardiac")
+             .glob(".MR..0022.0001.*.IMA"))
+
+
+#**************************************************************#
+#   the fit gives what oxsas own csi example gives in matlab   #
+#**************************************************************#
+@needs_matlab
+@pytest.mark.skipif(not CSI, reason="oxsa not fetched")
+def test_the_fit_gives_what_oxsas_own_csi_example_gives_in_matlab(monkeypatch):
+    """OXSA's examples/example_loadCsiData.m in MATLAB, as it ships: its startup, its DICOM
+    reader, AMARES.amares on voxel 9676 with its 3 T cardiac prior, begin time and expected
+    offset; then MRSuite's own way: the DICOM through spec2nii, the voxel out of the grid
+    with mrsi.voxels, and the bridge on MATLAB. The same voxel ((11, 14, 9) from 0, as
+    OXSA's 9676 counts in MATLAB's order) and the same fit, to the float32 the NIfTI holds
+    the data in (25 Dec: amplitudes 3e-8 apart). OXSA's reader asks for the header's
+    SoftwareVersion, which MATLAB's dicominfo now names SoftwareVersions: it is copied."""
+    pytest.importorskip("matlab.engine")
+    pytest.importorskip("spec2nii")
+    native = Toolbox("oxsa", "OXSA", runtime="matlab").octave
+    try:
+        native.eval(f"cd('{externals.path('oxsa')}'); startup; "
+                    f"info = SiemensCsaParse('{CSI[0]}'); "
+                    "info.SoftwareVersion = info.SoftwareVersions; ss = Spectro.Spec(info); "
+                    "own = AMARES.amares(ss, 1, 9676, 4.7e-4, 5, "
+                    "AMARES.priorKnowledge.PK_3T_Cardiac, 0, 'quiet', true); "
+                    "own = rmfield(own, {'fitStatus', 'resFigureHandle'});")
+        own = native.pull("own")
+    finally:
+        native.exit()
+    grid = next(iter(io.load(CSI[0], format="dicom").values()))
+    mask = np.zeros(grid.list()[0].shape[:3], bool)
+    mask[11, 14, 9] = True
+    spectra, _ = mrsi.voxels(grid, mask=mask)
+    monkeypatch.setattr(oxsa, "toolbox", Toolbox("oxsa", "OXSA", drivers=("oxsa",),
+                                                   runtime="matlab"))
+    try:
+        ours = oxsa.fit(spectra.list()[0], "PK_3T_Cardiac", begin_time=4.7e-4, exp_offset=5)
+    finally:
+        oxsa.toolbox.octave.exit()
+
+    amplitudes = np.ravel(own["Amplitudes"])
+    assert ours.raw["parameters"]["amplitude"] == pytest.approx(
+        amplitudes, abs=1e-6 * amplitudes.max())
+    assert ours.raw["parameters"]["chemShift"] == pytest.approx(
+        np.ravel(own["ChemicalShifts"]), abs=1e-6)
+    assert ours.raw["offset"] == pytest.approx(float(own["offsetPPM"]), abs=1e-9)

@@ -87,15 +87,15 @@ def stacked(spectra):
 #   info   #
 #**********#
 def info(job):
-    """The nodes with their parameters' defaults and what the GUI states of each - its kind,
-    label, choices and range - and what they run on, as JSON."""
+    """The nodes with their category, their parameters' defaults and what the GUI states of
+    each - its kind, label, choices and range - and what they run on, as JSON."""
     registry = nodes(job["root"])
     out = {}
     for name, cls in registry.items():
         built = cls(None, 0)
         meta = built.meta_info
         out[name] = {"label": meta["label"], "author": meta["author"],
-                     "description": meta["description"],
+                     "description": meta["description"], "category": meta["category"],
                      "parameters": {p.idname: p.value for p in built.parameters},
                      "properties": {p.idname: {"kind": type(p).__name__, "label": p.label,
                                                "choices": getattr(p, "choices", None),

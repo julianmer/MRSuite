@@ -138,6 +138,23 @@ def _flaw(node: str, params: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+#**************#
+#   combines   #
+#**************#
+COMBINES = "COIL_COMBINATION"                           # the category of the nodes that do
+
+
+#***********#
+#   coils   #
+#***********#
+def _coils(data: NIfTI_MRS_Plus, wref: Optional[NIfTI_MRS_Plus]) -> bool:
+    """Whether a spectrum or water reference holds more than one coil: MRSpecLAB's pipeline
+    combines those adaptively before any node but a coil combination."""
+    items = data.list() + (wref.list() if wref is not None else [])
+    return any(s.shape[4 + s.dim_tags.index("DIM_COIL")] > 1
+               for s in items if "DIM_COIL" in s.dim_tags)
+
+
 #****************#
 #   transients   #
 #****************#
@@ -268,7 +285,8 @@ class MRSpecLABBridge(Bridge):
     reference per spectrum if the node uses one, and the node's parameters by their idnames,
     any not given at MRSpecLAB's defaults; an idname with spaces goes as
     ``**{"Block length": "8"}``. With a reference it returns (spectra, references), each
-    reference as the node left it, which a pipeline files under the node's name.
+    reference as the node left it, which a pipeline files under the node's name. A node
+    but a coil combination takes coil-combined transients, as in MRSpecLAB's pipeline.
     """
 
     name = "mrspeclab"
@@ -290,6 +308,11 @@ class MRSpecLABBridge(Bridge):
             if unknown:
                 raise TypeError(f"MRSpecLAB's {func} has no parameter {unknown}; its "
                                 f"parameters and their defaults: {node['parameters']}")
+            if node["category"] != COMBINES and _coils(data, wref):
+                combiners = sorted(n for n, v in nodes.items() if v["category"] == COMBINES)
+                raise ValueError(f"MRSpecLAB runs {func} on coil-combined transients, as its "
+                                 f"pipeline combines the coils first: combine them with "
+                                 f"{', '.join(combiners)}")
             flaw = _flaw(func, params)
             if flaw:
                 warnings.warn(f"MRSpecLAB's {func} {flaw}")

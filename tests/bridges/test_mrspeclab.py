@@ -372,3 +372,15 @@ def test_a_parameter_python_cannot_spell_still_goes_by_name():
     signature, help_ = mrspeclab.bridge.about("AverageBlock")
 
     assert "params" in signature.parameters and "Block length" in help_
+
+
+#****************#
+#   uncombined   #
+#****************#
+def test_a_node_but_a_coil_combination_refuses_uncombined_coils(combined):
+    """MRSpecLAB's pipeline combines the coils before any other node; so does the caller."""
+    spectra, _ = combined
+    with pytest.raises(ValueError, match="CoilCombinationSVD"):
+        mrspeclab.ZeroPadding(_acquisition())
+    with pytest.raises(ValueError, match="coil-combined"):
+        mrspeclab.EddyCurrentCorrection(spectra, wref=_water())

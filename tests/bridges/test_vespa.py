@@ -9,7 +9,8 @@
 # Purpose: Fitting with Vespa. The result mapping is asserted on a chain-shaped parameter          #
 #          vector, refusals happen before the library is needed, and a synthetic                   #
 #          two-singlet spectrum pins the conjugate orientation and the ppm conventions             #
-#          the way the physiology tests do for TARQUIN and pyAMARES.                               #
+#          the way the physiology tests do for TARQUIN and pyAMARES. A preset fit is checked       #
+#          against Vespa's own inline engine on real Philips data.                                 #
 #                                                                                                  #
 ####################################################################################################
 
@@ -22,6 +23,7 @@ import pytest
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
+from mrsuite import externals, io
 from mrsuite.bridges import vespa
 from mrsuite.core.result import FitResult
 
@@ -273,6 +275,45 @@ def test_a_proton_is_measured_on_the_reference_singlet():
                          Table()) == pytest.approx(0.5)
     assert vespa._proton({"tCr": {"ppms": [3.027], "areas": [6.0]}}, ppm, Table()) == 2.0
     assert vespa._proton({"Glu": {"ppms": [2.35], "areas": [9.0]}}, ppm, Table()) == 1.0
+
+
+#*******************#
+#   inline engine   #
+#*******************#
+SPAR = (externals.path("osprey") / "exampledata" / "sdat" / "UnEdited" / "sub-01" / "ses-01"
+        / "mrs" / "sub-01_ses-01_press" / "sub-01_PRESS_35_act")
+PRESET = (externals.path("vespa") / "vespa" / "interfaces" / "inline" / "philips" / "presets"
+          / "preset_philips_slaser30_cmrr_spar_metab.xml")
+
+
+@needs_vespa
+def test_a_preset_fit_gives_what_vespas_own_inline_engine_gives(monkeypatch):
+    """Vespa's inline engine with its own SPAR import and Philips preset, on Osprey's PRESS
+    example (Vespa ships no data), and the bridge on the same file as spec2nii loads it:
+    the same fit. Vespa's import centres Philips data on 4.7 ppm, spec2nii on 4.65, so
+    the centre is set to Vespa's for the same input."""
+    import scipy.integrate
+    # Vespa's file import loads its Twix reader, which imports what SciPy 1.14 removed
+    monkeypatch.setattr(scipy.integrate, "cumtrapz", scipy.integrate.cumulative_trapezoid,
+                        raising=False)
+    import vespa.analysis.util_file_import as util_file_import
+    import vespa.interfaces.inline.vespa_inline_engine as engine
+
+    externals.ensure("osprey")
+    externals.ensure("vespa")
+    own = util_file_import.get_datasets_cli(f"{SPAR}.spar", "import_philips_spar", None)[0]
+    own = engine.analysis_cli_chain([own, None, None, None],
+                                    [engine._load_preset(str(PRESET)), None, None, None], None)
+    data = next(iter(io.load(f"{SPAR}.sdat", f"{SPAR}.spar", format="philips").values()))
+    data = data.list()[0]
+    data.add_hdr_field("SpecFreqChemShift", 4.7)
+
+    out = vespa.fit(data, preset=PRESET)
+
+    block = own.blocks["fit"]
+    assert out.metabolites == list(block.set.prior_list)
+    np.testing.assert_allclose(out.raw["params"], block.fit_results[:, 0, 0, 0], rtol=1e-9)
+    np.testing.assert_allclose(out.raw["cramer_rao"], block.cramer_rao[:, 0, 0, 0], rtol=1e-9)
 
 
 #**************#

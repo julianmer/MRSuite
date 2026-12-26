@@ -167,9 +167,10 @@ def main(job):
         if offset is not None:              # added as spectra, so returned as spectra
             fid = inv_Fourier_Transform(torch.as_tensor(np.asarray(offset)))
             components[name] = complex_(after_summing(fid))[:, 0]
-    # what the data holds beyond them: MRS-Sim's own noise field is the noise as drawn,
-    # before the global phase, shift and eddy currents reach it
-    components["noise"] = noisy - sum(components.values())
+    # the noise as MRS-Sim splits it off, after every step (its own noise field is the noise
+    # as drawn, before the global phase, shift and eddy currents reach it), so the parts
+    # above adding up to the data is a check, not a definition
+    components["noise"] = noisy - complex_(result.noise_free_total)
 
     enabled = {key: bool(getattr(cfg, key)) for key in
                ("b0", "eddy", "phi0", "phi1", "fshift_g", "fshift_i", "noise", "apodize")}

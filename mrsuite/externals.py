@@ -78,6 +78,9 @@ REGISTRY = {
               "03ac9473cad402407b6472228377c0167fdc54b8"),
     "vae-mrs": ("https://github.com/dennisvds/VAE-MRS.git",
                 "7cbfa78fc37c39195298dcab24ea30e9d97e02bb"),
+    # the source Vespa installs from; its presets, which the install leaves out
+    "vespa": ("https://github.com/vespa-mrs/vespa.git",
+              "486c5b6e37b3a0d6206cd8e8350d0ccbb8850f3c"),
     "wand-for-mrs": ("https://github.com/julianmer/WAND-for-MRS.git",
                      "2642659ccf8f5ca6376b44a351dd9420a846b1f0"),
     "wat-lip-removal-l2": ("https://github.com/mrshub/Wat_Lip_Removal_L2.git",

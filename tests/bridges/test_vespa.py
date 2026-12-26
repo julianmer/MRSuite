@@ -54,6 +54,15 @@ def test_result_maps_the_parameter_vector():
     assert out.crlb("raw")["NAA"] == pytest.approx(16.66 * 0.03)
 
 
+def test_a_presets_creatines_give_the_ratios():
+    """A preset names its metabolites as Vespa's table does, creatine 'cr' and 'pcr'."""
+    params = np.array([9.0, 2.0, 1.0, 2.008, 3.027, 3.03, 0.5, 0.2, 0.1, 5.0])
+
+    out = vespa._result(["naa", "cr", "pcr"], params, np.ones_like(params))
+
+    assert out.conc("internal")["naa"] == pytest.approx(3.0)
+
+
 #***************#
 #   no bounds   #
 #***************#

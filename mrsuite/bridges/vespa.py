@@ -128,7 +128,8 @@ def fit(data: Any, prior: Optional[Dict[str, Any]] = None, opts: Optional[Dict[s
 
     Returns:
         A FitResult, or one per spectrum for a batch. Concentrations are the fitted
-        areas ('raw', plus 'internal' over tCr when the prior has Cr/PCr or tCr);
+        areas ('raw', plus 'internal' over tCr when the prior has Cr/PCr or tCr, in
+        any case, as a preset's cr and pcr);
         'percentage' holds the area Cramer-Rao bounds relative to the areas.
 
     Raises:
@@ -416,7 +417,8 @@ def _result(names, params, bounds, scale: float = 1.0) -> FitResult:
                          "raw": dict(zip(names, areas * pct / 100.0))}
 
     concentrations = {"raw": conc}
-    tcr = conc.get("tCr") or conc.get("Cr", 0.0) + conc.get("PCr", 0.0)
+    named = {m.lower(): v for m, v in conc.items()}     # a preset names them as Vespa: cr, pcr
+    tcr = named.get("tcr") or named.get("cr", 0.0) + named.get("pcr", 0.0)
     if tcr:
         concentrations["internal"] = {m: v / tcr for m, v in conc.items()}
     return FitResult(method="vespa:Voigt", metabolites=names,

@@ -113,13 +113,15 @@ NEEDS = {"noise": {"sigma_frac": 0.05}, "apodization": {"lb_hz": 3.0},
 @pytest.fixture(scope="module")
 def twix():
     """The example's spectra and water reference as spec2nii reads them, cut to 4 coils, 8
-    transients and the first of the two DIM_USER_0 entries, which then goes: whole, some
-    modules take tens of GB, and FSL-MRS's processing takes one dynamic dimension."""
+    transients and the second of the two DIM_USER_0 entries, the one that holds the averages
+    (the first holds a single transient), which then goes: whole, some modules take tens of
+    GB, and FSL-MRS's processing takes one dynamic dimension."""
     externals.ensure("osprey")
 
     def cut(path):
         item = next(iter(io.load(path, format="twix", evalinfo="image").values())).list()[0]
-        for dim, last in (("DIM_COIL", 3), ("DIM_DYN", 7), ("DIM_USER_0", 0)):
+        _, item = tools.split(item, "DIM_USER_0", 0)
+        for dim, last in (("DIM_COIL", 3), ("DIM_DYN", 7)):
             if item.shape[item.dim_position(dim)] > last + 1:
                 item, _ = tools.split(item, dim, last)
         return NIfTI_MRS_Plus([item.copy(remove_dim="DIM_USER_0")])

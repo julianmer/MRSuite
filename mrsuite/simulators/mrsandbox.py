@@ -86,7 +86,8 @@ def sequence(kind: str = "press", **timings: float) -> Any:
     if kind not in SEQUENCES:
         raise ValueError(f"kind must be one of {sorted(SEQUENCES)}, not {kind!r}")
     name, defaults = SEQUENCES[kind]
-    return getattr(_mrsandbox(), name)(**{**defaults, **timings})
+    return _built(getattr(_mrsandbox(), name)(**{**defaults, **timings}), "sequence",
+                  kind=kind, **timings)
 
 
 #*****************#
@@ -103,7 +104,18 @@ def read_pulseq(path: str, centre: float = 4.65, readout: int = 0) -> Any:
         readout (int): Which ADC block's readout the sequence carries, counted from 0.
     """
     from mrsandbox.io.pulseq import read_seq
-    return read_seq(path, center_ppm=centre, readout=readout)
+    return _built(read_seq(path, center_ppm=centre, readout=readout), "read_pulseq",
+                  path=path, centre=centre, readout=readout)
+
+
+#***********#
+#   built   #
+#***********#
+def _built(sequence: Any, call: str, **kwargs: Any) -> Any:
+    """A sequence with the call that built it, which a step it is given records in its
+    stead (provenance.RECIPE): MRSandbox's sequences hold their events, not their timings."""
+    setattr(sequence, provenance.RECIPE, {"call": f"{__name__}.{call}", "kwargs": kwargs})
+    return sequence
 
 
 #******************#
@@ -224,7 +236,7 @@ def _basis(virtual: Any, voxel: Any, seed: int, points: int, bandwidth: float,
                  te=_te_ms(played), seq=type(played).__name__,
                  source={"simulated": {"program": "MRSandbox", "version": version(),
                                        "function": "Voxel.metabolite_basis",
-                                       "arguments": {"sequence": type(played).__name__,
+                                       "arguments": {"sequence": provenance.describe(played, True),
                                                      "seed": seed, "points": points,
                                                      "bandwidth": bandwidth, **arguments}}})
 
@@ -277,7 +289,7 @@ def mrsi(sequence: Any = "press", brain: str = "icbm152", scanner: str = "generi
     truth = [{name: float(c) for name, c in drawn["params"]["conc"].items()}]
     provenance.append(item, provenance.entry(
         "MRSandbox", version(), "MRSI.acquire",
-        {"sequence": type(virtual.sequence).__name__, "brain": brain, "scanner": scanner,
+        {"sequence": virtual.sequence, "brain": brain, "scanner": scanner,
          "centre": list(centre), "matrix": list(matrix), "voxel": voxel, "seed": seed,
          "points": points, "bandwidth": bandwidth, "averages": averages,
          "imperfections": imperfections, "mm": mm, "lipids": lipids}))
@@ -414,7 +426,7 @@ def scan(sequence: Any = "press", brain: str = "icbm152", scanner: str = "generi
         truth.append({name: float(c) for name, c in drawn["params"]["conc"].items()})
         provenance.append(item, provenance.entry(
             "MRSandbox", version(), "Voxel.acquire",
-            {"sequence": type(sequence).__name__, "brain": brain, "scanner": scanner,
+            {"sequence": sequence, "brain": brain, "scanner": scanner,
              "position": list(position), "size": size, "seed": seed + k, "points": points,
              "bandwidth": bandwidth, "averages": averages, "imperfections": imperfections,
              "mm": mm, "lipids": lipids}))

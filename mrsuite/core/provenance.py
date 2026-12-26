@@ -39,6 +39,9 @@ REPO = Path(__file__).resolve().parents[2]
 # arrays up to this many elements are recorded as values, larger ones by checksum
 _INLINE = 64
 
+# where an object MRSuite built keeps the call that built it, recorded in its stead
+RECIPE = "_mrsuite_recipe"
+
 
 #*****************#
 #   git version   #
@@ -139,8 +142,8 @@ def describe(value: Any, portable: bool = False) -> Any:
     Path, or text that reads as one: with a folder or an extension, so a name such as
     'GABA' stays text when a file of that name lies about); arrays and spectra by
     checksum, shape and, for spectra, their own history, since a reference spectrum's
-    processing is part of what produced the result; a fit by its result and history; any
-    other by its type.
+    processing is part of what produced the result; a fit by its result and history; an
+    object MRSuite built by the call that built it (``RECIPE``); any other by its type.
 
     Args:
         value: Any argument a step was given.
@@ -186,7 +189,9 @@ def describe(value: Any, portable: bool = False) -> Any:
         return [describe(v, portable) for v in value]
     if isinstance(value, Path):
         return describe(str(value), portable)
-    return {"type": f"{type(value).__module__}.{type(value).__qualname__}"}
+    kind = {"type": f"{type(value).__module__}.{type(value).__qualname__}"}
+    recipe = vars(value).get(RECIPE) if hasattr(value, "__dict__") else None
+    return {**kind, "recipe": describe(recipe, portable)} if recipe is not None else kind
 
 
 #*******************#

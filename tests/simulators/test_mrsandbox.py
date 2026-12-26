@@ -16,6 +16,7 @@ import os
 import numpy as np
 import pytest
 
+from mrsuite.core import provenance
 from mrsuite.simulators import mrsandbox
 
 pytest.importorskip("mrsandbox")
@@ -41,6 +42,10 @@ def test_a_scan_gives_spectra_in_niftis_orientation_with_the_drawn_truth():
     assert 5 < truth[0]["NAA"] < 20 and truth[0] != truth[1]
     step = item.hdr_ext["ProcessingApplied"][-1]
     assert step["Program"] == "MRSandbox" and json.loads(step["Details"])["seed"] == 3
+    built = {"call": "mrsuite.simulators.mrsandbox.sequence",           # not its class alone
+             "kwargs": {"kind": "press", "te1_s": 0.011, "te2_s": 0.019}}
+    assert json.loads(step["Details"])["sequence"]["recipe"] == built
+    assert basis.source["simulated"]["arguments"]["sequence"]["recipe"] == built
     assert "SimulationGroundTruth" in item.hdr_ext and item.hdr_ext["WaterSuppressed"] is True
 
 
@@ -93,6 +98,9 @@ def test_sequences_come_from_the_library_and_pulseq_files_round_trip(tmp_path):
     pytest.importorskip("pypulseq")
     slaser = mrsandbox.sequence("slaser", te_s=0.030)
     assert type(slaser).__name__ == "SemiLaser"
+    assert provenance.describe(slaser)["recipe"] == {
+        "call": "mrsuite.simulators.mrsandbox.sequence",
+        "kwargs": {"kind": "slaser", "te_s": 0.030}}
     with pytest.raises(ValueError, match="kind must be"):
         mrsandbox.sequence("spiral")
 
@@ -112,5 +120,7 @@ def test_a_slice_comes_as_one_spatial_nifti_with_its_truth_and_basis():
     assert item.hdr_ext["WaterSuppressed"] is True
     step = item.hdr_ext["ProcessingApplied"][-1]
     assert step["Program"] == "MRSandbox" and step["Method"] == "MRSI.acquire"
+    assert json.loads(step["Details"])["sequence"]["recipe"] == {
+        "call": "mrsuite.simulators.mrsandbox.sequence", "kwargs": {"kind": "press"}}
     assert len(truth) == 1 and truth[0]["NAA"] > 0, "one draw for the subject"
     assert "NAA" in basis.names and basis.fids.shape[1] == 256

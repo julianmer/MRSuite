@@ -45,15 +45,22 @@ def first_point(spectrum):
 @pytest.mark.skipif(not challenge2016.BASIS.exists(), reason="challenge submodule not checked out")
 @needs_fsl_mrs
 def test_workers_change_nothing_but_the_time():
-    from mrsuite.bridges import fsl_mrs
+    from nifti_mrs_plus import NIfTI_MRS_Plus
 
-    data, _, _ = challenge2016.load(3)
+    from mrsuite.bridges import fsl_mrs
+    from mrsuite.core import provenance
+
+    spectra = challenge2016.load(3)[0].list()
+    for k, spectrum in enumerate(spectra):                  # a step of its own before the fit
+        provenance.append(spectrum, provenance.entry("test", "1", "earlier", {"k": k}))
+    data = NIfTI_MRS_Plus(spectra)
     serial = fsl_mrs.fit(data, str(challenge2016.BASIS))
     spread = fsl_mrs.fit(data, str(challenge2016.BASIS), workers=2)
 
+    carried = [[e["Details"] for e in r.provenance[:-1]] for r in serial]  # all but the fit
     assert [r.conc("raw") for r in spread] == [r.conc("raw") for r in serial]
-    assert [r.provenance[0]["Details"] for r in spread] == \
-        [r.provenance[0]["Details"] for r in serial]
+    assert [[e["Details"] for e in r.provenance[:-1]] for r in spread] == carried
+    assert len({str(c) for c in carried}) == len(carried), "each spectrum's own history"
 
 
 #***********#

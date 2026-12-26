@@ -8,8 +8,9 @@
 #                                                                                                  #
 # Purpose: The MRSpecLAB bridge: the conversion to MRSpecLAB's transients and back, its nodes      #
 #          on challenge spectra and on synthetic multi-coil, multi-transient acquisitions, the     #
-#          warnings for what the pinned MRSpecLAB gets wrong, and the method contract. Each        #
-#          call starts MRSpecLAB's environment, a few seconds.                                     #
+#          warnings for what the pinned MRSpecLAB gets wrong, the method contract, and every       #
+#          node against MRSpecLAB run on its own on Osprey's example. Each call starts             #
+#          MRSpecLAB's environment, a few seconds.                                                 #
 #                                                                                                  #
 ####################################################################################################
 
@@ -18,15 +19,20 @@
 #   imports   #
 #*************#
 import json
+import os
 import shutil
 import subprocess
+import warnings
 
 import numpy as np
 import pytest
 
+from nifti_mrs import tools
 from nifti_mrs.create_nmrs import gen_nifti_mrs
+from nifti_mrs.nifti_mrs import NIFTI_MRS
 
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from mrsuite import externals, io
 from mrsuite.bridges import mrspeclab
 from mrsuite.datasets import challenge2016
 from mrsuite.testing import check
@@ -384,3 +390,113 @@ def test_a_node_but_a_coil_combination_refuses_uncombined_coils(combined):
         mrspeclab.ZeroPadding(_acquisition())
     with pytest.raises(ValueError, match="coil-combined"):
         mrspeclab.EddyCurrentCorrection(spectra, wref=_water())
+
+
+#************#
+#   native   #
+#************#
+# MRSpecLAB run its own way: its loader reads the file, and each node gets the dataDict its
+# processStep builds, built as the driver builds it, the one way without wx
+NATIVE = """
+import importlib, json, os, sys
+import numpy as np
+root, folder, nodes = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+sys.path.insert(0, root)
+import interface.utils as utils
+from inout.read_mrs import load_file
+from processing.api.registry import NODE_REGISTRY
+utils.set_debug(False)                                  # as its main frame does on start
+for name in sorted(os.listdir(os.path.join(root, "nodes"))):
+    if name.endswith(".py") and not name.startswith("_"):
+        importlib.import_module("nodes." + name[:-3])
+own, errors = {}, {}
+for node, (spectra, water) in nodes.items():
+    data, header, _, _ = load_file(os.path.join(folder, spectra + ".nii.gz"))
+    wref = load_file(os.path.join(folder, water + ".nii.gz"))[0]
+    step = NODE_REGISTRY[node](None, 0)
+    step.properties = {p.idname: p for p in step.parameters}
+    d = {"input": data, "wref": wref, "output": [], "wref_output": [], "header": header}
+    try:
+        step.process(d)
+    except Exception as e:
+        errors[node] = f"{type(e).__name__}: {e}"
+        continue
+    own[node] = np.asarray([s for s in d["output"] if s is not None])
+    own[node + " wref"] = np.asarray(d["wref_output"] if len(d["wref_output"]) else d["wref"])
+np.savez(os.path.join(folder, "own.npz"), **own)
+json.dump(errors, open(os.path.join(folder, "errors.json"), "w"))
+"""
+TWIX = externals.path("osprey") / "exampledata" / "twix" / "UnEdited" / "sub-01" / "ses-01" / "mrs"
+SLOW = ("PhaseAlignment31P", "TEBasedPhaseCorrecton31P")  # a phase grid of ~10 min, each side
+
+
+#************#
+#   osprey   #
+#************#
+@pytest.fixture(scope="module")
+def osprey(tmp_path_factory):
+    """Osprey's PRESS example and its water as spec2nii reads them, as files: the averages,
+    cut to 8 coils and 16 transients, and coil-combined by SVD. 8, as CoilCombinationSN2
+    takes the noise on the last quarter-of-the-coils points, one for 4 coils, which gives
+    NaN. Centred on 4.7 ppm, where MRSpecLAB's loaders put every 1H spectrum; the bridge
+    takes the file's own centre."""
+    externals.ensure("osprey")
+    folder = tmp_path_factory.mktemp("mrspeclab")
+
+    def cut(path):
+        item = next(iter(io.load(path, format="twix", evalinfo="image").values())).list()[0]
+        _, item = tools.split(item, "DIM_USER_0", 0)         # entry 1 holds the averages
+        for dim, last in (("DIM_COIL", 7), ("DIM_DYN", 15)):
+            if item.shape[item.dim_position(dim)] > last + 1:
+                item, _ = tools.split(item, dim, last)
+        item = item.copy(remove_dim="DIM_USER_0")
+        item.add_hdr_field("SpecFreqChemShift", 4.7)
+        return NIfTI_MRS_Plus([item])
+    data = cut(TWIX / "sub-01_ses-01_press" / "sub-01_PRESS30.dat")
+    water = cut(TWIX / "sub-01_ses-01_press-ref" / "sub-01_PRESS30_w.dat")
+    spectra, references = mrspeclab.CoilCombinationSVD(data, wref=water)
+    for name, item in (("metab", data[0]), ("water", water[0]),
+                       ("metab_comb", spectra[0]), ("water_comb", references[0])):
+        item.save(folder / f"{name}.nii.gz")
+    return folder
+
+
+#************#
+#   stored   #
+#************#
+def _stored(spectrum):
+    """The samples as the file stores them, as (transients, coils, points) without unit axes."""
+    fids = np.conj(spectrum[:]).reshape(spectrum.shape)[0, 0, 0]
+    tags = [t for t in spectrum.dim_tags if t]
+    order = [1 + tags.index(t) for t in ("DIM_DYN", "DIM_COIL") if t in tags] + [0]
+    return np.squeeze(np.transpose(fids, order))
+
+
+#*********************#
+#   against its own   #
+#*********************#
+def test_every_node_gives_what_mrspeclab_itself_gives(osprey):
+    """Each node at its defaults, the coil combinations on the coils and the rest on the
+    combined transients, gives exactly what it gives run by MRSpecLAB itself on the same
+    files, spectra and water reference, or fails as it fails there."""
+    nodes = {n: ("metab", "water") if v["category"] == mrspeclab.COMBINES
+             else ("metab_comb", "water_comb")
+             for n, v in mrspeclab.info()["nodes"].items() if n not in SLOW}
+    subprocess.run([mrspeclab.python(), "-P", "-c", NATIVE, str(externals.ensure("mrspeclab")),
+                    str(osprey), json.dumps(nodes)], cwd=osprey, check=True,
+                   capture_output=True, env={**os.environ, "MPLBACKEND": "Agg"})
+    own, errors = np.load(osprey / "own.npz"), json.loads((osprey / "errors.json").read_text())
+
+    assert len(errors) < len(nodes) / 2, errors
+    for node, files in nodes.items():
+        data, wref = (NIfTI_MRS_Plus([NIFTI_MRS(str(osprey / f"{f}.nii.gz"))]) for f in files)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")              # what the bridge says of the node
+            try:
+                spectra, references = getattr(mrspeclab, node)(data, wref=wref)
+            except RuntimeError as e:
+                assert str(e).strip().splitlines()[-1] == errors.get(node), node
+                continue
+        assert node not in errors, node
+        assert np.array_equal(_stored(spectra[0]), np.squeeze(own[node])), node
+        assert np.array_equal(_stored(references[0]), np.squeeze(own[f"{node} wref"])), node

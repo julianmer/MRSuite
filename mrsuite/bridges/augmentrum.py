@@ -131,9 +131,17 @@ def _credited():
 #   apart   #
 #***********#
 def _apart(batch):
-    """A copy of the batch: Augmentrum's modules write into the very spectra they are given,
-    data and history, and a step leaves its input alone."""
-    return NIfTI_MRS_Plus([n.copy() for n in batch.list()]) if batch is not None else None
+    """A copy of the batch, as FSL-MRS's own class where FSL-MRS is installed: Augmentrum's
+    modules write into the very spectra they are given, data and history, and a step leaves
+    its input alone; and its processing hands them to FSL-MRS's tools, which call ``mrs()``
+    on them, as FSL-MRS's class has it and plain NIfTI-MRS has not."""
+    if batch is None:
+        return None
+    try:
+        from fsl_mrs.core.nifti_mrs import NIFTI_MRS
+    except ImportError:
+        return NIfTI_MRS_Plus([n.copy() for n in batch.list()])
+    return NIfTI_MRS_Plus([NIFTI_MRS(n.copy()) for n in batch.list()])
 
 
 #***************#

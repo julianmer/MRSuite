@@ -768,14 +768,16 @@ def run_job_in_matlab(job: str, folder: Path, monkeypatch, *args) -> list:
 #*****************#
 def assert_ospreys_own(fits: dict, folder: Path, dataset: int = 0) -> None:
     """Each fit against the tables OspreyQuantify wrote for its sub-spectrum and basis, in
-    the dataset's row: the creatine ratios, and the amplitudes, which Osprey keeps at the
-    scale the fit ran at; and its curves, over one axis; and the job as its provenance.
+    the dataset's row: every basis function in its order, then only the sums Osprey adds;
+    the creatine ratios, and the amplitudes, which Osprey keeps at the scale the fit ran
+    at; and its curves, over one axis; and the job as its provenance.
     Then the report and the container: the latter saved with both of its dataset counts,
     as Osprey's GUI reads them."""
     import csv
 
     import h5py
 
+    sums = {"tNAA", "Glx", "tCho", "tCr", "tEA", "GABAplus"}    # what OspreyQuantify appends
     for name, result in fits.items():
         subspectrum, _, basis = name.partition("_Basis_")
         for kind, table, scale in (("internal", "tCr", 1.0),
@@ -785,6 +787,8 @@ def assert_ospreys_own(fits: dict, folder: Path, dataset: int = 0) -> None:
             with open(path) as fh:
                 own = list(csv.DictReader(fh, delimiter="\t"))[dataset]
             ours = result.concentrations[kind]
+            assert list(own)[:len(ours)] == list(ours), f"{name}: {table}"   # every function
+            assert set(list(own)[len(ours):]) <= sums, f"{name}: {table}"
             assert ours == pytest.approx({m: float(own[m]) * scale for m in ours},
                                          rel=1e-9, abs=1e-12), f"{name}: {table}"
         curves = result.curves()

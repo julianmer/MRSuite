@@ -18,6 +18,7 @@
 #   imports   #
 #*************#
 import os
+import sys
 
 import pytest
 
@@ -239,7 +240,7 @@ def test_mrs4brain_strings_numbers_and_files_answer_as_matlabs(tmp_path):
     assert out["is"] == [False, False, True]
     assert out["digits"] == pytest.approx(1.23) and out["tens"] == 1200
     assert out["significant"] == 1200 and out["plain"] == 3
-    assert out["computer"] in ("GLNXA64", "MACI64", "MACA64", "PCWIN64")
+    assert out["computer"] == {"darwin": "MACI64", "win32": "PCWIN64"}.get(sys.platform, "GLNXA64")
     assert out["head"] == "MATLAB", "a MAT file by default"
     assert out["said"] == "./lcmodel", "the developers' LCModel path is the configured one"
     assert out["name"] == "x1st"

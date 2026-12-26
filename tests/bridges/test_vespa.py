@@ -83,6 +83,12 @@ def test_what_cannot_be_fitted_is_refused_before_the_library_is_needed():
         vespa.fit(coils, prior={})
 
 
+def test_a_preset_takes_no_prior():
+    data = gen_nifti_mrs(np.ones((1, 1, 1, 64), complex), 1 / 2000, 123.2)
+    with pytest.raises(ValueError, match="preset carries"):
+        vespa.fit(data, prior=SINGLETS, preset="preset.xml")
+
+
 #****************#
 #   physiology   #
 #****************#

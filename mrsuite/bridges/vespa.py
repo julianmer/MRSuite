@@ -11,7 +11,8 @@
 #          transition) rather than sampled basis FIDs, normally driven by GUI-exported             #
 #          presets; this runs the same chain programmatically: dataset from the array, a           #
 #          Voigt fit block from a prior of line lists, chain run, and the amplitudes with          #
-#          their Cramer-Rao bounds back as MRSuite's uniform result.                               #
+#          their Cramer-Rao bounds back as MRSuite's uniform result. Or one of its presets,        #
+#          run as its inline engine runs it.                                                       #
 #                                                                                                  #
 ####################################################################################################
 
@@ -78,14 +79,16 @@ def _version() -> Optional[str]:
 #   fit   #
 #*********#
 @method("Vespa", version=_version, name="Voigt", parallel=True)
-def fit(data: Any, prior: Dict[str, Any], opts: Optional[Dict[str, Any]] = None) -> FitResult:
+def fit(data: Any, prior: Optional[Dict[str, Any]] = None, opts: Optional[Dict[str, Any]] = None,
+        preset: Optional[str] = None) -> FitResult:
     """
     Fit with Vespa's Voigt chain, as MRSuite's uniform result.
 
     Args:
         data: NIfTI-MRS or NIfTI-MRS+ of single spectra. A batch is fitted spectrum by
             spectrum.
-        prior: Vespa's analogue of a basis: line lists by metabolite name,
+        prior: Vespa's analogue of a basis, for a fit without a preset: line lists by
+            metabolite name,
             ``{"NAA": {"ppms": [2.008], "areas": [3.0], "phases": [0.0]}, ...}``, e.g.
             from a density-matrix simulation's transition table. A metabolite may
             instead be a sampled basis function, ``{"fid": array}`` on the data's time
@@ -115,6 +118,12 @@ def fit(data: Any, prior: Dict[str, Any], opts: Optional[Dict[str, Any]] = None)
             at -8..-6 ppm outside a typical sweep width, is placed 0.5-2 ppm in from
             whichever spectral edge lies farther from the prior's lines and the water
             (the reference ppm).
+        preset (Optional[str]): A Vespa-Analysis preset file (.xml), in place of prior and
+            opts: the fit as Vespa's inline engine runs a metabolite dataset with it, every
+            block of the preset (processing, fit, quantification) on the FID as given,
+            unscaled. The areas are those of the preset's own prior, by its names. Vespa's
+            own SPAR import centres Philips data on 4.7 ppm where spec2nii states 4.65:
+            the data's SpecFreqChemShift is what is fitted.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
     Returns:
@@ -135,6 +144,9 @@ def fit(data: Any, prior: Dict[str, Any], opts: Optional[Dict[str, Any]] = None)
     if np.prod(data.shape) != data.shape[3]:
         raise ValueError(f"Vespa fits single spectra, not shape {data.shape}; combine "
                          f"coils and averages first")
+    if preset is not None and (prior is not None or opts):
+        raise ValueError("a Vespa preset carries its own prior and settings: give it without "
+                         "prior and opts")
     try:
         import vespa.analysis.mrs_dataset as mrs_dataset
         import vespa.common.mrs_data_raw as mrs_data_raw
@@ -144,6 +156,8 @@ def fit(data: Any, prior: Dict[str, Any], opts: Optional[Dict[str, Any]] = None)
     except ImportError as err:
         raise ImportError("Vespa is not installed: pip install from "
                           "https://github.com/vespa-mrs/vespa (the PyPI wheel lags)") from err
+    if preset is not None:
+        return _preset(data, preset)
 
     # Vespa wants the conjugate of the NIfTI-MRS orientation, like TARQUIN's dpt
     # (pinned by the physiology test); its tolerances and initial-value search assume
@@ -249,6 +263,33 @@ def fit(data: Any, prior: Dict[str, Any], opts: Optional[Dict[str, Any]] = None)
     chain.run([voxel], entry="full_fit", do_init=True)
     return _result(names, block.fit_results[:, 0, 0, 0], block.cramer_rao[:, 0, 0, 0],
                    scale / proton)
+
+
+#************#
+#   preset   #
+#************#
+def _preset(data: Any, preset: str) -> FitResult:
+    """The fit of a Vespa preset, as its inline engine runs a metabolite dataset alone
+    (analysis_cli_chain): a dataset of the FID in Vespa's orientation, the preset applied
+    and every block run."""
+    import vespa.analysis.mrs_dataset as mrs_dataset
+    import vespa.analysis.util_import as util_import
+    import vespa.common.mrs_data_raw as mrs_data_raw
+    import vespa.interfaces.inline.vespa_inline_engine as engine
+
+    fid = np.conj(np.asarray(data[:], complex).reshape(1, 1, 1, -1)).astype(np.complex64)
+    header = data.hdr_ext.to_dict()
+    raw = mrs_data_raw.DataRaw(attributes=dict(
+        data_sources=["mrsuite"], data=fid, sw=1.0 / data.dwelltime,
+        frequency=float(data.spectrometer_frequency[0]), resppm=float(data.SpecFreqChemShift),
+        seqte=1000.0 * header.get("EchoTime", 0.0),
+        seqtr=1000.0 * header.get("RepetitionTime", 0.0)))
+    settings = util_import.DatasetImporter(str(preset)).go()[0]
+    dataset = engine.analysis_cli_chain([mrs_dataset.dataset_from_raw(raw), None, None, None],
+                                        [settings, None, None, None], None)
+    block = dataset.blocks["fit"]
+    return _result(list(block.set.prior_list), block.fit_results[:, 0, 0, 0],
+                   block.cramer_rao[:, 0, 0, 0])
 
 
 #*************#

@@ -152,6 +152,7 @@ def test_an_osprey_fit_is_given_half_an_hour(tmp_path):
 #**********************************************************************#
 #   a failed spectrum is recorded scored as a full error and retried   #
 #**********************************************************************#
+@needs_2016
 def test_a_failed_spectrum_is_recorded_scored_as_a_full_error_and_retried(tmp_path):
     data, _, _ = challenge2016.load(3)
     BROKEN.add(float(abs(data.list()[1][:].ravel()[0])))

@@ -32,6 +32,7 @@ from nifti_mrs.nifti_mrs import NIFTI_MRS
 from nifti_mrs_plus import NIfTI_MRS_Plus
 
 from mrsuite.core.basis import Basis
+from mrsuite.core.result import FitResult
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -138,7 +139,8 @@ def describe(value: Any, portable: bool = False) -> Any:
     Path, or text that reads as one: with a folder or an extension, so a name such as
     'GABA' stays text when a file of that name lies about); arrays and spectra by
     checksum, shape and, for spectra, their own history, since a reference spectrum's
-    processing is part of what produced the result.
+    processing is part of what produced the result; a fit by its result and history; any
+    other by its type.
 
     Args:
         value: Any argument a step was given.
@@ -171,6 +173,8 @@ def describe(value: Any, portable: bool = False) -> Any:
                           "source": value.source}}
     if isinstance(value, NIfTI_MRS_Plus):
         return {"nifti_mrs_plus": [describe(item, portable) for item in value.list()]}
+    if isinstance(value, FitResult):
+        return {"fit_result": describe(value.to_dict(), portable)}
     if isinstance(value, np.ndarray):
         if value.size <= _INLINE and not np.iscomplexobj(value):
             return value.tolist()

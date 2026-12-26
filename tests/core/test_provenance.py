@@ -103,6 +103,22 @@ def test_a_name_stays_text_beside_a_file_of_that_name(tmp_path, monkeypatch):
     assert provenance.describe(f".{os.sep}GABA")["sha256"]
 
 
+#***********#
+#   a fit   #
+#***********#
+def test_a_fit_given_as_an_argument_is_recorded_with_its_history():
+    """Osprey's priors are a fit: what it found and how it came about, not its type."""
+    from mrsuite.core.result import FitResult
+
+    made = provenance.entry("test", "1", "fit", {"basis": "x"})
+    prior = FitResult("osprey:Osprey", ["NAA"], {"raw": {"NAA": 2.0}}, provenance=[made],
+                      raw={"fitParams": "not recorded"})
+
+    assert provenance.describe({"priors": prior})["priors"] == {"fit_result": {
+        "method": "osprey:Osprey", "metabolites": ["NAA"], "concentrations": {"raw": {"NAA": 2.0}},
+        "uncertainties": {}, "qc": {}, "provenance": [made]}}
+
+
 #**************#
 #   portable   #
 #**************#

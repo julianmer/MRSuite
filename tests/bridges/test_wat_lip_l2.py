@@ -9,6 +9,7 @@
 # Purpose: Water and lipid removal by L2 regularisation, and the water shift. Synthetic spectra    #
 #          on NIfTI-MRS's conventions pin what each step takes out and what it leaves: water or    #
 #          lipid gone, NAA kept; an MRSI grid keeps its shape; the refusals come before Octave.    #
+#          Each step is checked against the toolbox's own script on its own example.               #
 #                                                                                                  #
 ####################################################################################################
 
@@ -21,6 +22,7 @@ import pytest
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
+from mrsuite import externals
 from mrsuite.bridges import wat_lip_l2
 from tests.conftest import needs_octave
 
@@ -162,3 +164,69 @@ def test_the_points_acquired_end_where_the_zero_fill_begins():
     assert wat_lip_l2._acquired(volume) == 6
     assert wat_lip_l2._acquired(np.ones((1, 1, 1, 16))) == 16
     assert wat_lip_l2._acquired(np.zeros((1, 1, 1, 16))) == 16
+
+
+# the toolbox's mrsi_watsup_L2.m on its ExampleData (Philips MRSI, 4 slices of 32 x 24,
+# 512 points; spec2nii reads no multi-slice SPAR), slice 2, to its lipid removal, its rand
+# seeded before each basis as the bridge seeds it: the script leaves it unseeded
+NATIVE = """
+cd(R); ZF = 2048; EP = 0.5;
+fidraw1 = permute(mrs_readSDAT('ExampleData.SDAT'), [3,2,1,4]);
+fidraw2 = permute(mrs_readSDAT('ExampleData_NWS.SDAT'), [3,2,1,4]);
+rng(0); lip1 = generator_lipid(2000, 512, ZF, 360, 480, 10, 30, ZF, EP);
+rng(0); wat1 = generator_water(2000, 512, ZF, 60, 10, 30, ZF, EP);
+fid1 = mrs_apod3(fidraw1(:,:,:,2), 2000, 3, 128);
+fid2 = mrs_apod3(fidraw2(:,:,:,2), 2000, 3, 128);
+fid1(:,:,ZF) = 0; fid2(:,:,ZF) = 0;
+mrs1 = flip(fftshift(fft(fid1,ZF,3),3),3);
+mrs2 = flip(fftshift(fft(fid2,ZF,3),3),3);
+[mrs2, shifted] = watershift(mrs2, mrs1);
+water = watersup_sim(shifted, real(wat1), 3);
+masked = water.*repmat(maskmade(water, 80), [1,1,ZF]);
+lipid = watersup_sim(masked, real(lip1), 3);
+"""
+
+
+#********************************************************#
+#   each step gives what the toolboxs own script gives   #
+#********************************************************#
+@needs_octave
+def test_each_step_gives_what_the_toolboxs_own_script_gives():
+    """The script as it ships, in a plain Octave session (MATLAB R2025a no longer runs its
+    reader, which takes a colon of a size vector); then the bridge on the FIDs the script
+    hands on, apodized and zero-filled to 2048, step by step, the mask the script applies
+    between its removals taken from it: the same spectra (26 Dec: 3e-16; with bases of the
+    zero-filled length, as before, a tenth of the lipid gone against three quarters). The
+    water removal finds the 512 points acquired by the zero fill; the lipid removal, after
+    it, is told them, as the script's Datapoints."""
+    from oct2py import Oct2Py
+
+    native = Oct2Py()
+    try:
+        native.eval(f"R = '{externals.ensure('wat-lip-removal-l2')}';" + NATIVE)
+        own = {k: np.asarray(native.pull(k)).astype(complex)
+               for k in ("fid1", "fid2", "shifted", "water", "masked", "lipid")}
+    finally:
+        native.exit()
+    f0 = 127.798258                                             # the SPAR's synthesizer_frequency
+
+    def nifti(fid):
+        return gen_nifti_mrs(fid[:, :, None, :], 1 / 2000, f0, nucleus="1H")
+
+    def spectra(item):
+        return np.flip(np.fft.fftshift(np.fft.fft(np.asarray(item[:])[:, :, 0], axis=-1),
+                                       axes=-1), axis=-1)
+
+    def fids(spectra):
+        return np.fft.ifft(np.fft.ifftshift(np.flip(spectra, axis=-1), axes=-1), axis=-1)
+
+    def check(ours, theirs):
+        assert np.abs(spectra(ours) - theirs).max() < 1e-9 * np.abs(theirs).max()
+
+    check(wat_lip_l2.water_shift(nifti(own["fid1"]), nifti(own["fid2"])), own["shifted"])
+    shifted = nifti(fids(own["shifted"]))
+    check(wat_lip_l2.water_removal(shifted, dispersion=60, echo_position=0.5), own["water"])
+    masked = nifti(fids(own["masked"]))
+    centre = float(masked.SpecFreqChemShift)
+    check(wat_lip_l2.lipid_removal(masked, band=(centre - 480 / f0, centre - 360 / f0),
+                                   points=512, echo_position=0.5), own["lipid"])

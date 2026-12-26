@@ -399,10 +399,12 @@ def test_shims_are_on_the_path(runtime, bridges):
 #***********#
 @runtimes
 def test_fid_a_dispatches(runtime, bridges, spectrum):
+    """op_addphase turns the FID by exp(i 30 deg), as FID-A writes it."""
     out = bridges[runtime].op_addphase(spectrum, 30.0)
 
-    arr = np.asarray(out[:])
-    assert arr.size > 0 and np.all(np.isfinite(arr))
+    before = np.asarray(spectrum[:])
+    assert np.allclose(out[:], before * np.exp(1j * np.deg2rad(30.0)), rtol=1e-6,
+                       atol=1e-9 * np.abs(before).max())
 
 
 #***********#

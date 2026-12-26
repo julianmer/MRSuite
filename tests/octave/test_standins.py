@@ -325,3 +325,42 @@ def test_osprey_toolbox_check_and_container_save_answer_as_matlabs(tmp_path):
     assert out["available"] == ["Octave"] and out["keys"] == ["Octave"]
     assert out["enabled"]
     assert out["saved"] == 7 and out["format"] == "MATLAB 5.0", "-v7, which MATLAB reads"
+
+
+#********************************************#
+#   spm12 alone hears apple silicon as arm   #
+#********************************************#
+def test_spm12_alone_is_told_an_apple_silicon_mac_is_aarch64(tmp_path):
+    """SPM12's spm_platform refuses 'arm64', macOS's name for Apple silicon, and knows
+    'aarch64', Linux's; Osprey's osp_platform knows 'arm64'. A caller in a file of SPM's
+    name hears 'aarch64' on such a Mac, any other the truth, on every machine."""
+    for name in ("spm_platform", "osp_platform"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{name}.m").write_text(
+            f"function m = {name}()\n  m = uname.machine;\nend\n")
+    out = run_octave(driver("platform") + f"""
+        addpath('{tmp_path / "spm_platform"}'); addpath('{tmp_path / "osp_platform"}');
+        u = builtin('uname');
+        out = struct('host', u.machine, 'spm', spm_platform(), 'osprey', osp_platform());
+    """)
+
+    assert out["osprey"] == out["host"]
+    assert out["spm"] == ("aarch64" if out["host"] == "arm64" else out["host"])
+
+
+#****************************************#
+#   spm12 and osprey know this machine   #
+#****************************************#
+def test_spm12_and_osprey_both_know_this_machine():
+    """Their own platform checks, in one session as Osprey's T1 segmentation has them."""
+    from mrsuite import externals
+
+    spm, osprey = externals.path("spm12"), externals.path("osprey") / "utilities"
+    if not (spm / "spm_platform.m").exists() or not (osprey / "osp_platform.m").exists():
+        pytest.skip("SPM12 or Osprey not fetched")
+    out = run_octave(driver("platform") + f"""
+        addpath('{spm}'); addpath('{osprey}');
+        out = struct('spm', spm_platform('filesys'), 'osprey', osp_platform('filesys'));
+    """)
+
+    assert out == {"spm": "unx", "osprey": "unx"}

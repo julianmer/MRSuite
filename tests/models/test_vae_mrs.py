@@ -120,7 +120,26 @@ def _has(module, name):
 #********************#
 #   reconstruction   #
 #********************#
-def test_the_reconstruction_is_the_notebooks(vae, scan):
+def test_the_reconstruction_is_the_networks(vae, scan):
+    """Each transient encoded and decoded by the network, as the original feeds it, on any
+    FSL-MRS: the preprocessing only decides what goes in."""
+    result = vae(scan, method="reconstruction")
+    inputs, scale = _original(scan)
+
+    assert result.shape == scan.shape and list(result.dim_tags) == list(scan.dim_tags)
+    for k, (label, x) in enumerate(zip(("OFF", "ON"), inputs)):
+        with torch.no_grad():
+            mu, _ = vae.net.encode(x, [label] * len(x))
+            expected = vae.net.decode(mu, [label] * len(x)).numpy()
+        got = _spectra(result)[k] / scale
+        assert got.real == pytest.approx(expected[..., 0], abs=1e-5)
+        assert got.imag == pytest.approx(expected[..., 1], abs=1e-5)
+
+
+#****************************#
+#   reconstruction's error   #
+#****************************#
+def test_the_reconstruction_error_is_the_notebooks(vae, scan):
     """The notebook's table came out of the original's preprocessing on the FSL-MRS it was
     written for; where its own preprocessing (modules/dataloader.py) cannot import under
     the installed FSL-MRS, there is no notebook to match (FSL-MRS 3.0.0's shift to the
@@ -137,14 +156,8 @@ def test_the_reconstruction_is_the_notebooks(vae, scan):
     ppm = np.flip(hz2ppm(scan.spectrometer_frequency[0] * 1e6, hz, shift_amount=4.65))
     window = (ppm >= 0) & (ppm <= 7)
 
-    assert result.shape == scan.shape and list(result.dim_tags) == list(scan.dim_tags)
-    for k, (label, x) in enumerate(zip(("OFF", "ON"), inputs)):
-        with torch.no_grad():
-            mu, _ = vae.net.encode(x, [label] * len(x))
-            expected = vae.net.decode(mu, [label] * len(x)).numpy()
+    for k, x in enumerate(inputs):
         got = _spectra(result)[k] / scale
-        assert got.real == pytest.approx(expected[..., 0], abs=1e-5)
-        assert got.imag == pytest.approx(expected[..., 1], abs=1e-5)
         error = np.mean((got.real[:, window] - x.numpy()[:, window, 0]) ** 2)
         assert error == pytest.approx(NOTEBOOK_MSE[k], rel=5e-3)
 

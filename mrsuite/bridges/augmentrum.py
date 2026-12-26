@@ -23,6 +23,7 @@ from typing import Any, Callable, List
 
 import nifti_mrs_plus
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from nifti_mrs_plus.random import SeedGenerator
 
 try:
     import augmentrum
@@ -50,7 +51,8 @@ class AugmentrumBridge(Bridge):
     the batch, the module's arguments by name, and a water reference, which the module
     augments alike; the batch comes back augmented, every module having written its own
     entry in the spectra's ProcessingApplied, and with a water reference the two come back
-    as a pair, (spectra, water), the water as varied.
+    as a pair, (spectra, water), the water as varied. Every module takes a seed, as in
+    Augmentrum's own pipelines, which seed the modules that have no argument for one.
     """
     name = "augmentrum"
     program = "Augmentrum"
@@ -65,10 +67,14 @@ class AugmentrumBridge(Bridge):
             raise AttributeError(f"Augmentrum has no module '{func}'. "
                                  f"Available: {', '.join(self.available())}")
         cls, fixed = Augmentrum.resolve_module(func)
+        seeded = "seed" in inspect.signature(cls.__init__).parameters
 
-        def call(data, *, water=None, **arguments):
+        def call(data, *, water=None, seed=None, **arguments):
+            module = cls(**fixed, **arguments, **({"seed": seed} if seeded else {}))
+            if not seeded and seed is not None:     # as AugmentationPipeline.reseed seeds it
+                module.rng = SeedGenerator(seed)
             with _credited():
-                augmented, varied = cls(**fixed, **arguments)(_apart(data), _apart(water))
+                augmented, varied = module(_apart(data), _apart(water))
             if water is None:
                 return augmented
             return list(zip(augmented.list(), varied.list()))    # each spectrum with its water
@@ -149,11 +155,13 @@ def _apart(batch):
 #***************#
 def _signature(cls: Any, fixed: dict) -> inspect.Signature:
     """A module's call as a step: the data, then the class's arguments by name but the ones
-    the registry name fixes, then the water reference."""
+    the registry name fixes, a seed where the class has none, then the water reference."""
     keyword = inspect.Parameter.KEYWORD_ONLY
     arguments = [p.replace(kind=keyword) for n, p in inspect.signature(cls.__init__).parameters.items()
                  if n != "self" and n not in fixed
                  and p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
+    if "seed" not in [p.name for p in arguments]:
+        arguments.append(inspect.Parameter("seed", keyword, default=None))
     return inspect.Signature([inspect.Parameter("data", inspect.Parameter.POSITIONAL_OR_KEYWORD),
                               *arguments, inspect.Parameter("water", keyword, default=None)])
 

@@ -7,21 +7,17 @@
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
 # Purpose: Augmentrum's modules run as steps on a batch, record themselves, and are listed and     #
-#          described from its own registry; each gives what Augmentrum's own pipeline gives.       #
+#          described from its own registry; each gives what Augmentrum itself gives.               #
 #                                                                                                  #
 ####################################################################################################
-import inspect
-
 import numpy as np
 import pytest
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 from nifti_mrs_plus import NIfTI_MRS_Plus
 
 pytest.importorskip("augmentrum")
-from augmentrum import AugmentationPipeline                              # noqa: E402
 from augmentrum.core.augmentrum import Augmentrum                        # noqa: E402
 from nifti_mrs import tools                                              # noqa: E402
-from nifti_mrs_plus.random import SeedGenerator                          # noqa: E402
 
 from mrsuite import externals, io                                        # noqa: E402
 from mrsuite.bridges import augmentrum                                   # noqa: E402
@@ -140,22 +136,46 @@ def _arrays(batch):
     return [(np.asarray(item[:]), list(item.dim_tags)) for item in items]
 
 
-#************************************************************#
-#   every module gives what augmentrums own pipeline gives   #
-#************************************************************#
-@needs_fsl_mrs
-@pytest.mark.parametrize("name", augmentrum.bridge.available())
-def test_every_module_gives_what_augmentrums_own_pipeline_gives(name, twix):
-    """Each module of the registry through the bridge, and as a step of Augmentrum's own
-    pipeline on FSL-MRS's objects, as Augmentrum's users load them, with the same seed (a
-    module without a seed argument seeded as the pipeline seeds it): the same spectra and
-    water. On raw twix, an MRSI grid for the spatial modules, single spectra where
-    transients are made. 26 Dec: processing failed through MRSuite (FSL-MRS's align calls
-    mrs(), which plain NIfTI-MRS has not), and spatial and undersampling could not be
-    seeded."""
+#*********#
+#   own   #
+#*********#
+def _own(name, data, water, **arguments):
+    """Augmentrum's own run of one module on FSL-MRS's objects, as its users load them: its
+    'fixed' mode over the spectra in order, one batch, seed 7."""
     from fsl_mrs.core.nifti_mrs import NIFTI_MRS
 
-    cls, fixed = Augmentrum.resolve_module(name)
+    def fsl(batch):
+        return NIfTI_MRS_Plus([NIFTI_MRS(n.copy()) for n in batch.list()]) if batch else None
+    run = Augmentrum(data=fsl(data), water=fsl(water), pipeline=[(name, arguments)],
+                     mode="fixed", seed=7, batch_size=len(data), backend="nifti_list")
+    return next(iter(run.dataloader(shuffle=False)))
+
+
+#**********#
+#   same   #
+#**********#
+def _same(ours, own):
+    """The bridge's (spectra, water) as Augmentrum's own: values and dimension tags alike."""
+    for mine, theirs in zip(ours, own):
+        if theirs is None:
+            continue
+        for (a, tags), (b, their_tags) in zip(_arrays(mine), _arrays(theirs), strict=True):
+            assert tags == their_tags and a.shape == b.shape
+            np.testing.assert_array_equal(a, b)
+
+
+#*****************************************************#
+#   every module gives what augmentrum itself gives   #
+#*****************************************************#
+@needs_fsl_mrs
+@pytest.mark.parametrize("name", augmentrum.bridge.available())
+def test_every_module_gives_what_augmentrum_itself_gives(name, twix):
+    """Each module of the registry through the bridge, and in a run of Augmentrum's own on
+    FSL-MRS's objects, with the same seed: the same spectra and water. On raw twix, an
+    MRSI grid for the spatial modules, single spectra where transients are made. 26 Dec:
+    processing failed through MRSuite (FSL-MRS's align calls mrs(), which plain NIfTI-MRS
+    has not), and spatial and undersampling could not be seeded."""
+    cls, _ = Augmentrum.resolve_module(name)
     data, water = twix
     if cls.__name__ in ("SpatialAugmentations", "KspaceUndersampling"):
         t = np.arange(512) * 2.5e-4
@@ -165,20 +185,24 @@ def test_every_module_gives_what_augmentrums_own_pipeline_gives(name, twix):
     elif name == "transient_synthesis":
         data, water = _spectra(), None
     arguments = NEEDS.get(name, {})
-    seeded = "seed" in inspect.signature(cls.__init__).parameters
-    step = cls(**fixed, **arguments, **({"seed": 7} if seeded else {}))
-    if not seeded:
-        step.rng = SeedGenerator(7)
-    own = AugmentationPipeline([step])(
-        NIfTI_MRS_Plus([NIFTI_MRS(n.copy()) for n in data.list()]),
-        NIfTI_MRS_Plus([NIFTI_MRS(n.copy()) for n in water.list()]) if water else None)
+    own = _own(name, data, water, **arguments)
 
     ours = getattr(augmentrum.bridge, name)(data, seed=7, water=water, **arguments)
 
-    ours = ours if water is not None else (ours, None)
-    for mine, theirs in zip(ours, own):
-        if theirs is None:
-            continue
-        for (a, tags), (b, their_tags) in zip(_arrays(mine), _arrays(theirs), strict=True):
-            assert tags == their_tags and a.shape == b.shape
-            np.testing.assert_array_equal(a, b)
+    _same(ours if water is not None else (ours, None), own)
+
+
+#*********************************************#
+#   a range is drawn as augmentrum draws it   #
+#*********************************************#
+@needs_fsl_mrs
+def test_a_range_is_drawn_as_augmentrum_draws_it():
+    """A pair of numbers is a range to Augmentrum, drawn once for the run; handed to the
+    module as it was (26 Dec), the module read it as one value per spectrum."""
+    data = _spectra()
+
+    ours = augmentrum.bridge.noise(data, sigma_frac=(0.01, 0.05), seed=7)
+
+    _same((ours, None), _own("noise", data, None, sigma_frac=(0.01, 0.05)))
+    per_spectrum = augmentrum.bridge.noise(data, sigma_frac=[0.01, 0.05], seed=7)
+    assert not np.allclose(_arrays(ours)[1][0], _arrays(per_spectrum)[1][0])

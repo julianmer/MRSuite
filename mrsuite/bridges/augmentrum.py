@@ -7,9 +7,9 @@
 # Created: 26/10/26                                                                                #
 #                                                                                                  #
 # Purpose: Bridge onto Augmentrum's augmentation modules as pipeline steps: a registry name        #
-#          makes the module with the arguments given and runs it on the batch, and on its water    #
-#          reference where one is wired in. Augmentrum takes NIfTI-MRS+ as MRSuite holds it and    #
-#          records every module in ProcessingApplied itself.                                       #
+#          runs the batch, and its water reference where one is wired in, through Augmentrum       #
+#          itself, a run of that one module with the arguments given. Augmentrum takes NIfTI-MRS+  #
+#          as MRSuite holds it and records every module in ProcessingApplied itself.               #
 #                                                                                                  #
 ####################################################################################################
 
@@ -23,7 +23,6 @@ from typing import Any, Callable, List
 
 import nifti_mrs_plus
 from nifti_mrs_plus import NIfTI_MRS_Plus
-from nifti_mrs_plus.random import SeedGenerator
 
 try:
     import augmentrum
@@ -51,8 +50,10 @@ class AugmentrumBridge(Bridge):
     the batch, the module's arguments by name, and a water reference, which the module
     augments alike; the batch comes back augmented, every module having written its own
     entry in the spectra's ProcessingApplied, and with a water reference the two come back
-    as a pair, (spectra, water), the water as varied. Every module takes a seed, as in
-    Augmentrum's own pipelines, which seed the modules that have no argument for one.
+    as a pair, (spectra, water), the water as varied. The call is a run of Augmentrum
+    itself (its 'fixed' mode, the spectra in order, one batch): a range such as
+    ``lb_hz=(2, 8)`` is drawn as Augmentrum draws it, and the seed is the run's, which
+    seeds every module, those without an argument for one as well.
     """
     name = "augmentrum"
     program = "Augmentrum"
@@ -67,17 +68,15 @@ class AugmentrumBridge(Bridge):
             raise AttributeError(f"Augmentrum has no module '{func}'. "
                                  f"Available: {', '.join(self.available())}")
         cls, fixed = Augmentrum.resolve_module(func)
-        seeded = "seed" in inspect.signature(cls.__init__).parameters
 
         def call(data, *, water=None, seed=None, **arguments):
-            module = cls(**fixed, **arguments, **({"seed": seed} if seeded else {}))
-            if not seeded and seed is not None:     # as AugmentationPipeline.reseed seeds it
-                module.rng = SeedGenerator(seed)
+            run = Augmentrum(data=_apart(data), water=_apart(water), pipeline=[(func, arguments)],
+                             mode="fixed", seed=seed, batch_size=len(data), backend="nifti_list")
             with _credited():
-                augmented, varied = module(_apart(data), _apart(water))
+                augmented, varied = next(iter(run.dataloader(shuffle=False)))
             if water is None:
-                return augmented
-            return list(zip(augmented.list(), varied.list()))    # each spectrum with its water
+                return NIfTI_MRS_Plus(augmented)
+            return list(zip(augmented, varied))                  # each spectrum with its water
         call.__name__, call.__doc__ = func, inspect.getdoc(cls)
         call.__signature__ = _signature(cls, fixed)
         return call

@@ -17,6 +17,7 @@
 #   imports   #
 #*************#
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -84,6 +85,22 @@ def test_a_file_is_recorded_by_its_bytes(tmp_path):
 
     assert before["path"] == after["path"] == str(path)
     assert before["sha256"] != after["sha256"] == provenance.file_checksum(path)["sha256"]
+
+
+#************#
+#   a name   #
+#************#
+def test_a_name_stays_text_beside_a_file_of_that_name(tmp_path, monkeypatch):
+    """'GABA' is a metabolite's name even where a file of that name lies about; text with
+    an extension or a folder, and a Path, are files."""
+    monkeypatch.chdir(tmp_path)
+    for name in ("GABA", "basis.BASIS"):
+        (tmp_path / name).write_text("bytes")
+
+    assert provenance.describe("GABA") == "GABA"
+    assert provenance.describe(Path("GABA"))["sha256"]
+    assert provenance.describe("basis.BASIS")["sha256"]
+    assert provenance.describe(f".{os.sep}GABA")["sha256"]
 
 
 #**************#

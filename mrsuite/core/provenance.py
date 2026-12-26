@@ -134,9 +134,11 @@ def describe(value: Any, portable: bool = False) -> Any:
     """
     A JSON-serialisable record of an argument, faithful enough to replay the call.
 
-    Small values are recorded as they are; files by their bytes as well as their path;
-    arrays and spectra by checksum, shape and, for spectra, their own history, since a
-    reference spectrum's processing is part of what produced the result.
+    Small values are recorded as they are; files by their bytes as well as their path (a
+    Path, or text that reads as one: with a folder or an extension, so a name such as
+    'GABA' stays text when a file of that name lies about); arrays and spectra by
+    checksum, shape and, for spectra, their own history, since a reference spectrum's
+    processing is part of what produced the result.
 
     Args:
         value: Any argument a step was given.
@@ -146,7 +148,8 @@ def describe(value: Any, portable: bool = False) -> Any:
     Returns:
         A structure json.dumps accepts.
     """
-    if isinstance(value, (str, os.PathLike)) and os.path.isfile(value):
+    if (isinstance(value, os.PathLike) or isinstance(value, str) and _reads_as_path(value)) \
+            and os.path.isfile(value):
         return portable_file(value) if portable else file_checksum(value)
     # a folder, or a path to write to (a Path, or text naming one absolutely): never where
     # it lies on this machine
@@ -180,6 +183,14 @@ def describe(value: Any, portable: bool = False) -> Any:
     if isinstance(value, Path):
         return describe(str(value), portable)
     return {"type": f"{type(value).__module__}.{type(value).__qualname__}"}
+
+
+#*******************#
+#   reads as path   #
+#*******************#
+def _reads_as_path(text: str) -> bool:
+    """Whether text reads as a path rather than a name: with a folder or an extension."""
+    return os.sep in text or "/" in text or bool(os.path.splitext(text)[1])
 
 
 #*************#

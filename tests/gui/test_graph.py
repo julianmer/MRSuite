@@ -1199,17 +1199,29 @@ def test_an_mrsi_fit_runs_on_every_voxel_without_a_mask():
 #**************#
 #   defaults   #
 #**************#
-@pytest.mark.parametrize("key", ["agnostic", "ismrm2016"])
+@pytest.mark.parametrize("key", [k for k, b in blocks.BLOCKS.items() if b.call])
 def test_a_call_blocks_stated_default_is_its_functions(key):
-    """What a field shows unset is what the call does unset: the block writes no argument."""
+    """What a field shows unset is what the call does unset: the block writes no argument.
+    A field shown empty is one the call needs, or takes as None."""
     import inspect
 
     b = blocks.BLOCKS[key]
     space = {}
     exec("\n".join(b.imports), space)
-    parameters = inspect.signature(eval(b.call, space)).parameters
+    if b.call == "mrsandbox.sequence":          # the sequence's own, over SEQUENCES' timings
+        from mrsuite.simulators import mrsandbox
+        name, timings = mrsandbox.SEQUENCES[eval(b.fixed["kind"])]
+        built = inspect.signature(getattr(mrsandbox._mrsandbox(), name)).parameters
+        unset = {n: timings.get(n, p.default) for n, p in built.items()}
+    else:
+        unset = {n: p.default for n, p in inspect.signature(eval(b.call, space)).parameters.items()}
     for f in b.fields:
-        assert eval(f.default) == parameters[f.name].default, f.name
+        if f.default == "":
+            assert unset[f.name] in (inspect.Parameter.empty, None), f.name
+        else:
+            shown, default = eval(f.default), unset[f.name]
+            assert (list(shown) if isinstance(shown, tuple) else shown) == \
+                (list(default) if isinstance(default, tuple) else default), f.name
 
 
 #***********#

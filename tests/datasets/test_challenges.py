@@ -122,10 +122,25 @@ def _assert_covers_truth(results, truth, path):
 #*************************#
 @needs_2016
 def test_the_2016_loader_pairs_spectra_references_and_truth():
+    """Dataset k's spectrum, water reference and ground truth at place k, as each
+    spectrum's history names its file and as dataset k's own spreadsheet states."""
+    from pathlib import Path
+
+    from mrsuite.core import provenance
+
+    def read_from(spectrum):
+        entry = next(e for e in provenance.history(spectrum)
+                     if e["Method"] == "mrsuite.datasets.challenge2016.load")
+        return Path(json.loads(entry["Details"])["file"]["path"]).name
+
     data, water, truth = challenge2016.load()
 
     assert len(data) == len(water) == len(truth) == 28
     assert {"NAA", "Cr", "Mac"} <= set(truth[0])
+    for k, (spectrum, reference, concs) in enumerate(zip(data.list(), water.list(), truth), 1):
+        assert read_from(spectrum) == f"dataset{k}_WS.txt"
+        assert read_from(reference) == f"dataset{k}_nWS.txt"
+        assert concs == challenge2016._truth(challenge2016.TRUTH / f"dataset{k}.xlsx")
 
 
 #******************#

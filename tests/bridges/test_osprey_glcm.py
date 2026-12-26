@@ -136,7 +136,8 @@ def test_a_fit_is_a_uniform_result(spectrum):
     assert all(np.isfinite(v) and v >= 0 for v in raw.values())
     ranked = sorted(ratio, key=lambda n: -ratio[n])
     assert "NAA" in ranked[:2], ranked[:4]
-    assert ratio["Cr"] + ratio["PCr"] == pytest.approx(1.0)
+    tcr = raw["Cr"] + raw["PCr"]
+    assert ratio == pytest.approx({m: v / tcr for m, v in raw.items()}, rel=1e-12)
     assert 0 < result.uncertainties["percentage"]["NAA"] < 10
     assert result.raw["steps"] == 1 and result.raw["scale"] > 0 and result.raw["model"] == ONE_STEP
     assert set(result.qc) == {"aic", "bic", "residual"}

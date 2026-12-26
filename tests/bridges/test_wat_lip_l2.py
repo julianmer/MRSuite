@@ -146,3 +146,19 @@ def test_the_water_shift_puts_each_voxels_water_on_the_carrier():
     assert np.allclose(ppm[spectra.argmax(axis=1)], 2.01, atol=0.02)
     with pytest.raises(ValueError, match="reference's grid"):
         wat_lip_l2.water_shift(data, _grid(_fid([WATER])))
+
+
+#**************#
+#   acquired   #
+#**************#
+def test_the_points_acquired_end_where_the_zero_fill_begins():
+    """In every voxel, so a voxel that decays to nothing early does not shorten the rest,
+    and to rounding."""
+    volume = np.zeros((2, 1, 1, 16), complex)
+    volume[0, ..., :6], volume[1, ..., :4] = 1.0, 1.0
+
+    assert wat_lip_l2._acquired(volume) == 6
+    volume[..., 6:] = 1e-16                                     # rounding left by an FFT round trip
+    assert wat_lip_l2._acquired(volume) == 6
+    assert wat_lip_l2._acquired(np.ones((1, 1, 1, 16))) == 16
+    assert wat_lip_l2._acquired(np.zeros((1, 1, 1, 16))) == 16

@@ -46,6 +46,17 @@ def _volume(item: Any) -> np.ndarray:
     return data
 
 
+#**************#
+#   acquired   #
+#**************#
+def _acquired(volume: np.ndarray) -> int:
+    """The points acquired: those up to the trailing zeros a zero fill leaves in every voxel,
+    to rounding (a Fourier transform there and back leaves some 1e-16 of the maximum)."""
+    size = np.abs(volume.reshape(-1, volume.shape[-1]))
+    live = np.flatnonzero(np.any(size > 1e-12 * size.max(), axis=0))
+    return int(live[-1]) + 1 if live.size else volume.shape[-1]
+
+
 #***********#
 #   nifti   #
 #***********#
@@ -60,12 +71,16 @@ def _nifti(out: np.ndarray, like: Any) -> Any:
 #   removal   #
 #*************#
 def _removal(batch: Any, kind: str, band: Callable[[Any], Tuple[float, ...]],
-             damping: Tuple[float, float], components: Optional[int], beta: float,
-             echo_position: float, seed: int) -> List[Any]:
+             damping: Tuple[float, float], components: Optional[int], points: Optional[int],
+             beta: float, echo_position: float, seed: int) -> List[Any]:
     """
     The toolbox's L2 removal with a synthesised basis of ``kind``, through the driver, for
-    a batch: the spectra that share a grid, a bandwidth and a band go over together, as
-    columns, so their basis is generated and its matrix inverted once, not per spectrum.
+    a batch: the spectra that share a grid, a bandwidth, a band and the points acquired go
+    over together, as columns, so their basis is generated and its matrix inverted once,
+    not per spectrum. The basis is made of the points acquired and zero-filled to the
+    spectrum's, as the toolbox's script makes it: of the zero-filled length its lines
+    would be narrower than the data's (on the toolbox's example, a tenth of the lipid
+    removed against three quarters).
 
     Args:
         batch: NIfTI-MRS+.
@@ -76,16 +91,18 @@ def _removal(batch: Any, kind: str, band: Callable[[Any], Tuple[float, ...]],
     volumes = [_volume(item) for item in items]
     groups: Dict[tuple, List[int]] = {}
     for k, (item, volume) in enumerate(zip(items, volumes)):
-        groups.setdefault((volume.shape, float(item.dwelltime), tuple(band(item))), []).append(k)
+        key = (volume.shape, float(item.dwelltime), tuple(band(item)),
+               points or _acquired(volume))
+        groups.setdefault(key, []).append(k)
     outs: List[Any] = [None] * len(items)
-    for (shape, dwell, hertz), members in groups.items():
-        points = shape[3]
-        stacked = np.concatenate([volumes[k].reshape(-1, 1, 1, points) for k in members])
-        out = toolbox.octave.feval("mrsuite_l2_removal", stacked, 1.0 / dwell, kind,
+    for (shape, dwell, hertz, acquired), members in groups.items():
+        length = shape[3]
+        stacked = np.concatenate([volumes[k].reshape(-1, 1, 1, length) for k in members])
+        out = toolbox.octave.feval("mrsuite_l2_removal", stacked, 1.0 / dwell, acquired, kind,
                                    np.asarray(hertz, float), np.asarray(damping, float),
-                                   int(components or points), float(beta), float(echo_position),
+                                   int(components or length), float(beta), float(echo_position),
                                    int(seed), nout=1)
-        out = np.asarray(out, complex).reshape(-1, points)
+        out = np.asarray(out, complex).reshape(-1, length)
         voxels = int(np.prod(shape[:3]))
         for j, k in enumerate(members):
             outs[k] = _nifti(out[j * voxels:(j + 1) * voxels], items[k])
@@ -99,7 +116,8 @@ def _removal(batch: Any, kind: str, band: Callable[[Any], Tuple[float, ...]],
         batched=True)
 def water_removal(data: Any, dispersion: float = 60.0,
                   damping: Tuple[float, float] = (10.0, 30.0), components: Optional[int] = None,
-                  beta: float = 3.0, echo_position: float = 0.0, seed: int = 0) -> Any:
+                  points: Optional[int] = None, beta: float = 3.0, echo_position: float = 0.0,
+                  seed: int = 0) -> Any:
     """
     Residual water taken out of every spectrum by L2 regularisation against a synthesised
     water basis: random Lorentzians within ``dispersion`` Hz of the carrier, orthogonal to
@@ -114,13 +132,17 @@ def water_removal(data: Any, dispersion: float = 60.0,
             in 1/s.
         components (Optional[int]): Resonances in the basis; the spectrum's points by
             default, as the toolbox's script takes them.
+        points (Optional[int]): The points acquired, of which the basis is made and then
+            zero-filled to the spectrum's, as the script makes it (its Datapoints): by
+            default those up to the trailing zeros of a zero fill. A removal fills the
+            tail, so give them for spectra after one (512 for the script's example).
         beta (float): The regularisation exponent: the toolbox's beta, 10^-beta.
-        echo_position (float): Where the echo sits in the FID, 0 to 1; 0 for an FID from
-            the echo top (the toolbox's script uses 0.5 for its full-echo data).
+        echo_position (float): Where the echo sits in the acquired FID, 0 to 1; 0 for an
+            FID from the echo top (the toolbox's script uses 0.5 for its full-echo data).
         seed (int): The random seed, so a call repeats.
     """
-    return _removal(data, "water", lambda item: (dispersion,), damping, components, beta,
-                    echo_position, seed)
+    return _removal(data, "water", lambda item: (dispersion,), damping, components, points,
+                    beta, echo_position, seed)
 
 
 #*******************#
@@ -130,7 +152,8 @@ def water_removal(data: Any, dispersion: float = 60.0,
         batched=True)
 def lipid_removal(data: Any, band: Tuple[float, float] = (0.9, 1.9),
                   damping: Tuple[float, float] = (10.0, 30.0), components: Optional[int] = None,
-                  beta: float = 3.0, echo_position: float = 0.0, seed: int = 0) -> Any:
+                  points: Optional[int] = None, beta: float = 3.0, echo_position: float = 0.0,
+                  seed: int = 0) -> Any:
     """
     Lipid signal taken out of every spectrum by L2 regularisation against a synthesised
     lipid basis: random Lorentzians across the lipid band (Lin et al. 2019). The band is
@@ -146,15 +169,18 @@ def lipid_removal(data: Any, band: Tuple[float, float] = (0.9, 1.9),
             in 1/s.
         components (Optional[int]): Resonances in the basis; the spectrum's points by
             default.
+        points (Optional[int]): The points acquired, as for ``water_removal``: by default
+            those up to the trailing zeros of a zero fill; give them after a removal.
         beta (float): The regularisation exponent: the toolbox's beta, 10^-beta.
-        echo_position (float): Where the echo sits in the FID, 0 to 1.
+        echo_position (float): Where the echo sits in the acquired FID, 0 to 1.
         seed (int): The random seed, so a call repeats.
     """
     def hertz(item: Any) -> Tuple[float, ...]:
         """The band in the toolbox's Hz, which run upfield from the spectrum's carrier."""
         frequency, centre = float(item.spectrometer_frequency[0]), float(item.SpecFreqChemShift)
         return tuple(sorted((centre - ppm) * frequency for ppm in band))
-    return _removal(data, "lipid", hertz, damping, components, beta, echo_position, seed)
+    return _removal(data, "lipid", hertz, damping, components, points, beta, echo_position,
+                    seed)
 
 
 #*****************#

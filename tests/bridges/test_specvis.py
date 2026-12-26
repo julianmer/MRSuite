@@ -181,19 +181,38 @@ def test_mrsuites_table_from_the_coord_files_is_specvis_own_import(example):
 
 
 #***********#
+#   drawn   #
+#***********#
+def _drawn(figure, size=None):
+    """The picture R drew, as the figure holds it: at the size asked, at 150 dpi, and with
+    more on it than its background, which R leaves transparent."""
+    from matplotlib.figure import Figure
+
+    assert isinstance(figure, Figure)
+    picture = np.asarray(figure.axes[0].images[0].get_array())
+    if size:
+        assert picture.shape[:2] == (round(size[1] * 150), round(size[0] * 150))
+    alpha = picture[..., 3:] if picture.shape[-1] == 4 else 1.0
+    on_white = picture[..., :3] * alpha + (1 - alpha)
+    assert 0.01 < (on_white < 0.9).any(axis=-1).mean() < 0.9, "something drawn"
+    return picture
+
+
+#***********#
 #   plots   #
 #***********#
 @needs_r
 def test_the_distribution_plots_draw_and_write(frame, tmp_path):
-    from matplotlib.figure import Figure
-
     made = specvis.raincloud(frame, MEASURES, limits=LIMITS, title="Distribution Analysis",
                              columns=4, size=(20, 5), path=str(tmp_path / "raincloud.pdf"))
-    assert isinstance(made, Figure) and (tmp_path / "raincloud.pdf").stat().st_size > 0
-    assert isinstance(specvis.boxplot(frame, MEASURES[:2], by="vendor", limits=LIMITS[:2]), Figure)
-    assert isinstance(specvis.raincloud(frame, MEASURES[:2]), Figure)   # its limits from the data
-    assert isinstance(specvis.violin(frame, MEASURES[:2], path=str(tmp_path / "v.png")), Figure)
-    assert (tmp_path / "v.png").stat().st_size > 0
+    first, last = (specvis.raincloud(frame, part) for part in (MEASURES[:2], MEASURES[2:]))
+
+    _drawn(made, size=(20, 5))
+    assert not np.array_equal(_drawn(first), _drawn(last)), "the measures it was given"
+    _drawn(specvis.boxplot(frame, MEASURES[:2], by="vendor", limits=LIMITS[:2]))
+    _drawn(specvis.violin(frame, MEASURES[:2], path=str(tmp_path / "v.png")))
+    assert (tmp_path / "raincloud.pdf").read_bytes().startswith(b"%PDF")
+    assert (tmp_path / "v.png").read_bytes().startswith(b"\x89PNG")
 
 
 #***************************************************#
@@ -201,8 +220,6 @@ def test_the_distribution_plots_draw_and_write(frame, tmp_path):
 #***************************************************#
 @needs_r
 def test_the_comparison_plots_draw_pooled_and_by_group(frame, tmp_path):
-    from matplotlib.figure import Figure
-
     pooled = specvis.correlation(frame, "Osprey", "LCModel", MEASURES, limits=LIMITS,
                                  columns=4)
     grouped = specvis.correlation(frame, "Osprey", "LCModel", MEASURES, by="vendor",
@@ -220,8 +237,9 @@ def test_the_comparison_plots_draw_pooled_and_by_group(frame, tmp_path):
     failed.loc[failed.index[0], "tNAA"] = np.nan
     one = specvis.correlation(failed, "Osprey", "LCModel", ["tNAA"])
     ranged = specvis.bland_altman(frame, "Osprey", "LCModel", MEASURES[:2])   # limits from the data
-    for made in (pooled, grouped, facets, agreement, one, ranged):
-        assert isinstance(made, Figure)
+    pictures = [_drawn(made) for made in (pooled, grouped, facets, agreement, one, ranged)]
+    assert pictures[0].shape == pictures[1].shape
+    assert not np.array_equal(pictures[0], pictures[1]), "by group, not pooled again"
     assert (tmp_path / "correlation.svg").read_text().startswith("<?xml")
 
 

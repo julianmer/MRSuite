@@ -203,21 +203,25 @@ def test_a_removed_transient_leaves_the_dynamic_dimension(combined):
 #   single spectra   #
 #********************#
 def test_nodes_on_single_spectra(challenge):
-    """LineBroadening broadens, ZeroPadding pads, and each records itself."""
+    """LineBroadening broadens by the factor given, not its default of 5, ZeroPadding pads
+    by its own, and each records itself."""
     data, _ = challenge
     broadened = mrspeclab.LineBroadening(data, factor=10)
     padded = mrspeclab.ZeroPadding(data, factor=1)
 
     for out, source in zip(broadened.list(), data.list()):
+        t = np.arange(source.shape[3]) * source.dwelltime
         assert out.shape == source.shape
-        assert np.abs(np.fft.fft(out[:])).max() < np.abs(np.fft.fft(source[:])).max()
+        assert np.allclose(out[:], source[:] * np.exp(-np.pi * 10 * t), rtol=1e-12, atol=0)
         entry = out.hdr_ext["ProcessingApplied"][-1]
         details = json.loads(entry["Details"])
         assert entry["Program"] == "MRSpecLAB" and entry["Method"] == "LineBroadening"
         assert "6e71664" in entry["Version"]
         assert details["kwargs"] == {"factor": 10}
         assert details["packages"]["suspect"] == "0.6.2"
-    assert padded[0].shape[3] == 2 * data[0].shape[3]
+    n = data[0].shape[3]
+    assert np.array_equal(padded[0][:][..., :n], data[0][:]) and not padded[0][:][..., n:].any()
+    assert padded[0].shape[3] == 2 * n
 
 
 #***************#

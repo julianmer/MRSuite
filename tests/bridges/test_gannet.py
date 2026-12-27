@@ -84,6 +84,22 @@ def test_a_t1_under_an_octave_without_image_io_is_refused_at_once(monkeypatch):
         gannet.fit("act.sdat", water="ref.sdat", t1="t1.nii")
 
 
+#*****************************#
+#   no image io for reports   #
+#*****************************#
+def test_without_image_io_gannet_says_it_makes_no_pdf(monkeypatch, tmp_path):
+    """Load and Fit catch the failed logo themselves: values kept, PDFs silently not made."""
+    def caught(code, folder):
+        raise Ran(code)
+
+    session = SimpleNamespace(eval=lambda code, nout=0: False)
+    monkeypatch.setattr(gannet, "toolbox", SimpleNamespace(matlab=False, octave=session,
+                                                           run=caught))
+    (tmp_path / "act.sdat").write_text("")
+    with pytest.warns(UserWarning, match="Gannet makes no PDF here"), pytest.raises(Ran):
+        gannet.fit(str(tmp_path / "act.sdat"), output=str(tmp_path / "out"))
+
+
 #**************************************************************************************************#
 #                                            Class Ran                                             #
 #**************************************************************************************************#
@@ -107,6 +123,7 @@ def linked(monkeypatch, *calls) -> list:
     # on the class: undone on the instance, the method stays behind, bound to it, and a
     # copy of the toolbox for another runtime would run its code here
     monkeypatch.setattr(type(gannet.toolbox), "run", caught)
+    monkeypatch.setattr(type(gannet.toolbox), "matlab", property(lambda self: True))  # no session
     handed = []
     for kwargs in calls:
         with pytest.raises(Ran) as ran:

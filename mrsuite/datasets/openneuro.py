@@ -85,7 +85,8 @@ def load(dataset: str, subject: str = "sub-01") -> Tuple[NIfTI_MRS_Plus, ...]:
 
     Warns:
         A file spec2nii cannot read (ds006812's sub-01 acq-06, as published, is one its Twix
-        reader rejects) is left out and named.
+        reader rejects) is left out and named, and its acquisition's other files with it, as
+        the references pair with the spectra by their order.
     """
     if dataset not in DATASETS:
         raise ValueError(f"no OpenNeuro dataset {dataset!r} here; there are {sorted(DATASETS)}")
@@ -101,18 +102,21 @@ def load(dataset: str, subject: str = "sub-01") -> Tuple[NIfTI_MRS_Plus, ...]:
     entries = collect.discover(folder)
     if not entries:
         raise ValueError(f"{dataset} {subject}: no spectra found under {folder}")
-    found, unread = {}, []
+    loaded, unread = [], []
     for e in entries:
         try:
-            loaded = collect.load([e])
+            loaded.append((e, collect.load([e])))
         except RuntimeError:                    # spec2nii failed, with its own message
-            unread.append(Path(e.path).name)
-            continue
-        for name, value in loaded.items():
-            found.setdefault(name, []).extend(value.list())
+            unread.append(e)
     if unread:
         warnings.warn(f"{dataset} {subject}: {len(unread)} of {len(entries)} files could not "
-                      f"be read by spec2nii and are left out: {', '.join(unread)}")
+                      f"be read by spec2nii and are left out, with their acquisition: "
+                      f"{', '.join(Path(e.path).name for e in unread)}")
+    broken, found = {e.group for e in unread}, {}
+    for e, files in loaded:
+        if e.group not in broken:
+            for name, value in files.items():
+                found.setdefault(name, []).extend(value.list())
     for name, water in WATER_INSIDE.get(dataset, {}).items():
         found[name], found[water] = map(list, zip(*map(_water_apart, found.get(name, [])))) \
             if found.get(name) else ([], [])

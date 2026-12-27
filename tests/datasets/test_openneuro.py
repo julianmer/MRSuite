@@ -16,6 +16,7 @@
 #   imports   #
 #*************#
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -113,9 +114,36 @@ def test_a_file_spec2nii_cannot_read_is_left_out_and_named(tmp_path, monkeypatch
     monkeypatch.setattr(collect, "load", load)
 
     with pytest.warns(UserWarning, match="1 of 3 files could not be read by spec2nii and are "
-                                         "left out: sub-01_acq-06_svs_slaser_vapor7_metab_Occipital.dat"):
+                                         "left out, with their acquisition: "
+                                         "sub-01_acq-06_svs_slaser_vapor7_metab_Occipital.dat"):
         data, water, mm, mm_water = openneuro.load("ds006812")
     assert len(data) == len(water) == len(mm) == len(mm_water) == 1
+
+
+#******************************************#
+#   an unread file takes its acquisition   #
+#******************************************#
+def test_an_unread_file_takes_its_acquisitions_reference_with_it(tmp_path, monkeypatch):
+    """The references pair with the spectra by order: a spectrum left out left its water
+    reference in, paired with the next acquisition's spectrum."""
+    (tmp_path / "openneuro_ds005371" / "sub-01").mkdir(parents=True)
+    monkeypatch.setattr(openneuro, "DATA", tmp_path)
+    entries = [collect.Entry(Path(f"sub-01_acq-{acq}_{kind}.nii.gz"), name, f"acq-{acq}",
+                             "nifti")
+               for acq in ("hermes", "press") for kind, name in (("svs", "data"),
+                                                                ("mrsref", "water"))]
+    monkeypatch.setattr(collect, "discover", lambda folder: entries)
+
+    def load(entry):
+        e, = entry
+        if e.path.name == "sub-01_acq-hermes_svs.nii.gz":
+            raise RuntimeError("unreadable")
+        return {e.name: _spectra(1)}
+    monkeypatch.setattr(collect, "load", load)
+
+    with pytest.warns(UserWarning, match="left out, with their acquisition"):
+        data, water = openneuro.load("ds005371")
+    assert len(data) == len(water) == 1, "press alone, its spectrum with its own reference"
 
 
 #*************#

@@ -82,7 +82,7 @@ A collection of (pre-trained) AI models for MRS analysis, including:
 - **Interface**: A standardized interface for integrating AI models into the processing pipeline.
 - **Training**: Train or retrain a model in MRSuite (`model.learn`, one Keras 3 loop, on the CPU,
   CUDA or Apple's MPS), its recipe recorded with it.
-- **Sharing**: Push a model to the Hugging Face Hub and load anyone's by its name.
+- **Sharing**: Push a model to the Hugging Face Hub and load any MRSuite model by its name.
 
 ### Benchmarking Suite
 A suite of tools for benchmarking MRS processing and analysis methods, including:

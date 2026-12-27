@@ -38,7 +38,7 @@ def load(name: Any, revision: Optional[str] = None, **kwargs) -> Model:
     A model from the Hub or a folder, its class picked from its config.
 
     Every checkpoint a Model saves records its class ('model' in config.json), so a repo
-    like 'MRSuite/wand-mrsi2024' or a checkpoint folder loads by name alone; the model's
+    like 'MRSuite/wand-ismrm2016' or a checkpoint folder loads by name alone; the model's
     own acquisition check then refuses data it was not trained for.
 
     Args:

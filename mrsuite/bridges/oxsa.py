@@ -62,8 +62,9 @@ def fit(data: Any, prior: Union[str, Dict[str, Any]], begin_time: float = 0.0,
     linked as the prior knowledge says (multiplets with fixed splittings and amplitude
     ratios, shared linewidths or phases, a Gaussian width for Voigt lines). OXSA counts
     chemical shifts from the carrier, as its 31P data put PCr there: a shift of 0 is the
-    spectrum's centre (SpecFreqChemShift), and the spectrum goes over as NIfTI-MRS holds
-    it, since OXSA shares its orientation.
+    spectrum's centre (SpecFreqChemShift). The FID goes over as indexing NIfTI-MRS gives
+    it, conjugated from the stored samples (FSL-MRS's view), in which, as in OXSA's model
+    (makeModelFid's exp(+i 2 pi f t)), a higher shift is a higher frequency.
 
     Args:
         data: NIfTI-MRS or NIfTI-MRS+ of single spectra. A batch is fitted spectrum by

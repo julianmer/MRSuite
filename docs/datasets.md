@@ -3,8 +3,11 @@
 ## Datasets
 
 Each dataset loads as NIfTI-MRS+, with its ground truth where it has one, and is fetched on
-first use (`mrsuite.datasets`); AGNOSTIC's shard is downloaded by hand, as Dryad asks for a
-login (see `mrsuite.datasets.agnostic`).
+first use (`mrsuite.datasets`); in a git checkout the datasets are its submodules, each got by
+`git submodule update --init data/<name>`, as the loader says when one is empty. AGNOSTIC's
+shard is downloaded by hand, as Dryad asks for a login (see `mrsuite.datasets.agnostic`).
+What a loader fetches or caches (the MRSI challenge's `_mrsuite_cache`) is kept and never
+refreshed, as the releases are fixed: delete it to have it made again.
 
 | Module | Dataset |
 |---|---|

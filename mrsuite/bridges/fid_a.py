@@ -144,12 +144,19 @@ class FIDACodec:
             if key in hdr_ext:
                 dim_value = hdr_ext[key]
                 if dim_value in mapping:
-                    dims[mapping[dim_value]] = dim_number
+                    slot = mapping[dim_value]
                 elif dim_value.startswith(('DIM_INDIRECT', 'DIM_PHASE_CYCLE',
                                            'DIM_MEAS', 'DIM_USER')):
-                    dims['extras'] = dim_number
+                    slot = 'extras'
                 else:
                     raise ValueError(f'Unknown dimension value specified in {key}: {dim_value}')
+                # one slot each: a second, as HERMES' two edits, could not come back
+                taken, size = dims[slot], hdr['dim'][dim_number]
+                if taken and size > 1 and hdr['dim'][taken] > 1:
+                    raise ValueError(f"FID-A's struct has one slot for {slot}, and {key} "
+                                     f"({dim_value}) would be its second")
+                if not taken or size > 1:
+                    dims[slot] = dim_number
 
         # parse the NIfTI hdr.dim field
         all_dims = hdr['dim'][1:]  # all dimensions (including singletons)

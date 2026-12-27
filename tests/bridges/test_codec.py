@@ -169,3 +169,17 @@ def test_rejects_a_struct_without_provenance(codec):
     """A struct built by hand cannot be converted back, and should say so plainly."""
     with pytest.raises(KeyError, match="nii_mrs"):
         codec.fida2nifti({"fids": np.zeros(8), "dims": {"t": 1}})
+
+
+#*************************************#
+#   two edit dimensions are refused   #
+#*************************************#
+def test_two_edit_dimensions_are_refused_as_in_the_csi_struct(codec):
+    """FID-A has one subSpecs slot: the second edit dimension overwrote the first, and the
+    tags and axes no longer matched on the way back."""
+    from nifti_mrs.create_nmrs import gen_nifti_mrs
+
+    two = gen_nifti_mrs(np.ones((1, 1, 1, 64, 2, 2), complex), 2.5e-4, 123.2,
+                        dim_tags=["DIM_EDIT", "DIM_ISIS", None])
+    with pytest.raises(ValueError, match="one slot for subSpecs, and dim_6 .DIM_ISIS."):
+        codec.nifti2fida(two)

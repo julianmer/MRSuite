@@ -71,6 +71,13 @@ jobs:
           python -c "from mrsuite import externals; [externals.ensure(name) for name in ('fid-a', 'osprey')]"
           python -m pytest -q -rs -p no:cacheprovider tests/octave tests/bridges/test_bridges.py tests/bridges/test_codec.py tests/bridges/test_osprey.py
 
+      - name: Gannet with a T1, SPM12's segmentation and its PDF on the installed Octave
+        if: success() || failure()
+        timeout-minutes: 30
+        run: |
+          . "$RUNNER_TEMP/app.sh"
+          python -m pytest -q -rs -p no:cacheprovider tests/bridges/test_gannet.py -k tissue_corrected_quantification
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 120

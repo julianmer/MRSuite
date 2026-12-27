@@ -197,6 +197,23 @@ def test_a_toolbox_session_prints_a_hidden_figure(tmp_path):
     assert (tmp_path / "f.pdf").read_bytes()[:5] == b"%PDF-"
 
 
+#***********************************#
+#   a run leaves no figure behind   #
+#***********************************#
+@pytest.mark.skipif(not HAVE_LOCAL, reason="octave-cli not on PATH")
+def test_a_run_leaves_no_figure_behind(tmp_path):
+    """Under Homebrew's Octave on macOS, a second Gannet run with a T1 in one session hung
+    printing, on the figures and gnuplots the first had left."""
+    toolbox = Toolbox("fid-a", "FID-A", runtime="local")
+    try:
+        toolbox.run("figure; plot(1:3); figure('handlevisibility', 'off');", str(tmp_path))
+        left = toolbox.octave.eval("numel(allchild(0))", nout=1)
+    finally:
+        toolbox.octave.exit()
+
+    assert left == 0
+
+
 #*****************************************#
 #   each container has its own launcher   #
 #*****************************************#

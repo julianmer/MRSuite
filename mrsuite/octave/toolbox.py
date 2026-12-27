@@ -139,7 +139,8 @@ class Toolbox:
         """
         Code in the toolbox's session, run from ``folder``: the toolboxes write their
         output into the working folder, and some change it (MRS4Brain's LCModel call), so
-        the session's own is put back afterwards, whatever happened.
+        the session's own is put back afterwards, whatever happened, and the figures it
+        left are closed: under Homebrew's Octave on macOS the next run's print hung on them.
 
         Args:
             code (str): Octave code.
@@ -150,4 +151,4 @@ class Toolbox:
         try:
             self.octave.eval(code)
         finally:
-            self.octave.eval(f"cd('{here}');")
+            self.octave.eval(f"close('all', 'hidden'); cd('{here}');")

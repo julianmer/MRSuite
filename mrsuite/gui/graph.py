@@ -776,9 +776,9 @@ class Graph:
     def load(cls, path: Any) -> "Graph":
         return cls.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
 
-    #*************#
-    #   helpers   #
-    #*************#
+    #**********#
+    #   name   #
+    #**********#
     def _name(self, b: Block, option: int = 0, values: Optional[Dict[str, Any]] = None,
               id: Optional[str] = None) -> str:
         """A Python name for a block, not yet taken, saying what it does (see ``_base``)."""
@@ -967,9 +967,9 @@ def table(result: FitResult) -> Tuple[List[str], List[List[Any]]]:
     return ["metabolite"] + columns, rows
 
 
-#***********#
-#   thumb   #
-#***********#
+#**********#
+#   dims   #
+#**********#
 # what each dimension is called on a block
 DIMS = {"DIM_COIL": "coils", "DIM_DYN": "transients", "DIM_EDIT": "sub-spectra",
         "DIM_MEAS": "measurements", "DIM_ISIS": "ISIS", "DIM_INDIRECT_0": "indirect"}

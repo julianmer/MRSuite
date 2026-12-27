@@ -1526,9 +1526,9 @@ class App:
         if chosen:
             box.set_value(str(chosen[0]))
 
-    #**********#
-    #   file   #
-    #**********#
+    #*********#
+    #   new   #
+    #*********#
     def new(self) -> None:
         """An empty graph in a new tab, shown."""
         self.count += 1

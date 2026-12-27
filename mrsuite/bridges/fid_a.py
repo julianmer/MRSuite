@@ -756,9 +756,9 @@ class FIDABridge(Bridge):
 
         return on_spectra
 
-    #****************#
-    #   to toolbox   #
-    #****************#
+    #*****************#
+    #   skip reason   #
+    #*****************#
     def _skip_reason(self, func, args, kwargs):
         """Decline operations that are meaningless on degenerate input.
 

@@ -381,6 +381,13 @@ def pyamares_prior(folder: Path = DATA / 'basis_sets') -> str:
                           centre=spectrum.SpecFreqChemShift)
 
 
+#****************#
+#   lorentzian   #
+#****************#
+def _lorentzian(width: float) -> float:
+    return round(np.pi * (width - 2) - 1, 2)
+
+
 #***********#
 #   suite   #
 #***********#
@@ -392,10 +399,6 @@ def pyamares_prior(folder: Path = DATA / 'basis_sets') -> str:
 # mrs_sim_config); a Gaussian 2 sqrt(g ln 2) / pi Hz. Baseline and residual water are scaled
 # to the Cr + PCr peak. Pure Lorentzian lines take g = 0 under 'voigt': MRS-Sim's own
 # 'lorentzian' line shape refers to a g it does not have.
-def _lorentzian(width: float) -> float:
-    return round(np.pi * (width - 2) - 1, 2)
-
-
 SUITE = {
     "snr": {"10": {"snr": 10}, "5": {"snr": 5}, "300": {"snr": 300}},   # as the challenge's
     "linewidth": {f"{w}Hz": {"parameters": {"d": [_lorentzian(w - 1), _lorentzian(w + 1)],

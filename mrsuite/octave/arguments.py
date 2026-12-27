@@ -6,11 +6,11 @@
 #                                                                                                  #
 # Created: 26/11/26                                                                                #
 #                                                                                                  #
-# Purpose: MATLAB `arguments` blocks rewritten into plain code for Octave. Octave parses the        #
+# Purpose: MATLAB `arguments` blocks rewritten into plain code for Octave. Octave parses the       #
 #          block at best and never runs it (feature request #59405, open since 2020), so a         #
 #          function that relies on it for its defaults, its name-value options or its              #
 #          conversions fails or, worse, runs wrong. Each such file of a toolbox gets a copy with   #
-#          the block replaced by the equivalent nargin, varargin and validator code, and the copy   #
+#          the block replaced by the equivalent nargin, varargin and validator code, and the copy  #
 #          goes on the Octave path ahead of the toolbox, as the shims do; the toolbox's own file   #
 #          is never touched.                                                                       #
 #                                                                                                  #

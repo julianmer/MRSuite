@@ -7,7 +7,7 @@
 # Created: 10/11/26                                                                                #
 #                                                                                                  #
 # Purpose: Runs one MRSuite job in R, for the SpecVis bridge: its functions sourced from its       #
-#          checkout, which is the working directory as they expect. Tables arrive and leave as    #
+#          checkout, which is the working directory as they expect. Tables arrive and leave as     #
 #          CSV files, a figure leaves as SpecVis saves it, everything else goes as JSON.           #
 #                                                                                                  #
 #          Usage: Rscript specvis.R job.json                                                       #

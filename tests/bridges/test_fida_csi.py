@@ -8,7 +8,7 @@
 #                                                                                                  #
 # Purpose: FID-A's MRSI tools on a grid of spectra: the CSI struct the codec builds follows        #
 #          io_CSIload_twix's and comes back as the NIfTI-MRS it was, and the op_CSI functions      #
-#          run on NIfTI-MRS through the bridge under Octave, combining coils, taking a voxel out    #
+#          run on NIfTI-MRS through the bridge under Octave, combining coils, taking a voxel out   #
 #          and drawing a map.                                                                      #
 #                                                                                                  #
 ####################################################################################################

@@ -48,7 +48,7 @@ GAMMA = {'1H': 42.577, '2H': 6.536, '3HE': -32.434, '7LI': 16.546, '13C': 10.708
 #                                         Class FIDACodec                                          #
 #**************************************************************************************************#
 #                                                                                                  #
-# Converts NIfTI-MRS to FID-A structs and back again: a voxel's, or a grid's CSI struct.             #
+# Converts NIfTI-MRS to FID-A structs and back again: a voxel's, or a grid's CSI struct.           #
 #                                                                                                  #
 #**************************************************************************************************#
 class FIDACodec:

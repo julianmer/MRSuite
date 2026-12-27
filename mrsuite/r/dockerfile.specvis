@@ -7,7 +7,7 @@
 # Created: 10/11/26                                                                                #
 #                                                                                                  #
 # Purpose: The R packages SpecVis loads, on MRSuite's R image: ggplot2 and its extensions, the     #
-#          statistics packages, and the three its raincloud script checks for. One CRAN snapshot  #
+#          statistics packages, and the three its raincloud script checks for. One CRAN snapshot   #
 #          pins them all, so the image draws the same figures tomorrow. Built by                   #
 #          mrsuite/r/__init__.py as the layer "specvis".                                           #
 #                                                                                                  #

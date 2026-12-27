@@ -173,7 +173,7 @@ def spectra(items: Union[List[NIFTI_MRS], NIfTI_MRS_Plus], zero_fill: int = 1) -
 #                                           Class Model                                            #
 #**************************************************************************************************#
 #                                                                                                  #
-# A trained model as a pipeline step: spectra in, spectra or fit results out, in any framework.    #
+# A trained model as a pipeline step: spectra in, spectra or fit results out.                      #
 #                                                                                                  #
 #**************************************************************************************************#
 class Model(Method, ModelHubMixin, **HUB):

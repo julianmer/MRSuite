@@ -74,11 +74,13 @@ def test_the_truth_adds_up_to_the_data(simulated):
 #****************#
 #   amplitudes   #
 #****************#
-def test_the_concentrations_are_the_amplitudes_in_the_data():
+@pytest.mark.parametrize("v1_0", [True, False])
+def test_the_concentrations_are_the_amplitudes_in_the_data(v1_0):
     """At the first point, with phases and eddy currents off, each basis function's
-    signal is its concentration times its basis FID: no per-spectrum normaliser left."""
+    signal is its concentration times its basis FID: no per-spectrum normaliser left,
+    nor the relaxation to the echo MRS-Sim applies with "V1_0": false."""
     config = mrs_sim.config()
-    config.update(phi0=False, phi1=False, eddy=False, b0=False)
+    config.update(phi0=False, phi1=False, eddy=False, b0=False, V1_0=v1_0)
     _, truth = mrs_sim.simulate(config, n=3, seed=0)
     basis = mrs_sim.basis(config)
 

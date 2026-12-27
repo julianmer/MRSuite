@@ -118,13 +118,17 @@ def main(job):
     original = params.clone()               # forward scales some in place
 
     kept = {}
-    summing = pm.line_summing
+    summing, modulate = pm.line_summing, pm.modulate
 
     def line_summing(fid, params, mm):
         kept["lines"] = fid.clone()         # each basis function, just before the sum
         return summing(fid=fid, params=params, mm=mm)
 
-    pm.line_summing = line_summing
+    def modulating(fids, params):
+        kept["amplitudes"] = params.clone()     # as forward applies them: with "V1_0": false
+        return modulate(fids=fids, params=params)   # it relaxes each to the echo first
+
+    pm.line_summing, pm.modulate = line_summing, modulating
     result = pm.forward(
         params=params, diff_edit=None, b0=cfg.b0, gen=False, eddy=cfg.eddy, fids=True,
         phi0=cfg.phi0, phi1=cfg.phi1, noise=cfg.noise, apodize=cfg.apodize,
@@ -185,7 +189,7 @@ def main(job):
              metabolites=np.array(names),
              # each basis function's amplitude in the data: MRS-Sim samples ratios and
              # normalises every spectrum after, so the ratios are divided by that normaliser
-             concentrations=original[:, amplitudes].numpy() / scale[:, None],
+             concentrations=kept["amplitudes"].numpy() / scale[:, None],
              concentration_ranges=np.stack([low[amplitudes], high[amplitudes]], 1),
              labels=np.array([labels[i] for i in others]),
              parameters=original[:, others].numpy(),

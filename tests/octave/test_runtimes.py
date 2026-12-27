@@ -31,6 +31,7 @@ from mrsuite import r
 from mrsuite.bridges.fid_a import FIDABridge
 from mrsuite.octave import (_platform_tag, docker, platform_tag, resolve_runtime, scratch,
                             session)
+from mrsuite.octave.toolbox import Toolbox
 
 HAVE_LOCAL = shutil.which("octave-cli") is not None
 HAVE_DOCKER = docker.available()
@@ -178,6 +179,22 @@ def test_a_figure_is_drawn_and_printed_in_the_container():
     finally:
         oc.exit()
         shutil.rmtree(folder)
+
+
+#**********************************************#
+#   a toolbox session prints a hidden figure   #
+#**********************************************#
+@pytest.mark.skipif(not HAVE_LOCAL, reason="octave-cli not on PATH")
+def test_a_toolbox_session_prints_a_hidden_figure(tmp_path):
+    """Homebrew's Octave on macOS gives each new figure fltk, whatever the default, and
+    fltk prints no hidden figure: Gannet's segmentation report failed so."""
+    session = Toolbox("fid-a", "FID-A", runtime="local").octave
+    try:
+        session.eval(f"f = figure; plot(1:3); print(f, '-dpdf', '{tmp_path / 'f.pdf'}'); close(f);")
+    finally:
+        session.exit()
+
+    assert (tmp_path / "f.pdf").read_bytes()[:5] == b"%PDF-"
 
 
 #*****************************************#

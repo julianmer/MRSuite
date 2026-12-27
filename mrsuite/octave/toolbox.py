@@ -99,9 +99,10 @@ class Toolbox:
             if self.shims and not self.matlab:
                 octave.eval(f"addpath('{os.path.join(shim_path(), self.shims)}');")
             octave.eval("set(0, 'defaultfigurevisible', 'off');")
-            if not self.matlab:
+            if not self.matlab:    # per figure too: Homebrew's macOS build gives each fltk
                 octave.eval("if any(strcmp(available_graphics_toolkits(), 'gnuplot')), "
-                            "graphics_toolkit('gnuplot'); end")
+                            "graphics_toolkit('gnuplot'); set(0, 'defaultfigurecreatefcn', "
+                            "@(h, varargin) graphics_toolkit(h, 'gnuplot')); end")
             self._octave = octave
         return self._octave
 

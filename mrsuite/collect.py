@@ -132,9 +132,15 @@ def discover(folder: Any, names: Optional[Dict[str, str]] = None,
 #**********#
 def _walk(folder: Path) -> List[Path]:
     """Every path under a folder, in order, symlinked folders followed (a study kept on
-    another disk), which rglob leaves out."""
-    found = []
+    another disk), which rglob leaves out; a folder already walked, as a link back up
+    reaches, is not walked again."""
+    found, walked = [], set()
     for dirpath, dirnames, files in os.walk(folder, followlinks=True):
+        real = os.path.realpath(dirpath)
+        if real in walked:
+            dirnames[:] = []
+            continue
+        walked.add(real)
         found.extend(Path(dirpath) / name for name in [*dirnames, *files])
     return sorted(found)
 

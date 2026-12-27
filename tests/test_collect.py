@@ -372,3 +372,16 @@ def test_a_symlinked_folder_in_a_study_is_searched_too(tmp_path):
     assert [(e.name, e.format) for e in found] == [("data", "twix")]
     assert found[0].path == study / "sub-01" / "mrs" / "sourcedata" / \
         "sub-01_acq-01_svs_slaser_metab.dat"
+
+
+#****************************#
+#   a link back up a study   #
+#****************************#
+def test_a_link_back_up_a_study_is_walked_once(tmp_path):
+    """A link to a folder above it was followed round, deeper each time, until the OS
+    refused a path that long."""
+    (tmp_path / "sub-01").mkdir()
+    (tmp_path / "sub-01" / "sub-01_svs_slaser_metab.dat").write_bytes(b"twix")
+    (tmp_path / "sub-01" / "up").symlink_to(tmp_path, target_is_directory=True)
+
+    assert [(e.name, e.format) for e in collect.discover(tmp_path)] == [("data", "twix")]

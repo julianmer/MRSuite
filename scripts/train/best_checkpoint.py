@@ -12,7 +12,7 @@
 #          release's validation subjects for a release-trained run - and the best written to       #
 #          data/runs/<name>/best.json, which the benchmark takes in place of the last.             #
 #                                                                                                  #
-#          Usage: python scripts/train/best_checkpoint.py <name> [--n 1024]                        #
+#          Run as python scripts/train/best_checkpoint.py <name> [--n 1024]                        #
 #                                                                                                  #
 ####################################################################################################
 

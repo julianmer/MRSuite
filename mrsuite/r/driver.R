@@ -10,7 +10,7 @@
 #          NIfTI-MRS files, everything else as JSON. R runs in a process of its own because        #
 #          loading it into Python's alongside NumPy's links two OpenMP runtimes, which aborts.     #
 #                                                                                                  #
-#          Usage: Rscript driver.R job.json                                                        #
+#          Run as Rscript driver.R job.json                                                        #
 #                                                                                                  #
 ####################################################################################################
 

@@ -10,7 +10,7 @@
 #          checkout, which is the working directory as they expect. Tables arrive and leave as     #
 #          CSV files, a figure leaves as SpecVis saves it, everything else goes as JSON.           #
 #                                                                                                  #
-#          Usage: Rscript specvis.R job.json                                                       #
+#          Run as Rscript specvis.R job.json                                                       #
 #                                                                                                  #
 ####################################################################################################
 

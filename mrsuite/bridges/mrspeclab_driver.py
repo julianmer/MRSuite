@@ -12,7 +12,7 @@
 #          MRSData MRSpecLAB's pipeline hands its nodes, go through one node unchanged, and go     #
 #          back as arrays.                                                                         #
 #                                                                                                  #
-#          Usage: python mrspeclab_driver.py job.json                                              #
+#          Run as python mrspeclab_driver.py job.json                                              #
 #                                                                                                  #
 ####################################################################################################
 

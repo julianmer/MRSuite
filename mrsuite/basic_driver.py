@@ -12,7 +12,7 @@
 #          prints goes to stderr; the job's answer goes to stdout, as JSON; a failure ends it      #
 #          with one line saying why.                                                               #
 #                                                                                                  #
-#          Usage: python basic_driver.py '<job as JSON>'                                           #
+#          Run as python basic_driver.py '<job as JSON>'                                           #
 #                                                                                                  #
 ####################################################################################################
 

@@ -12,7 +12,7 @@
 #          the physics model, and returns the data with its truth, each component taken through    #
 #          every step the data is, and MRS-Sim's own provenance and MRSsynMRS table.               #
 #                                                                                                  #
-#          Usage: python mrs_sim_driver.py job.json                                                #
+#          Run as python mrs_sim_driver.py job.json                                                #
 #                                                                                                  #
 ####################################################################################################
 

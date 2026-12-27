@@ -8,7 +8,7 @@
 #                                                                                                  #
 # Purpose: One voxel of MRS-Digital-Phantom, in a process of its own with its checkout as the      #
 #          working folder, as its code reads ./data and imports its own top-level packages.        #
-#          Usage: python digital_phantom_driver.py job.json; writes the job's result .npz.         #
+#          Run as python digital_phantom_driver.py job.json; writes the job's result .npz.         #
 #                                                                                                  #
 ####################################################################################################
 

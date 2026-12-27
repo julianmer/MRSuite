@@ -16,7 +16,7 @@
 #          checkpoints with their recipe.json and Adam's state to data/runs/<name>; --resume       #
 #          learns on from the run's last checkpoint.                                               #
 #                                                                                                  #
-#          Usage: python scripts/train/challenge_models.py <name> [--steps N] [--ahead K]          #
+#          Run as python scripts/train/challenge_models.py <name> [--steps N] [--ahead K]          #
 #                 [--resume]                                                                       #
 #                                                                                                  #
 ####################################################################################################

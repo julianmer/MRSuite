@@ -11,7 +11,7 @@
 #          with the original repository as its working directory, and is driven by                 #
 #          mrsuite.models.convert.                                                                 #
 #                                                                                                  #
-#          Usage: python reference.py job.json                                                     #
+#          Run as python reference.py job.json                                                     #
 #                                                                                                  #
 ####################################################################################################
 

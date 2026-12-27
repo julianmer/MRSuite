@@ -42,6 +42,10 @@ MARK = "% rewritten by MRSuite from a MATLAB arguments block (mrsuite.octave.arg
 #**************************************************************************************************#
 #                                        Class Unsupported                                         #
 #**************************************************************************************************#
+#                                                                                                  #
+# A block the rewrite does not cover; the file is left as it is.                                   #
+#                                                                                                  #
+#**************************************************************************************************#
 class Unsupported(ValueError):
     """A block the rewrite does not cover; the file is left as it is."""
 

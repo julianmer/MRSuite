@@ -187,7 +187,7 @@ class OspreyCodec(FIDACodec):
 #                                        Class OspreyBridge                                        #
 #**************************************************************************************************#
 #                                                                                                  #
-# Dispatches onto Osprey, converting NIfTI-MRS at the boundary.                                    #
+# Dispatch onto Osprey, converting NIfTI-MRS at the boundary.                                      #
 #                                                                                                  #
 #**************************************************************************************************#
 class OspreyBridge(FIDABridge):

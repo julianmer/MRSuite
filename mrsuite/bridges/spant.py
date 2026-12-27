@@ -104,7 +104,7 @@ class RCode(str):
 #                                        Class SpantBridge                                         #
 #**************************************************************************************************#
 #                                                                                                  #
-# Dispatches onto spant's exported functions, a batch as one R job.                                #
+# Dispatch onto spant's exported functions, a batch as one R job.                                  #
 #                                                                                                  #
 #**************************************************************************************************#
 class SpantBridge(Bridge):

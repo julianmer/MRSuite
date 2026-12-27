@@ -34,8 +34,7 @@ from mrsuite.core.method import Function, Step
 #                                           Class Bridge                                           #
 #**************************************************************************************************#
 #                                                                                                  #
-# Dynamic dispatch onto an external toolbox. Any function the toolbox                              #
-# exposes is reachable, whether or not MRSuite knows about it.                                     #
+# Dynamic dispatch onto an external toolbox.                                                       #
 #                                                                                                  #
 #**************************************************************************************************#
 class Bridge(ABC):

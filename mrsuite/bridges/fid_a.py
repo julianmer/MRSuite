@@ -628,7 +628,7 @@ class FIDACodec:
 #                                         Class FIDABridge                                         #
 #**************************************************************************************************#
 #                                                                                                  #
-# Dispatches onto FID-A, converting NIfTI-MRS at the boundary.                                     #
+# Dispatch onto FID-A, converting NIfTI-MRS at the boundary.                                       #
 #                                                                                                  #
 #**************************************************************************************************#
 class FIDABridge(Bridge):

@@ -53,7 +53,7 @@ SET_AFTER = ("fractions", "densities", "add_corr", "h2o_limits")
 #                                        Class FSLMRSBridge                                        #
 #**************************************************************************************************#
 #                                                                                                  #
-# Dispatches onto FSL-MRS's NIfTI-MRS processing functions.                                        #
+# Dispatch onto FSL-MRS's NIfTI-MRS processing functions.                                          #
 #                                                                                                  #
 #**************************************************************************************************#
 class FSLMRSBridge(Bridge):

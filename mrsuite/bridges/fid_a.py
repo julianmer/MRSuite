@@ -7,6 +7,7 @@
 # Created: 2026-08-08                                                                              #
 #                                                                                                  #
 # Purpose: Bridge onto FID-A's Octave function surface, plus the NIfTI-MRS <-> FID-A               #
+#          struct codec. Every FID-A function, wrapped by MRSuite or not, is                       #
 #          reachable, since oct2py resolves functions dynamically; what the bridge adds            #
 #          is the conversion at the boundary, batching over NIfTI-MRS+, and provenance.            #
 #                                                                                                  #

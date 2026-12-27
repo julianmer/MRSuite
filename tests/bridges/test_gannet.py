@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import textwrap
+from types import SimpleNamespace
 
 import pytest
 
@@ -54,12 +55,33 @@ def test_gannets_output_is_filed_by_scaling():
     assert result.qc == {"water_fwhm": 9.3, "fGM": 0.6, "fWM": 0.3, "fCSF": 0.1}
 
 
+#******************#
+#   reads images   #
+#******************#
+def reads_images():
+    """Skip where Gannet's session reads no image, as its report with a T1 needs."""
+    if not gannet.toolbox.octave.eval("__octave_config_info__('build_features').MAGICK", nout=1):
+        pytest.skip("this Octave is built without image I/O")
+
+
 #***********#
 #   no t1   #
 #***********#
 def test_a_t1_without_water_is_refused_at_once():
     with pytest.raises(ValueError, match="give the water reference with the T1"):
         gannet.fit("act.sdat", t1="t1.nii")
+
+
+#**************************#
+#   no image io for a t1   #
+#**************************#
+def test_a_t1_under_an_octave_without_image_io_is_refused_at_once(monkeypatch):
+    """conda-forge's Octave for Apple silicon reads no image, and Gannet's T1 report reads
+    its logo: CoRegister failed with Octave's imfinfo message, after Load and Fit."""
+    session = SimpleNamespace(eval=lambda code, nout=0: False)
+    monkeypatch.setattr(gannet, "toolbox", SimpleNamespace(matlab=False, octave=session))
+    with pytest.raises(RuntimeError, match="install Docker Desktop"):
+        gannet.fit("act.sdat", water="ref.sdat", t1="t1.nii")
 
 
 #**************************************************************************************************#
@@ -141,6 +163,7 @@ def test_a_second_subject_into_the_same_output_is_handed_its_own_files(tmp_path,
 @pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
 def test_mega_press_from_load_to_tissue_corrected_quantification(tmp_path):
     """The values Gannet 3.5.4 gives on this example under Octave, from its own drivers."""
+    reads_images()
     mrs = MEGA / "mrs"
     result, = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),
                         str(mrs / "sub-01_ses-01_megapress-ref" / "sub-01_megapress_ref.sdat"),
@@ -347,6 +370,7 @@ def same_draws(folder):
 @needs_octave
 @pytest.mark.skipif(not MEGA.is_dir(), reason="osprey not fetched")
 def test_mega_press_tissue_on_draws_alike_in_both(tmp_path):
+    reads_images()
     mrs = MEGA / "mrs"
     same_draws(tmp_path)
     result, = gannet.fit(str(mrs / "sub-01_ses-01_megapress" / "sub-01_megapress_act.sdat"),

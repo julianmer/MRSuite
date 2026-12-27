@@ -79,6 +79,11 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
     if t1 is not None and water is None:
         raise ValueError("Gannet corrects for tissue against water: give the water reference "
                          "with the T1")
+    if t1 is not None and not toolbox.matlab and \
+            not toolbox.octave.eval("__octave_config_info__('build_features').MAGICK", nout=1):
+        raise RuntimeError("Gannet's T1 report shows its logo, which this Octave cannot read "
+                           "(built without image I/O, as conda-forge's for Apple silicon): "
+                           "install Docker Desktop, which MRSuite then uses, or use MATLAB")
     folder = output or scratch("gannet_")
     os.makedirs(folder, exist_ok=True)
     given = {"metabolite": metabolite, "water": water, "t1": t1}

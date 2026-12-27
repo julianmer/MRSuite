@@ -339,6 +339,10 @@ def fit(data: Any, basis: Any, method: str = "ABFIT", opts: Optional[dict] = Non
     """
     Fit with spant, as MRSuite's uniform result.
 
+    The data go to ``fit_mrs`` as given, so the result is spant's own on them. ABfit's
+    amplitudes and CRLBs move with the data's units: on raw scanner data (|FID| ~ 1e-5)
+    they differ from the same spectrum scaled up by 1e6, from where they no longer change.
+
     Args:
         data: NIfTI-MRS or NIfTI-MRS+. A batch is fitted spectrum by spectrum, in one job.
         basis: A Basis (``mrsuite.io.basis``), or an LCModel ``.BASIS`` file, as every

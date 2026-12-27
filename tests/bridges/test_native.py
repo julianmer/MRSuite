@@ -122,13 +122,14 @@ def own_lcmodel(raw: str, points: int, dwell: float, mhz: float, basis: str, fol
 #***************#
 #   own spant   #
 #***************#
-def own_spant(read: str, basis: str, out, scale: str = "1") -> pd.Series:
-    """spant's functions on a spectrum read by ``read`` (R), the data times ``scale``
-    (R): the first row of its result table."""
+def own_spant(read: str, basis: str, out) -> pd.Series:
+    """spant's functions on a spectrum read by ``read`` (R), with the basis at the ppm
+    reference its file states (PPMSEP), as the bridge reads it: the first row of its
+    result table."""
     script = f"""library(spant)
                  mrs <- {read}
-                 basis <- resample_basis(read_basis("{basis}"), mrs)
-                 fit <- fit_mrs(scale_mrs_amp(mrs, {scale}), basis, progress = "none")
+                 basis <- resample_basis(read_basis("{basis}", ref = {spant._ppmsep(basis)}), mrs)
+                 fit <- fit_mrs(mrs, basis, progress = "none")
                  write.csv(fit$res_tab, "{out}")"""
     subprocess.run(["Rscript", "-e", script], check=True, capture_output=True)
     return pd.read_csv(out).iloc[0]
@@ -246,9 +247,9 @@ def test_spant_gives_what_its_functions_give(spectrum, tmp_path):
                     f'ref = 4.65)', BASIS, tmp_path / "own.csv")
 
     ours = spant.fit(spectrum, CHALLENGE_BASIS).conc("raw")
-    # the bridge fits at the basis' scale and puts the amplitudes back, which moves ABfit's
-    # last digits
-    same(ours, {name: float(row[name]) for name in ours}, rel=1e-3)
+    # the .RAW holds the data to fewer digits than the NIfTI-MRS the bridge hands over,
+    # which moves ABfit's answer by up to 3e-5
+    same(ours, {name: float(row[name]) for name in ours}, rel=1e-4)
 
 
 #*************************************************#
@@ -257,14 +258,14 @@ def test_spant_gives_what_its_functions_give(spectrum, tmp_path):
 @in_vivo
 def test_spant_gives_what_its_functions_give_in_vivo(vivo, tmp_path):
     # ABfit's answer depends on the size of the numbers it is handed: these data, of
-    # order 1e-5 as the scanner wrote them, fit up to 13 % apart (PE) from the same data
-    # at 1e6 times that or more, from where it no longer changes. The bridge fits at the
-    # basis' scale, so spant on its own is asked at that scale too, and the ratios compared
-    row = own_spant(f'read_mrs("{vivo.nii}", format = "nifti")', vivo.file, tmp_path / "own.csv",
-                    scale="max(Mod(basis$data)) / max(Mod(mrs$data))")
+    # order 1e-5 as the scanner wrote them, fit up to 56 % apart (MM09) from the same data
+    # at 1e6 times that, so the bridge hands spant the data as they are, as spant reads them
+    row = own_spant(f'read_mrs("{vivo.nii}", format = "nifti")', vivo.file, tmp_path / "own.csv")
 
-    ours = spant.fit(vivo.data, vivo.basis).conc("internal")
-    same(ours, {name: float(row[name]) / float(row["tCr"]) for name in ours}, rel=1e-3)
+    fit = spant.fit(vivo.data, vivo.basis)
+    same(fit.conc("raw"), {name: float(row[name]) for name in fit.conc("raw")}, rel=1e-6)
+    sd = {name: float(row[f"{name}.sd"]) for name in fit.conc("raw")}
+    same(fit.crlb("raw"), sd, rel=1e-6)
 
 
 #**************#

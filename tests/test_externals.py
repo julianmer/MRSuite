@@ -21,7 +21,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -291,6 +293,30 @@ def test_a_download_is_kept_only_whole_and_as_published(tmp_path):
     assert not list(dest.parent.iterdir()), "nothing kept, no part left"
 
     assert externals.download(url, dest, 3000, md5).read_bytes() == served.read_bytes()
+
+
+#*******************************************#
+#   a failed download says why on windows   #
+#*******************************************#
+def test_a_failed_download_says_why_on_windows(tmp_path, monkeypatch):
+    """Windows removes no open file: the part was removed still open, and WinError 32 took
+    the place of the error that stopped the download."""
+    opened, temporary, unlink = [], tempfile.NamedTemporaryFile, Path.unlink
+
+    def part(*args, **kwargs):
+        opened.append(temporary(*args, **kwargs))
+        return opened[-1]
+
+    def windows(self, missing_ok=False):
+        if any(not f.closed and f.name == str(self) for f in opened):
+            raise PermissionError("[WinError 32] the file is in use")
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", part)
+    monkeypatch.setattr(Path, "unlink", windows)
+    with pytest.raises(urllib.error.URLError):
+        externals.download((tmp_path / "absent.bin").as_uri(), tmp_path / "got" / "file.bin")
+    assert opened and not list((tmp_path / "got").iterdir()), "nothing kept, no part left"
 
 
 #**************#

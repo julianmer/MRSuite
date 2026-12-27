@@ -310,6 +310,7 @@ def download(url: str, dest: Path, size: Optional[int] = None,
                 raise RuntimeError(f"{url} does not match its published MD5 {md5}")
             os.chmod(part.name, 0o666 & ~_UMASK)
             os.replace(part.name, dest)
-        finally:
+        finally:                    # closed first: Windows removes no open file
+            part.close()
             Path(part.name).unlink(missing_ok=True)
     return dest

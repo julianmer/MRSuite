@@ -59,6 +59,10 @@ def test_the_voxels_come_apart_placed_and_noted():
     mask[1, 1, 0] = True
     _, where = mrsi.voxels(_slice(), mask=mask)
     assert where.tolist() == [[1, 1, 0], [0, 0, 0], [2, 1, 0]], "strongest first, empty last"
+    _, flat = mrsi.voxels(_slice(), mask=mask[:, :, 0])
+    assert flat.tolist() == where.tolist(), "a slice's mask without its slice axis"
+    with pytest.raises(ValueError, match=r"the mask is \(2, 3\) and the grid \(3, 2, 1\)"):
+        mrsi.voxels(_slice(), mask=mask[:, :, 0].T)               # was reordered unsaid
 
 
 #******************************************#

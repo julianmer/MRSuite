@@ -79,8 +79,11 @@ def voxels(spectra: Any, mask: Optional[np.ndarray] = None,
     item = items[0]
     data = np.asarray(item[:])                                  # (x, y, z, points, ...)
     strength = signal(item)
-    if mask is not None:
-        index = np.argwhere(np.asarray(mask).reshape(data.shape[:3]))
+    if mask is not None:                # a slice's mask may leave out its one slice
+        mask, grid = np.asarray(mask), data.shape[:3]
+        if [n for n in mask.shape if n != 1] != [n for n in grid if n != 1]:
+            raise ValueError(f"the mask is {mask.shape} and the grid {grid}")
+        index = np.argwhere(mask.reshape(grid))
     else:
         index = np.argwhere(strength > threshold * strength.max()) if strength.max() > 0 \
             else np.argwhere(np.ones(data.shape[:3], bool))

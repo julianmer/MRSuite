@@ -412,9 +412,9 @@ class FIDACodec:
 
         return self._nifti(fida, fids, tags, float(np.asarray(fida['dwelltime']).ravel()[0]))
 
-    #**************#
-    #   higher     #
-    #**************#
+    #************#
+    #   higher   #
+    #************#
     def _higher(self, dims: Dict[str, int], order: List[str],
                 hdr_ext: dict) -> Tuple[List[str], List[str], List[int]]:
         """Which original tag fed each FID-A slot, in the order the header declared them:

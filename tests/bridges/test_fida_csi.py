@@ -58,9 +58,9 @@ def codec():
     return FIDACodec()
 
 
-#******************************************#
+#*******************************************#
 #   the struct follows fid-a's own loader   #
-#******************************************#
+#*******************************************#
 def test_the_struct_follows_fid_as_own_loader(codec):
     struct = codec.nifti2fida(_grid())
     assert struct["data"].shape == (128, 2, 4, 3), "time, coils, x, y: FID-A's order, no z for a slice"
@@ -77,9 +77,9 @@ def test_the_struct_follows_fid_as_own_loader(codec):
     assert struct["averages"] == 1 and struct["subspecs"] == 1
 
 
-#********************************************#
-#   a grid comes back as the nifti it was    #
-#********************************************#
+#*******************************************#
+#   a grid comes back as the nifti it was   #
+#*******************************************#
 def test_a_grid_comes_back_as_the_nifti_it_was(codec):
     item = _grid()
     back = codec.fida2nifti(codec.nifti2fida(item))
@@ -89,9 +89,9 @@ def test_a_grid_comes_back_as_the_nifti_it_was(codec):
     assert back.dwelltime == item.dwelltime          # the header fields are the method's to keep
 
 
-#*********************************************#
-#   combined coils come back without a dim    #
-#*********************************************#
+#********************************************#
+#   combined coils come back without a dim   #
+#********************************************#
 def test_a_single_coil_is_a_singleton_to_fid_a_and_comes_back(codec):
     item = _grid(coils=1)
     struct = codec.nifti2fida(item)
@@ -100,9 +100,9 @@ def test_a_single_coil_is_a_singleton_to_fid_a_and_comes_back(codec):
     assert back.shape == item.shape and list(back.dim_tags) == list(item.dim_tags)
 
 
-#*******************************************#
-#   combining coils drops the coil axis      #
-#*******************************************#
+#*****************************************#
+#   combining coils drops the coil axis   #
+#*****************************************#
 @needs_octave
 def test_fid_a_combines_the_coils_of_a_grid():
     item = _grid()
@@ -118,9 +118,9 @@ def test_fid_a_combines_the_coils_of_a_grid():
     assert combined.hdr_ext["ProcessingApplied"][-1]["Method"] == "op_CSICombineCoils"
 
 
-#*****************************************#
-#   a voxel comes out as its own spectrum  #
-#*****************************************#
+#*******************************************#
+#   a voxel comes out as its own spectrum   #
+#*******************************************#
 @needs_octave
 def test_a_voxel_comes_out_as_a_single_voxel_nifti():
     item = _grid(coils=1)
@@ -148,9 +148,9 @@ def test_spectra_are_read_on_the_datas_own_ppm_centre():
     np.testing.assert_allclose(shifted, expected, rtol=0.02)
 
 
-#***************************#
-#   a map is a plain array  #
-#***************************#
+#****************************#
+#   a map is a plain array   #
+#****************************#
 @needs_octave
 def test_an_integral_over_the_grid_is_a_map():
     """op_CSIintegrate wants spectra, and NIfTI-MRS brings FIDs: the bridge runs FID-A's own
@@ -169,9 +169,9 @@ def test_an_integral_over_the_grid_is_a_map():
                                np.asarray(item[:]).reshape(4, 4, 1, 128), rtol=1e-9, atol=1e-12)
 
 
-#***********************************#
-#   apodising keeps the grid        #
-#***********************************#
+#******************************#
+#   apodising keeps the grid   #
+#******************************#
 @needs_octave
 def test_apodising_a_grid_keeps_its_shape_and_placement():
     item = _grid(coils=1)

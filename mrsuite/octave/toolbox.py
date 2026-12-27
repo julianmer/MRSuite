@@ -82,9 +82,9 @@ class Toolbox:
         """The toolbox's folder, fetched on first use when MRSuite is installed."""
         return str(externals.ensure(self.external) / self.within)
 
-    #*************#
+    #************#
     #   octave   #
-    #*************#
+    #************#
     @property
     def octave(self) -> Any:
         """The toolbox's session, started on first use."""

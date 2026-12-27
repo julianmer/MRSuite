@@ -45,9 +45,9 @@ def simulated():
     return mrs_sim.simulate(mrs_sim.config(), n=3, seed=0)
 
 
-#************#
+#*************#
 #   adds up   #
-#************#
+#*************#
 def test_the_truth_adds_up_to_the_data(simulated):
     """Each basis function, the baseline, the residual water and the noise, each taken
     through every step the data was, are the data."""

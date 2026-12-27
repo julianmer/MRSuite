@@ -292,9 +292,9 @@ def test_a_load_without_files_says_so():
         graph.code(load)
 
 
-#**************#
+#***************#
 #   basis add   #
-#**************#
+#***************#
 @needs_challenge
 @pytest.mark.skipif(not (externals.path("basic") / "basis_converter").exists(),
                     reason="BasiC not fetched")
@@ -596,9 +596,9 @@ def test_an_input_taking_many_gets_them_by_name():
         "output_dir='runs', metrics={'mae': mrsvalidate.mae})")
 
 
-#***************#
+#**************#
 #   analyses   #
-#***************#
+#**************#
 @needs_mrsvalidate
 def test_a_score_offers_its_analyses_and_their_own_arguments():
     """Another analysis keeps the reference and drops the last one's arguments; one that
@@ -1138,18 +1138,18 @@ def test_a_call_blocks_line_fits_its_function(key):
     inspect.signature(function).bind(*call.args, **{k.arg: k.value for k in call.keywords})
 
 
-#******************#
+#*******************#
 #   osprey's glcm   #
-#******************#
+#*******************#
 def test_ospreys_glcm_is_a_linear_combination_fit():
     """The gLCM joins the fitters of the linear-combination block, labelled as Osprey's."""
     assert ("osprey_glcm", "fit") in blocks.BLOCKS["lcm-fit"].options
     assert blocks.label(("osprey_glcm", "fit")) == "Osprey gLCM · fit"
 
 
-#********************#
-#   osprey on a grid  #
-#********************#
+#**********************#
+#   osprey on a grid   #
+#**********************#
 def test_an_osprey_mrsi_fit_is_a_call_with_the_grid_and_the_basis():
     """The block writes osprey.fit_mrsi with what it is wired and set, and its two outputs
     are the fits and their indices, as the FSL-MRS one's are."""
@@ -1338,9 +1338,9 @@ def test_an_error_is_said_in_one_line():
     assert brief(ValueError("x" * 500)).endswith("…") and len(brief(ValueError("x" * 500))) == 240
 
 
-#*************#
+#************#
 #   asking   #
-#*************#
+#************#
 def test_drawing_never_waits_on_a_toolbox_and_one_that_fails_is_asked_once(monkeypatch):
     """Asking a toolbox can take seconds (R, MRSpecLAB), and one not installed fails each
     time: the canvas draws without asking, and a failure is kept."""

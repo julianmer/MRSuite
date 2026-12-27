@@ -133,9 +133,9 @@ def test_as_many_fits_as_spectra_are_asked():
         report(spectrum(), [None, None])
 
 
-#*****************#
+#****************#
 #   undeclared   #
-#*****************#
+#****************#
 def test_a_tool_without_a_citation_says_so():
     nifti = spectrum()
     provenance.append(nifti, provenance.entry("MyLab denoiser", "1.2", "denoise", {}))

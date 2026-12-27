@@ -560,9 +560,9 @@ def test_a_grid_is_fitted_from_the_first_voxels_priors(spectrum, monkeypatch):
                                np.ravel(results[1].raw["fitParams"]["ampl"]))
 
 
-#**************#
-#   one voxel  #
-#**************#
+#***************#
+#   one voxel   #
+#***************#
 def item_voxel(item, at):
     """The grid's voxel ``at`` as mrsi.voxels hands it out."""
     from mrsuite import mrsi
@@ -978,9 +978,9 @@ def test_a_job_gives_one_sub_spectrums_fits_or_names_the_others(tmp_path, monkey
         osprey.run_job(str(tmp_path / "job.m"), "diff1")
 
 
-#********************************************************************#
+#*******************************************************************#
 #   a sub spectrum the sequence has not is refused before the run   #
-#********************************************************************#
+#*******************************************************************#
 @pytest.mark.parametrize("flags, mm, asked, fits", [
     ([0, 0, 1, 0], [0, 0], "A", "sum, diff1, diff2, diff3"),
     ([0, 1, 0, 0], [0, 0], "A_Basis_2", "A, diff1"),

@@ -39,9 +39,9 @@ def engine():
     session.exit()
 
 
-#*****************#
-#   round trip    #
-#*****************#
+#****************#
+#   round trip   #
+#****************#
 def test_values_cross_the_engine_as_oct2py_carries_them(engine):
     value = {"specs": np.arange(6.0).reshape(3, 2) + 1j, "row": np.arange(4.0),
              "names": ("A", "B"), "n": 3, "flags": {"on": 1}}
@@ -54,9 +54,9 @@ def test_values_cross_the_engine_as_oct2py_carries_them(engine):
     assert back["n"] == 3.0 and back["flags"] == {"on": 1.0}
 
 
-#************#
-#   fid-a    #
-#************#
+#***********#
+#   fid-a   #
+#***********#
 def test_a_fid_a_step_runs_in_matlab(spectrum):
     from mrsuite.bridges.fid_a import FIDABridge
 
@@ -78,9 +78,9 @@ def test_osprey_steps_chain_in_matlab(spectrum):
     assert_a_chain_keeps_the_history("matlab", spectrum)
 
 
-#*************#
-#   osprey    #
-#*************#
+#************#
+#   osprey   #
+#************#
 @pytest.mark.skipif(not challenge2016.BASIS.exists(), reason="challenge submodule not checked out")
 def test_osprey_fits_in_matlab():
     from mrsuite.bridges import osprey

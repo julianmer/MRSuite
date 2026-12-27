@@ -103,9 +103,9 @@ def code(line: str) -> str:
     return "".join(out).rstrip()
 
 
-#*********************#
-#   logical lines     #
-#*********************#
+#*******************#
+#   logical lines   #
+#*******************#
 def _joined(lines: List[str]) -> str:
     """Physical lines as one statement: continuations (``...``) joined, comments dropped."""
     parts = []
@@ -140,9 +140,9 @@ def _closing(text: str, start: int) -> int:
     raise Unsupported(f"unbalanced brackets in '{text}'")
 
 
-#*****************#
-#   top-level     #
-#*****************#
+#***************#
+#   top-level   #
+#***************#
 def _split(text: str) -> List[str]:
     """``text`` split at the commas outside brackets and quotes."""
     out, depth, quote, start = [], 0, None, 0
@@ -210,9 +210,9 @@ def parse_header(text: str) -> Tuple[str, str, List[str]]:
     return outs, m.group(2), params
 
 
-#*****************#
-#   validation    #
-#*****************#
+#****************#
+#   validation   #
+#****************#
 def _checks(entry: Entry, indent: str) -> List[str]:
     """The conversions and validators of one entry, on the variable it stands for."""
     ref, out = entry.reference, []
@@ -426,9 +426,9 @@ def rewrite(root: str, into: str) -> List[str]:
     return written
 
 
-#**************#
-#   rewritten  #
-#**************#
+#***************#
+#   rewritten   #
+#***************#
 @lru_cache(maxsize=None)
 def rewritten(root: str) -> Optional[str]:
     """The folder of rewritten copies for a toolbox, made once per process; None when the

@@ -69,17 +69,17 @@ def demo(tmp_path_factory):
     return folder
 
 
-#*******************************************#
-#   a file without a block is left alone    #
-#*******************************************#
+#******************************************#
+#   a file without a block is left alone   #
+#******************************************#
 def test_a_file_without_a_block_is_left_alone():
     assert arguments.translate("function y = f(x)\n    y = x;\nend\n") is None
     assert arguments.translate("arguments = 3;\n") is None       # a variable of that name
 
 
-#*************************************#
-#   the rewrite reads every form      #
-#*************************************#
+#**********************************#
+#   the rewrite reads every form   #
+#**********************************#
 def test_the_rewrite_reads_every_form():
     text = arguments.translate(DEMO)
     assert "function out = demo(a, b, varargin)" in text
@@ -90,9 +90,9 @@ def test_the_rewrite_reads_every_form():
     assert "the help text stays" in text
 
 
-#****************************************#
-#   what the rewrite does not cover      #
-#****************************************#
+#*************************************#
+#   what the rewrite does not cover   #
+#*************************************#
 @pytest.mark.parametrize("block, why", [
     ("arguments (Repeating)\n    x double\nend", "Repeating"),
     ("arguments (Output)\n    y double\nend", "Output"),
@@ -105,9 +105,9 @@ def test_what_the_rewrite_does_not_cover(block, why):
         arguments.translate(source + textwrap.indent(block, "    ") + "\n    y = x;\nend\n")
 
 
-#***********************************#
-#   comments and quotes are told    #
-#***********************************#
+#**********************************#
+#   comments and quotes are told   #
+#**********************************#
 def test_comments_and_quotes_are_told_apart():
     assert arguments.code("x = 'a % b'; % comment") == "x = 'a % b';"
     assert arguments.code("y = x'; % transpose") == "y = x';"
@@ -115,9 +115,9 @@ def test_comments_and_quotes_are_told_apart():
     assert arguments.code("    % only a comment") == ""
 
 
-#********************************************#
-#   the generated code behaves as matlab     #
-#********************************************#
+#******************************************#
+#   the generated code behaves as matlab   #
+#******************************************#
 @needs_octave
 def test_the_generated_code_behaves_as_the_block_does(demo):
     out = run_octave(f"""
@@ -188,9 +188,9 @@ PHANTOM = """
 """
 
 
-#*****************************************#
-#   fid-a gives in octave what matlab     #
-#*****************************************#
+#***************************************#
+#   fid-a gives in octave what matlab   #
+#***************************************#
 @needs_octave
 @needs_matlab
 def test_fid_a_apodizes_in_octave_as_it_does_in_matlab(tmp_path):
@@ -214,9 +214,9 @@ def test_fid_a_apodizes_in_octave_as_it_does_in_matlab(tmp_path):
     assert not np.allclose(np.asarray(octave["cosine"]), np.asarray(octave["default"]))
 
 
-#*****************************************#
-#   without the copies octave fails       #
-#*****************************************#
+#*************************************#
+#   without the copies octave fails   #
+#*************************************#
 @needs_octave
 def test_without_the_copies_octave_cannot_run_them():
     out = run_octave(f"""
@@ -228,9 +228,9 @@ def test_without_the_copies_octave_cannot_run_them():
     assert "parse error" in out["msg"]
 
 
-#*****************************************#
-#   a session has the copies in front     #
-#*****************************************#
+#***************************************#
+#   a session has the copies in front   #
+#***************************************#
 @needs_octave
 def test_a_session_has_the_copies_ahead_of_the_toolbox():
     from mrsuite import fid_a

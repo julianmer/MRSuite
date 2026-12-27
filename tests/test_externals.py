@@ -252,9 +252,9 @@ def test_the_octave_container_sees_what_an_install_fetched(installed, monkeypatc
     assert not any(p.is_relative_to(package) for p in writable), "never written"
 
 
-#*******************#
+#********************#
 #   oct2py located   #
-#*******************#
+#********************#
 def test_mounting_does_not_import_oct2py(installed, monkeypatch):
     """Importing oct2py starts an Octave session, loudly where only the container has one."""
     from mrsuite.octave import docker

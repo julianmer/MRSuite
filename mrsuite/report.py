@@ -230,9 +230,9 @@ def _cell(text: str) -> str:
     return str(text).replace("|", "\\|").replace("\n", "<br>")
 
 
-#**********#
+#*********#
 #   ext   #
-#**********#
+#*********#
 def _ext(item: NIFTI_MRS, key: str) -> Any:
     """A header field, or None where the spectrum does not record it."""
     value = item.hdr_ext[key] if key in item.hdr_ext else None

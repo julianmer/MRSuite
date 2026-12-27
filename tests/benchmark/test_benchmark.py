@@ -181,9 +181,9 @@ def test_mismatches_are_rejected_saying_why():
         metabolites({"a": [built(NAA=1.0)], "b": [built(naa=1.0)]}, [{"NAA": 1.0}], ["none"])
 
 
-#*******************#
+#******************#
 #   every method   #
-#*******************#
+#******************#
 def test_every_method_is_scored_on_what_all_of_them_fitted():
     """A method that skips Glu would otherwise pool over an easier set."""
     methods = {"a": [built(Cr=1.0, Glu=1.0, NAA=1.0)], "b": [built(Cr=1.0, NAA=1.0)]}

@@ -32,9 +32,9 @@ from mrsuite.octave import docker
 pytestmark = pytest.mark.skipif(not r.available(), reason="Rscript not on PATH")
 
 
-#*************#
-#   a step    #
-#*************#
+#************#
+#   a step   #
+#************#
 def test_a_step_keeps_the_spectrum_what_it_was(spectrum):
     from mrsuite import spant
 

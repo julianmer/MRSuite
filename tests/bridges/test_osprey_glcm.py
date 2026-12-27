@@ -30,9 +30,9 @@ CHALLENGE_NAMES = ['Ala', 'Asc', 'Asp', 'Cr', 'GABA', 'GPC', 'GSH', 'Glc', 'Gln'
                    'Ins', 'Lac', 'Mac', 'NAA', 'NAAG', 'PCho', 'PCr', 'PE', 'Tau', 'sIns']
 
 
-#********************************#
+#*********************************#
 #   the procedures are osprey's   #
-#********************************#
+#*********************************#
 def test_the_procedures_are_ospreys_own():
     from mrsuite.bridges import osprey_glcm
 
@@ -44,7 +44,7 @@ def test_the_procedures_are_ospreys_own():
 
 
 #********************************************#
-#   a procedure is fitted to the basis set    #
+#   a procedure is fitted to the basis set   #
 #********************************************#
 def test_a_procedure_is_fitted_to_the_basis_set():
     """Osprey's include lists name Osprey's default metabolites, so the challenge basis set's
@@ -104,7 +104,7 @@ def test_constraints_written_flat_are_adapted_as_well():
 
 
 #*********************************************#
-#   osprey's own mm need the water function    #
+#   osprey's own mm need the water function   #
 #*********************************************#
 def test_ospreys_own_macromolecules_need_the_water_function(spectrum):
     from mrsuite.bridges import osprey_glcm
@@ -115,9 +115,9 @@ def test_ospreys_own_macromolecules_need_the_water_function(spectrum):
         osprey_glcm.fit(spectrum, CHALLENGE_BASIS, mm="none")
 
 
-#********************************#
-#   a fit is a uniform result     #
-#********************************#
+#*******************************#
+#   a fit is a uniform result   #
+#*******************************#
 # Osprey's one-step regularised procedure: 2 s under Octave on the Mac, where the three-step
 # default with its regularisation search takes 14 s (MATLAB: 0.5 s and 4 s)
 ONE_STEP = "1Step_Spline_invivo_Reg"
@@ -147,9 +147,9 @@ def test_a_fit_is_a_uniform_result(spectrum):
     assert f'"model": "{ONE_STEP}"' in result.provenance[-1]["Details"]
 
 
-#*********************************#
+#**********************************#
 #   a changed procedure is taken   #
-#*********************************#
+#**********************************#
 @needs_octave
 def test_a_changed_procedure_is_taken(spectrum):
     """A procedure as a dict, changed, is written out and taken: here with the knot spacing of
@@ -166,7 +166,7 @@ def test_a_changed_procedure_is_taken(spectrum):
 
 
 #*****************************************#
-#   octave fits as matlab fits, broadly    #
+#   octave fits as matlab fits, broadly   #
 #*****************************************#
 @needs_octave
 @needs_matlab

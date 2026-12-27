@@ -77,9 +77,9 @@ def test_macos_starts_a_conda_python_with_what_activating_its_environment_sets(
     assert f"OCTAVE_HOME={prefix}" in said and f"CONDA_PREFIX={prefix}" in said
 
 
-#*****************#
+#****************#
 #   own folder   #
-#*****************#
+#****************#
 def test_macos_falls_back_to_the_users_own_applications(tmp_path, monkeypatch):
     """Where the Applications folder every user sees is not this user's to write to; once it
     is, the app moves there, so one app is there."""

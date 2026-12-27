@@ -584,9 +584,9 @@ def test_a_subject_loads_whole_as_one_spatial_nifti_with_its_truth_maps():
         "the slice where it lies, not at the volume's corner"
 
 
-#*************#
+#***************#
 #   as stored   #
-#*************#
+#***************#
 @needs_mrsi
 def test_the_release_is_its_own_model_on_its_basis():
     """The release's signal model (its descriptor's Eq. 2-4: each metabolite's tissue

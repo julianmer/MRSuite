@@ -680,9 +680,9 @@ class App:
         elif what == "report":
             await self.report(id)
 
-    #********************#
+    #**********************#
     #   fold the preview   #
-    #********************#
+    #**********************#
     def fold_preview(self) -> None:
         """The preview panel away: the canvas takes its height; a chevron at the bottom,
         or the eye on a block, brings it back where it was."""
@@ -691,9 +691,9 @@ class App:
         self.split.value = 100
         self.peek.set_visibility(True)
 
-    #**********************#
+    #************************#
     #   unfold the preview   #
-    #**********************#
+    #************************#
     def unfold_preview(self) -> None:
         self.split.value = self.folded
         self.peek.set_visibility(False)

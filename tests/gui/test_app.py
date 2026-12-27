@@ -766,9 +766,9 @@ def test_the_eye_opens_the_preview_and_closes_it_again():
     simulate(graph, script)
 
 
-#*************#
+#************#
 #   spread   #
-#*************#
+#************#
 def test_a_spectrum_with_coils_offers_to_draw_them_apart_and_stacked(tmp_path):
     from nifti_mrs.create_nmrs import gen_nifti_mrs
     from nifti_mrs_plus import NIfTI_MRS_Plus
@@ -1518,9 +1518,9 @@ def test_a_toolbox_listed_fills_its_own_fold_and_the_palette_stays_as_drawn(monk
     simulate(Graph(), script)
 
 
-#*************#
+#************#
 #   by tab   #
-#*************#
+#************#
 def test_a_toolboxs_functions_are_listed_under_the_tabs_they_belong_to():
     async def script(user, app):
         app.functions = {b: {} for b in catalog.BRIDGES}

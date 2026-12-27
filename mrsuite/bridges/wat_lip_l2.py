@@ -33,9 +33,9 @@ PROGRAM = "Wat_Lip_Removal_L2"
 toolbox = Toolbox("wat-lip-removal-l2", PROGRAM, drivers=("wat_lip_l2",))
 
 
-#*************#
-#   volume    #
-#*************#
+#************#
+#   volume   #
+#************#
 def _volume(item: Any) -> np.ndarray:
     """One spectrum, or a grid of them, as (x, y, z, points); the toolbox takes spectra alone."""
     data = np.asarray(item[:], complex)

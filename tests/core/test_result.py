@@ -241,9 +241,9 @@ def test_curves_come_from_the_methods_bridge_with_ppm_rising(monkeypatch):
     assert out["fit"].tolist() == [10.0, 20.0, 30.0] and out["baseline"].tolist() == [1, 2, 3]
 
 
-#**************#
+#***************#
 #   no curves   #
-#**************#
+#***************#
 def test_a_method_without_curves_says_so():
     """A model's result, and a fit loaded without its raw, both say what is missing."""
     with pytest.raises(ValueError, match="mrsuite:MLP keeps no curves"):

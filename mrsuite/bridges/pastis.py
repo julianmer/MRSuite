@@ -506,9 +506,9 @@ def phase(data: Any, reference: Any = None, peak_range: Tuple[float, float] = (4
     return _back(out, added, data)
 
 
-#**********#
+#***********#
 #   align   #
-#**********#
+#***********#
 @method("PASTIS", version=_version, name="correct_realign_2d")
 def align(data: Any, peak_range: Tuple[float, float] = (4.5, 5.0), moving_averages: int = 1,
           correlation: bool = False, max_shift: float = 25.0, apodization: float = 5.0) -> Any:

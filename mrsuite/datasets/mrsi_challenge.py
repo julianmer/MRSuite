@@ -154,6 +154,7 @@ def load(subject: str, signal: str = 'all', voxels: Optional[int] = None,
     spectra = []
     for x, y, z in index:
         spectrum = module.to_nifti(volume[x, y, z][None, None, None, :], acquisition)
+        _place(spectrum, (x, y, z))
         # the release's ppm reference, which NIfTI-MRS would otherwise take as 4.65
         spectrum.add_hdr_field('SpecFreqChemShift', acquisition['ppm_offset'])
         provenance.append(spectrum, provenance.entry(
@@ -163,6 +164,17 @@ def load(subject: str, signal: str = 'all', voxels: Optional[int] = None,
     data = NIfTI_MRS_Plus(spectra)
     truth = [dict(zip(NAMES.values(), map(float, aux['metaMap'][x, y, z]))) for x, y, z in index]
     return data, truth, index
+
+
+#***********#
+#   place   #
+#***********#
+def _place(item: Any, corner: Tuple[int, int, int]) -> None:
+    """Put a voxel, or a slice, where it lies in the volume: Augmentrum's to_nifti gives
+    each the volume's own affine, so every one sat at the volume's corner."""
+    affine = np.array(item.voxToWorldMat)
+    affine[:3, 3] = (affine @ [*corner, 1.0])[:3]
+    item.image.voxToWorldMat = affine
 
 
 #************#
@@ -193,6 +205,7 @@ def volume(subject: str, signal: str = 'all', z: Optional[int] = None,
     acquisition = module.read_acquisition(subject)
     sl = slice(None) if z is None else slice(z, z + 1)
     item = module.to_nifti(_array(module, subject, signal)[:, :, sl], acquisition)
+    _place(item, (0, 0, z or 0))
     item.add_hdr_field('SpecFreqChemShift', acquisition['ppm_offset'])
     source = module.mat_path(subject, need_truth=module.canonical_signal(signal) != 'all')
     provenance.append(item, provenance.entry(

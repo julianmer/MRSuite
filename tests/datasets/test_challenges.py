@@ -299,9 +299,12 @@ def test_the_release_keeps_the_loaders_voxels_in_its_order():
     """What a model learns from is what it is tested on: the voxels load gives, as they are."""
     module = mrsi_challenge._module(mrsi_challenge.DATA_DIR)
     voxels = mrsi_challenge._brain(module, MRSI_SUBJECT, "all", mrsi_challenge.DATA_DIR)
-    data, _, _ = mrsi_challenge.load(MRSI_SUBJECT, voxels=5)
+    data, _, index = mrsi_challenge.load(MRSI_SUBJECT, voxels=5)
     rows = np.linspace(0, len(voxels) - 1, 5).astype(int)
     np.testing.assert_array_equal(voxels[rows], [np.asarray(s[:]).ravel() for s in data.list()])
+    for spectrum, voxel in zip(data.list(), index):         # each where it lies, not at 0
+        affine = np.asarray(spectrum.voxToWorldMat)
+        assert np.allclose(affine[:3, 3], np.diag(affine)[:3] * voxel), voxel
 
 
 #******************************************************#
@@ -576,6 +579,9 @@ def test_a_subject_loads_whole_as_one_spatial_nifti_with_its_truth_maps():
     assert (truth["NAA"][mask] > 0).mean() > 0.9, "the truth lives in the brain"
     step = item.hdr_ext["ProcessingApplied"][-1]
     assert step["Method"].endswith("mrsi_challenge.volume") and '"z": 16' in step["Details"]
+    size = np.diag(np.asarray(item.voxToWorldMat))[:3]
+    assert np.allclose(np.asarray(item.voxToWorldMat)[:3, 3], [0, 0, 16 * size[2]]), \
+        "the slice where it lies, not at the volume's corner"
 
 
 #*************#

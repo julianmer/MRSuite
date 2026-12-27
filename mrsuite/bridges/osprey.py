@@ -329,10 +329,16 @@ class OspreyBridge(FIDABridge):
 
         Returns:
             The basis set container, as an Octave struct.
+
+        Raises:
+            ValueError: Names the basis does not hold.
         """
         select = ""
         if names is not None:
             cell = "{" + ", ".join(f"'{n}'" for n in names) + "}"
+            missing = self.octave.eval(f"setdiff({cell}, load('{path}').BASIS.name)", nout=1)
+            if np.size(missing):
+                raise ValueError(f"{path} holds no {', '.join(map(str, np.ravel(missing)))}")
             select += (f"keep = ismember(mrsuite_B.name, {cell}); "
                        f"mrsuite_B.fids = mrsuite_B.fids(:, keep, :); "
                        f"mrsuite_B.name = mrsuite_B.name(keep); "

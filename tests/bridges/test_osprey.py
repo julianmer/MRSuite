@@ -238,6 +238,9 @@ def test_a_basis_narrows_to_the_components_and_sub_spectrum_asked_for():
     # the data are scaled as osp_fitInitialise scales them: against every sub-spectrum
     assert float(basis["specs_max"]) > np.max(np.real(np.asarray(basis["specs"])))
 
+    with pytest.raises(ValueError, match="holds no GABA_typo"):     # was dropped silently
+        bridge.basis(str(MEGA_BASIS), names=["NAA", "GABA_typo"])
+
 
 #*******************#
 #   lcmodel basis   #

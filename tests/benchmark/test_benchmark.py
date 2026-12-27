@@ -217,6 +217,8 @@ def test_coverage_reports_what_was_not_fitted_everywhere():
     fits = [built(NAA=1.0, Cr=1.0, GSH=1.0, TNAA=1.0), built(NAA=1.0, Glx=1.0)]
 
     assert coverage(fits, truth) == {"missing": ["Cr", "GSH", "Gln"], "extra": ["Glx", "TNAA"]}
+    everywhere = [built(NAA=1.0, Mac=1.0), built(NAA=1.0, Mac=1.0)]     # had both, unscored
+    assert coverage(everywhere, [{"NAA": 1.0, "Mac": 1.0}] * 2)["missing"] == ["Mac"]
     internal = FitResult(method="test", metabolites=["NAA"],
                          concentrations={"internal": {"NAA": 1.0}})
     assert coverage([internal], [{"NAA": 1.0}], scaling="internal") == {"missing": [],

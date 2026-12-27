@@ -245,13 +245,14 @@ def coverage(results: Sequence[FitResult], truth: Sequence[Dict[str, float]],
         scaling (str): Which of the fits' scalings to read.
 
     Returns:
-        Dict[str, List[str]]: 'missing' - in the truth but not in every fit and every
-        truth, which keeps it from being scored; 'extra' - fitted but not in the truth.
+        Dict[str, List[str]]: 'missing' - in the truth but not scored: not in every fit
+        and every truth, or a sum or the macromolecules, which are never scored; 'extra' -
+        fitted but not in the truth.
     """
     fits = [_molecules(r.conc(scaling)) for r in results]
     truth = [_molecules(t) for t in truth]
     known = set().union(*truth)
-    return {"missing": sorted(known - set(_everywhere([*fits, *truth]))),
+    return {"missing": sorted(known - set(_singles(fits, truth))),
             "extra": sorted(set().union(*fits) - known)}
 
 

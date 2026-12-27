@@ -77,3 +77,7 @@ if [ -n "$WITHOUT_FSL" ]; then
     echo "FSL-MRS is not: FSL's server could not be reached. Open this file again once it can
 be, to install MRSuite anew with it."
 fi
+if ! command -v docker >/dev/null; then    # macOS's Octave builds each lack something
+    echo "For the MATLAB toolboxes, install Docker Desktop (https://www.docker.com/products/docker-desktop/):
+MRSuite then runs them in it; Gannet's report with a T1 needs it."
+fi

@@ -11,7 +11,9 @@
 #                                                                                                  #
 ####################################################################################################
 import importlib.util
+import os
 import shutil
+import subprocess
 
 import numpy as np
 import pytest
@@ -173,6 +175,23 @@ def test_pastis_refuses_what_it_lacks_before_simulating():
         bases.pastis(30.0, "press", shaped_pulses=True)
     with pytest.raises(ValueError, match="no template 'Liver'"):
         bases.pastis(30.0, template="Liver")
+
+
+#**********************************#
+#   fsl mrs says what it skipped   #
+#**********************************#
+def test_fsl_mrs_says_which_metabolites_it_simulated_none_of(monkeypatch):
+    """fsl_mrs_sim skips a metabolite it has no spin system for, and the basis came back
+    without it, unsaid."""
+    def simulated(command, **kwargs):
+        out = command[command.index("-o") + 1]
+        os.makedirs(out)
+        open(os.path.join(out, "NAA.json"), "w").close()
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(subprocess, "run", simulated)
+    with pytest.raises(ValueError, match="simulated no Unknownine: not among its spin"):
+        bases.fsl_mrs("press.json", metabolites=["NAA", "Unknownine"])
 
 
 #*************#

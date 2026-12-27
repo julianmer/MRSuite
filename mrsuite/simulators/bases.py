@@ -230,6 +230,7 @@ def fsl_mrs(sequence_json: str, metabolites: Sequence[str] = METABOLITES, te: fl
     Raises:
         RuntimeError: If fsl_mrs_sim is not there (it comes with FSL-MRS from the FSL
             conda channel, with fsl-denmatsim), or fails, with its own message.
+        ValueError: For metabolites fsl_mrs_sim simulated none of, which it skips.
     """
     from mrsuite import io
     from mrsuite.octave import scratch
@@ -251,6 +252,10 @@ def fsl_mrs(sequence_json: str, metabolites: Sequence[str] = METABOLITES, te: fl
                 "the FSL conda channel (conda install -c conda-forge -c https://fsl.fmrib.ox."
                 f"ac.uk/fsldownloads/fslconda/public/ fsl_mrs fsl-denmatsim):\n{run.stderr[-2000:]}")
         files = sorted(os.path.join(out, f) for f in os.listdir(out) if f.endswith(".json"))
+        skipped = sorted(set(metabolites) - {os.path.basename(f)[:-5] for f in files})
+        if skipped:
+            raise ValueError(f"fsl_mrs_sim simulated no {', '.join(skipped)}: not among its "
+                             f"spin systems")
         basis = io.basis(files)
     finally:
         shutil.rmtree(folder, ignore_errors=True)

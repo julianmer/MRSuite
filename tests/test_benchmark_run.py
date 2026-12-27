@@ -201,6 +201,25 @@ def test_a_group_may_be_given_lazily_and_the_tables_picked_by_glob(tmp_path):
     assert sorted(p.stem for p in (tmp_path / "scores").glob("*.csv")) == ["challenge2016-first"]
 
 
+#*****************************************#
+#   a table says what it scored without   #
+#*****************************************#
+def test_a_table_says_what_it_scored_without_and_scores_none_it_cannot(tmp_path):
+    """Metabolites not every method fitted were left out of a table unsaid, and a table no
+    method had the reference's scaling for crashed the whole scoring."""
+    truth = [{"NAA": 10.0 + k, "Cr": 5.0, "PCr": 3.0, "GABA": 1.0} for k in range(4)]
+
+    def fits(names):
+        return [FitResult("toy", names, {"raw": {n: t[n] * 1.1 for n in names}})
+                for t in truth]
+
+    methods = {"three": fits(["NAA", "Cr", "PCr"]), "four": fits(["NAA", "Cr", "PCr", "GABA"])}
+    ids = [f"s{k}" for k in range(4)]
+    table = score._score(methods, truth, ids, ("optimal",), {"mae": mae}, tmp_path)
+    assert table.attrs["left_out"] == ["GABA"]
+    assert score._score(methods, truth, ids, ("water",), {"mae": mae}, tmp_path) is None
+
+
 #****************************************************************************#
 #   a group where no spectrum was fitted is left out and the others scored   #
 #****************************************************************************#

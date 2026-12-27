@@ -48,8 +48,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     for name, table in score_run(args.folder, config.REFERENCES, config.METRICS,
                                  config.SUBSETS, args.tables).items():
         pooled = table[table.metabolite == "all"]
-        print(f"\n{name}\n" + pooled[["method", "reference", "metric", "value", "rho_c",
-                                       "n_used", "n_omitted"]].to_string(index=False))
+        columns = [c for c in ("method", "reference", "metric", "value", "rho_c", "n_used",
+                               "n_omitted") if c in pooled]      # rho_c only with lin_ccc
+        print(f"\n{name}\n" + pooled[columns].to_string(index=False))
     return 0
 
 
@@ -112,10 +113,17 @@ def score_run(folder: str, references: Dict[str, Sequence[str]],
                 methods = {m: [results.get(i) for i in kept]
                            for m, (planned, results) in jobs.items()
                            if set(ids) <= set(planned) and any(i in results for i in kept)}
-                if methods:
-                    tables[table] = _score(methods, [truth[i] for i in kept], kept,
-                                           references[data.name], metrics, out / "mrsvalidate")
-                    tables[table].to_csv(out / f"{table}.csv", index=False)
+                scored = _score(methods, [truth[i] for i in kept], kept, references[data.name],
+                                metrics, out / "mrsvalidate") if methods else None
+                if scored is not None:
+                    tables[table] = scored
+                    scored.to_csv(out / f"{table}.csv", index=False)
+                    if scored.attrs["left_out"]:
+                        print(f"{table}: scored without {', '.join(scored.attrs['left_out'])}, "
+                              f"which not every method fitted", flush=True)
+                elif methods:
+                    print(f"{table}: no method has the scaling of {references[data.name]}, "
+                          f"not scored", flush=True)
                 elif kept:
                     print(f"{table}: no method fitted any spectrum, not scored", flush=True)
     return tables
@@ -126,9 +134,10 @@ def score_run(folder: str, references: Dict[str, Sequence[str]],
 #***********#
 def _score(methods: Dict[str, List[Optional[FitResult]]], truth: List[Dict[str, float]],
            ids: List[str], references: Sequence[str], metrics: Dict[str, Callable[..., Any]],
-           output: Path) -> pd.DataFrame:
+           output: Path) -> Optional[pd.DataFrame]:
     """One table: each reference with the methods that have its scaling, on the
-    metabolites all of them have; a failed fit (None) as a fit of NaNs."""
+    metabolites all of them have, the others named in its ``attrs['left_out']``; a failed
+    fit (None) as a fit of NaNs. None where no method has any reference's scaling."""
     def reads(reference):
         return "molarity" if reference == "water" else "raw"
 
@@ -138,10 +147,12 @@ def _score(methods: Dict[str, List[Optional[FitResult]]], truth: List[Dict[str, 
     on = {ref: {m: rs for m, rs in methods.items()
                 if fitted(rs) and all(reads(ref) in r.concentrations for r, _ in fitted(rs))}
           for ref in references}
-    shared = set.intersection(*(
-        set(observations(*zip(*fitted(rs)), "water" if ref == "water" else "none")[0]
-            .parameters.names)
-        for ref in references for rs in on[ref].values()))
+    names = [set(observations(*zip(*fitted(rs)), "water" if ref == "water" else "none")[0]
+                 .parameters.names)
+             for ref in references for rs in on[ref].values()]
+    if not names:
+        return None
+    shared = set.intersection(*names)
 
     tables = []
     for reference in references:
@@ -149,7 +160,9 @@ def _score(methods: Dict[str, List[Optional[FitResult]]], truth: List[Dict[str, 
             tables.append(score({m: _failed_as_nan(rs) for m, rs in on[reference].items()},
                                 truth, [reference], metrics, output,
                                 metabolites=sorted(shared), ids=ids))
-    return pd.concat(tables, ignore_index=True)
+    frame = pd.concat(tables, ignore_index=True)
+    frame.attrs["left_out"] = sorted(set.union(*names) - shared)
+    return frame
 
 
 #*******************#

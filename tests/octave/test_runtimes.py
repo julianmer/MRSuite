@@ -19,6 +19,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -74,9 +75,16 @@ def test_resolve_rejects_an_unknown_runtime():
 #**********#
 #   auto   #
 #**********#
-@pytest.mark.skipif(not (HAVE_LOCAL or HAVE_DOCKER), reason="no Octave at all")
-def test_auto_prefers_local_when_present():
-    assert resolve_runtime("auto") == ("local" if HAVE_LOCAL else "docker")
+@pytest.mark.parametrize("system, docker_up, expected", [("linux", True, "local"),
+                                                         ("darwin", True, "docker"),
+                                                         ("darwin", False, "local")])
+def test_auto_prefers_local_but_docker_on_macos(monkeypatch, system, docker_up, expected):
+    """On macOS each Octave build gets something of its own wrong; the container is one."""
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(docker, "wake", lambda: docker_up)
+
+    assert resolve_runtime("auto") == expected
 
 
 #**********#

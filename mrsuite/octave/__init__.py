@@ -22,6 +22,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import tempfile
 from functools import lru_cache
 from typing import TYPE_CHECKING, Optional
@@ -35,7 +36,8 @@ if TYPE_CHECKING:                   # oct2py starts an Octave when imported, so 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # "local" uses the octave-cli on PATH, "docker" the container built from the
-# dockerfile beside this file, and "auto" prefers local and falls back. "matlab" runs
+# dockerfile beside this file, and "auto" prefers local, on macOS Docker, and falls back
+# to the other. "matlab" runs
 # the toolboxes in MATLAB instead, for anyone with a licence; it is only ever chosen
 # explicitly. Settable per session, or once via the environment.
 RUNTIME = os.environ.get("MRSUITE_OCTAVE_RUNTIME", "auto")
@@ -102,10 +104,15 @@ def resolve_runtime(runtime: Optional[str] = None) -> str:
         raise ValueError(f"unknown runtime '{runtime}'; "
                          f"expected 'local', 'docker', 'matlab' or 'auto'")
 
-    if have_local:
+    # macOS's Octave builds each get something of their own wrong (conda's complex dot(),
+    # Homebrew's off-screen figures, SPM's name for the chip): the container is one Octave
+    docker_first = sys.platform == "darwin"
+    if have_local and not docker_first:
         return "local"
     if docker.wake():
         return "docker"
+    if have_local:
+        return "local"
     raise RuntimeError("no Octave available: install one, or start Docker for the "
                        "containerised runtime (see mrsuite/octave/dockerfile)")
 

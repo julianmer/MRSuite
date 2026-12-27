@@ -2,9 +2,9 @@
 #                                         test_suspect.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: suspect's functions run as steps on NIfTI-MRS, the coils and transients going over on   #
 #          its axes and back, and the steps written here apply what suspect only estimates.        #

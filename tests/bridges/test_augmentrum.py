@@ -2,9 +2,9 @@
 #                                       test_augmentrum.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Augmentrum's modules run as steps on a batch, record themselves, and are listed and     #
 #          described from its own registry; each gives what Augmentrum itself gives.               #

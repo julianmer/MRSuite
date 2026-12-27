@@ -2,9 +2,9 @@
 #                                         test_agnostic.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: AGNOSTIC's spectra read the right way round, on their own grids, with each metabolite's #
 #          amplitude found where AGNOSTIC put it; on a shard already downloaded.                   #

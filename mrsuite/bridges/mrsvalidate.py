@@ -2,9 +2,9 @@
 #                                          mrsvalidate.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 11/11/26                                                                                #
+# Created: 2026-11-11                                                                              #
 #                                                                                                  #
 # Purpose: Fits scored against the ground truth by MRSValidate (LaMaster et al. 2026). Both        #
 #          sides, paired on a reference by MRSuite's benchmark package, become its                 #

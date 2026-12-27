@@ -2,9 +2,9 @@
 #                                         test_synthetic.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Spectra synthesised by FSL-MRS and spant come as NIfTI-MRS+ in its orientation with     #
 #          their truth, their recipe in the history, the same again from the same seed.            #

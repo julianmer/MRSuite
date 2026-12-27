@@ -2,9 +2,9 @@
 #                                            toolbox.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: A MATLAB toolbox MRSuite runs whole, through its own entry points, rather than          #
 #          function by function: Gannet, Oryx-MRSI, MRS4Brain and Spinach. Each gets an Octave     #

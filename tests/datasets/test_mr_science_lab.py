@@ -2,9 +2,9 @@
 #                                      test_mr_science_lab.py                                      #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: The MR SCIENCE Lab's basis sets and synthetic spectra read the right way round, named   #
 #          as the repository names them; fetched once, so these run on what is already here.       #

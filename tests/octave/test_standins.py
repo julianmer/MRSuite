@@ -2,9 +2,9 @@
 #                                         test_standins.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: The shims standing in for the MATLAB functions and classes Gannet, Oryx-MRSI,           #
 #          MRS4Brain, Spinach and Osprey call and Octave lacks, held to what MATLAB's              #

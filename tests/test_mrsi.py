@@ -2,9 +2,9 @@
 #                                           test_mrsi.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: A spatial NIfTI-MRS comes apart into placed single-voxel spectra with the header and    #
 #          the voxel in their history, and fits of them go back on the grid as maps.               #

@@ -2,9 +2,9 @@
 #                                            suspect.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Bridge onto suspect: its readers for the vendors' raw formats and its processing        #
 #          functions as steps, the spectra converted to and from its MRSData (an array with the    #

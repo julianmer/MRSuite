@@ -2,9 +2,9 @@
 #                                           synthetic.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Spectra synthesised by the toolboxes from a basis set or a brain model - FSL-MRS's      #
 #          synthetic module, spant's sim_brain_1h - as NIfTI-MRS+ with the concentrations that     #

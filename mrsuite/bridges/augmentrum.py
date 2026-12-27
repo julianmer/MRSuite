@@ -2,9 +2,9 @@
 #                                          augmentrum.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Bridge onto Augmentrum's augmentation modules as pipeline steps: a registry name        #
 #          runs the batch, and its water reference where one is wired in, through Augmentrum       #

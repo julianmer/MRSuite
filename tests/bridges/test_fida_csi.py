@@ -2,9 +2,9 @@
 #                                         test_fida_csi.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/11/26                                                                                #
+# Created: 2026-11-26                                                                              #
 #                                                                                                  #
 # Purpose: FID-A's MRSI tools on a grid of spectra: the CSI struct the codec builds follows        #
 #          io_CSIload_twix's and comes back as the NIfTI-MRS it was, and the op_CSI functions      #

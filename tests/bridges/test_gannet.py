@@ -2,9 +2,9 @@
 #                                          test_gannet.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: Gannet run as published under Octave: Osprey's Philips MEGA-PRESS example from load     #
 #          to tissue-corrected quantification with SPM12, the HERMES acquisition of OpenNeuro      #

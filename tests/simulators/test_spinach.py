@@ -2,9 +2,9 @@
 #                                         test_spinach.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: Spinach run as published under Octave: spin systems through its pulse-acquire in the    #
 #          full Liouville space, their lines where their shifts and couplings put them, the        #

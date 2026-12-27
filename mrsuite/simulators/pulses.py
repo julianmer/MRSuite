@@ -2,9 +2,9 @@
 #                                            pulses.py                                             #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: RF pulses by FID-A's rfPulseTools, with defaults: a sinc and a Gaussian, as FID-A's     #
 #          pulse structs (waveform of phase, amplitude and time per point; type; bandwidth),       #

@@ -2,9 +2,9 @@
 #                                           test_oryx.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: Oryx-MRSI run as published under Octave: its shipped patient K_01, LCModel-fitted, to   #
 #          its metabolite maps with its GUI's defaults (about an hour), and a folder in another    #

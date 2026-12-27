@@ -2,9 +2,9 @@
 #                                        test_wat_lip_l2.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: Water and lipid removal by L2 regularisation, and the water shift. Synthetic spectra    #
 #          on NIfTI-MRS's conventions pin what each step takes out and what it leaves: water or    #

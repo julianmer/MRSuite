@@ -2,9 +2,9 @@
 #                                           nifti_mrs.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Bridge onto nifti_mrs_tools' operations on NIfTI-MRS' higher dimensions - split,        #
 #          merge, reorder, reshape, remove_dim, conjugate - as pipeline steps; the data pass as    #

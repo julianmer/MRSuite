@@ -2,9 +2,9 @@
 #                                            specvis.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 10/11/26                                                                                #
+# Created: 2026-11-10                                                                              #
 #                                                                                                  #
 # Purpose: Fits compared with each other, without a truth, by SpecVis (Zöllner et al., NMR         #
 #          Biomed 2021): the Osprey group's R functions over the results of several linear-        #

@@ -2,9 +2,9 @@
 #                                           mrsandbox.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: MRSandbox as a simulator of MRSuite: pulse sequences from its library or a Pulseq file, #
 #          drawn as diagrams, acquisitions of its virtual scanner on its virtual brain as          #

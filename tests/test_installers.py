@@ -2,9 +2,9 @@
 #                                        test_installers.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 23/12/26                                                                                #
+# Created: 2026-12-23                                                                              #
 #                                                                                                  #
 # Purpose: The Mac installer's own steps, run with stand-ins for what it downloads and builds:     #
 #          the environment without FSL-MRS when FSL's server is down, and saying so.               #

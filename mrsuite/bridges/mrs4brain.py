@@ -2,9 +2,9 @@
 #                                          mrs4brain.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: MRS4Brain (Briand, Lanz et al., EPFL CIBM), the preclinical MRS toolbox, run as         #
 #          published: a Bruker single-voxel study through its FID-A preprocessing and its LCModel  #

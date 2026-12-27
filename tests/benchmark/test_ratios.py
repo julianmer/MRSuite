@@ -2,9 +2,9 @@
 #                                           test_ratios.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Concentrations as ratios to total creatine, a result of their own.                      #
 #                                                                                                  #

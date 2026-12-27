@@ -2,9 +2,9 @@
 #                                          test_pulses.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 23/12/26                                                                                #
+# Created: 2026-12-23                                                                              #
 #                                                                                                  #
 # Purpose: FID-A's RF pulses, the questions its pulse makers ask answered by the arguments given.  #
 #                                                                                                  #

@@ -2,9 +2,9 @@
 #                                       test_mrsvalidate.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 11/11/26                                                                                #
+# Created: 2026-11-11                                                                              #
 #                                                                                                  #
 # Purpose: The MRSValidate bridge. Scoring fits against ground truth: on constructed fits, where   #
 #          the right answer is known exactly; then MRSValidate's own toy example, reproduced       #

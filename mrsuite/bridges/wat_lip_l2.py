@@ -2,9 +2,9 @@
 #                                           wat_lip_l2.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: Water and lipid signal removal by L2 regularisation (Lin et al., MRM 2019), the         #
 #          MRSHub toolbox Wat_Lip_Removal_L2, run as published in an Octave (or MATLAB) session    #

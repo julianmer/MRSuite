@@ -2,9 +2,9 @@
 #                                              oxsa.py                                             #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: Fitting with OXSA (Purvis et al., PLoS ONE 2017), the Oxford 31P toolbox, run as        #
 #          published in an Octave (or MATLAB) session of its own: its AMARES, a parametric fit     #

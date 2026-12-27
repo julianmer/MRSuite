@@ -2,9 +2,9 @@
 #                                         test_specvis.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 10/11/26                                                                                #
+# Created: 2026-11-10                                                                              #
 #                                                                                                  #
 # Purpose: The SpecVis bridge. The table MRSuite writes from fit results names the sums as         #
 #          SpecVis's importers do and pairs the rows; on SpecVis's own example data (Big GABA,     #

@@ -2,9 +2,9 @@
 #                                          render_logo.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 07/08/26                                                                                #
+# Created: 2026-08-07                                                                              #
 #                                                                                                  #
 # Purpose: Renders the MRSuite logo in Blender, path-traced in Cycles on a transparent film.       #
 #                                                                                                  #

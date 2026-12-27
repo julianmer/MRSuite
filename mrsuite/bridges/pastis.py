@@ -2,9 +2,9 @@
 #                                             pastis.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: PASTIS (Roussel et al., MRM 2022), run from its repository at the commit MRSuite        #
 #          pins: its metabolite model, simulated by GAMMA for its sequences (sLASER with shaped    #

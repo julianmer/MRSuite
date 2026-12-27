@@ -2,9 +2,9 @@
 #                                         pygamma_build.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: PyGAMMA, the Python wrapper of the GAMMA spin-physics library Vespa's Simulation runs,  #
 #          built from its pinned source by its own Makefile on first use, into MRSuite's folder:   #

@@ -2,9 +2,9 @@
 #                                            agnostic.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: AGNOSTIC (Gudmundson et al.), a synthetic PRESS dataset across fields of 1.4 to 3.1 T   #
 #          and echo times of 10 to 80 ms: its spectra as NIfTI-MRS, the metabolite, macromolecule, #

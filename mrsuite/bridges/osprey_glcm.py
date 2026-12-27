@@ -2,9 +2,9 @@
 #                                          osprey_glcm.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/11/26                                                                                #
+# Created: 2026-11-26                                                                              #
 #                                                                                                  #
 # Purpose: Osprey's generalized linear-combination model (Osprey_gLCM, Zöllner et al. 2024),       #
 #          which lives on Osprey's unreleased 3.0 branch: a second Osprey tree in a session of     #

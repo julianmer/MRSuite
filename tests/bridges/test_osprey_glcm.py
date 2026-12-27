@@ -2,9 +2,9 @@
 #                                       test_osprey_glcm.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/11/26                                                                                #
+# Created: 2026-11-26                                                                              #
 #                                                                                                  #
 # Purpose: Osprey's generalized linear-combination model through its own bridge: its model         #
 #          procedures found and fitted to the basis set at hand, a fit of the challenge spectrum   #

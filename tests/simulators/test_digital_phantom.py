@@ -2,9 +2,9 @@
 #                                     test_digital_phantom.py                                      #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: A voxel of MRS-Digital-Phantom comes back the right way round, on its basis set's grid, #
 #          with the voxel's concentrations as truth and the phantom's call in its history.         #

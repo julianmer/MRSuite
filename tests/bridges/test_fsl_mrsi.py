@@ -2,9 +2,9 @@
 #                                        test_fsl_mrsi.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: FSL-MRS's MRSI fit runs on a small grid and comes back as one result per voxel, with    #
 #          the grid's indices, strongest first.                                                    #

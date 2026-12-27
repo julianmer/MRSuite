@@ -2,9 +2,9 @@
 #                                        test_mrs4brain.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: MRS4Brain run as published under Octave: its 14.1 T SPECIAL demo study through its      #
 #          FID-A preprocessing and LCModel quantification with its own demo configuration, and     #

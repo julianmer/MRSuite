@@ -2,9 +2,9 @@
 #                                           test_bases.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Basis sets simulated by FID-A, spant and Vespa come as one Basis in NIfTI-MRS'          #
 #          orientation, NAA at 2.01 ppm, saying how they were made.                                #

@@ -2,9 +2,9 @@
 #                                        test_arguments.py                                         #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/11/26                                                                                #
+# Created: 2026-11-26                                                                              #
 #                                                                                                  #
 # Purpose: MATLAB arguments blocks rewritten for Octave: the rewrite reads every form of a         #
 #          declaration, the code it generates behaves as MATLAB's block does, FID-A's CSI tools    #

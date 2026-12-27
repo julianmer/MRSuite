@@ -2,9 +2,9 @@
 #                                        digital_phantom.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: Simulating with MRS-Digital-Phantom (van de Sande et al.): a voxel of its digital brain #
 #          as a spectrum, its metabolites from tissue tables, macromolecules, lipids, water and    #

@@ -2,9 +2,9 @@
 #                                            spinach.py                                            #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: Spinach (Hogben, Krzystyniak, Charnock, Hore and Kuprov), the spin dynamics library,    #
 #          run as published: 1H spin systems, their chemical shifts and J-couplings, through one   #

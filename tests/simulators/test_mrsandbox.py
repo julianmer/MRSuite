@@ -2,9 +2,9 @@
 #                                         test_mrsandbox.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: MRSandbox's virtual scanner through MRSuite: a sequence of its library, a scan as       #
 #          NIfTI-MRS+ in its orientation with the drawn concentrations as truth, Pulseq in and out.#

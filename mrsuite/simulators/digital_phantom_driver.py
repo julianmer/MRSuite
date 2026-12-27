@@ -2,9 +2,9 @@
 #                                     digital_phantom_driver.py                                    #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 27/10/26                                                                                #
+# Created: 2026-10-27                                                                              #
 #                                                                                                  #
 # Purpose: One voxel of MRS-Digital-Phantom, in a process of its own with its checkout as the      #
 #          working folder, as its code reads ./data and imports its own top-level packages.        #

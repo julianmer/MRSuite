@@ -2,9 +2,9 @@
 #                                             bases.py                                             #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: Basis sets simulated by the toolboxes - FID-A's density-matrix simulation of ideal      #
 #          sequences, spant's, FSL-MRS's fsl_mrs_sim from its sequence description, Vespa's        #

@@ -2,9 +2,9 @@
 #                                           arguments.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/11/26                                                                                #
+# Created: 2026-11-26                                                                              #
 #                                                                                                  #
 # Purpose: MATLAB `arguments` blocks rewritten into plain code for Octave. Octave parses the       #
 #          block at best and never runs it (feature request #59405, open since 2020), so a         #

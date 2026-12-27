@@ -2,9 +2,9 @@
 #                                           test_oxsa.py                                           #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: Fitting with OXSA's AMARES. The result mapping is asserted on what the driver           #
 #          returns, the refusals happen before Octave is needed, and synthetic 31P peaks pin the   #

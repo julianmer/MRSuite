@@ -2,9 +2,9 @@
 #                                         test_nifti_mrs.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: nifti_mrs_tools' dimension operations as MRSuite steps: dropped, split and              #
 #          conjugated spectra, recorded in the history.                                            #

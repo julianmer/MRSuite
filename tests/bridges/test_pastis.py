@@ -2,9 +2,9 @@
 #                                          test_pastis.py                                          #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 09/11/26                                                                                #
+# Created: 2026-11-09                                                                              #
 #                                                                                                  #
 # Purpose: PASTIS's fit and processing steps. The result mapping is asserted on arrays, the        #
 #          refusals happen before its repository is fetched, a spectrum made of its own basis      #

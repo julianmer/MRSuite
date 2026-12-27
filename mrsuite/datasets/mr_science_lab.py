@@ -2,9 +2,9 @@
 #                                         mr_science_lab.py                                        #
 ####################################################################################################
 #                                                                                                  #
-# Authors: J. M.                                                                                   #
+# Authors: J. P. Merkofer (j.p.merkofer@tue.nl)                                                    #
 #                                                                                                  #
-# Created: 26/10/26                                                                                #
+# Created: 2026-10-26                                                                              #
 #                                                                                                  #
 # Purpose: The MR SCIENCE Lab's (Columbia; INSPECTOR, MARSS) public data: its MARSS-simulated      #
 #          basis sets for the vendors' PRESS, sLASER and STEAM, and its INSPECTOR synthetic brain  #

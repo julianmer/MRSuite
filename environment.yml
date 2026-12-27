@@ -22,6 +22,7 @@ dependencies:
   - sel(unix): octave=9.4
   - sel(unix): compilers    # mkoctfile builds Osprey's L-BFGS-B solver; R builds spant
   - sel(unix): make
+  - sel(unix): gnuplot      # draws the toolboxes' figures off screen, as in the Docker image
   - sel(win): git           # pip installs MRSValidate from its repository
   - sel(win): m2-base       # R builds spant with MSYS2's shell and make, which read the
   - sel(win): m2-make       # quotes R puts around make's arguments

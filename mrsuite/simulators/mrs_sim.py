@@ -161,8 +161,8 @@ def basis(config: Dict[str, Any]) -> Dict[str, np.ndarray]:
     """
     The config's basis functions, by the config's names: complex FIDs on the simulation grid.
 
-    As the .mat stores them, without the fixed 1 Hz broadening MRS-Sim adds inside its
-    forward model.
+    As the .mat stores them, without the exp(-t) decay MRS-Sim's forward model adds to each
+    with "V1_0": true, its default.
     """
     metabolites = _basis_mat(config)[0]
     fids = {}
@@ -207,7 +207,7 @@ def distributions(samples: Dict[str, np.ndarray], folder: Union[str, Path],
         samples (Dict[str, np.ndarray]): (n,) values per parameter, in MRS-Sim's own
             units and names: a basis function's name for its amplitude (relative to
             the config's reference metabolites), '<name>.d' for its Lorentzian width
-            in 1/s (MRS-Sim adds a fixed 1/s of its own), 'snr' in MRS-Sim's terms (peak
+            in 1/s (with "V1_0": true MRS-Sim adds 1/s of its own), 'snr' in MRS-Sim's terms (peak
             of the reference lines' real spectrum over the noise's time-domain SD), and
             'f_shift' in ppm.
         folder (Union[str, Path]): Where the files and MRS-Sim's fits go.
@@ -284,7 +284,7 @@ def simulate(config: Dict[str, Any], n: int, seed: int = 0,
 
     Args:
         config (Dict[str, Any]): MRS-Sim's config (see ``config``); every parameter is drawn
-            uniformly within its ranges.
+            uniformly within its ranges, or from ``config["copula"]`` (see ``distributions``).
         n (int): Spectra to simulate.
         seed (int): Seeds the draw, so the same seed gives the same spectra.
         components (bool): Return each signal on its own. Memory grows with the number of
@@ -450,8 +450,7 @@ class Source(source.Source):
         reference = [m.strip() for m in c["wrt_metab"].split(",")]
         ratios = c.get("wrt_metab_ratio") or [1 / len(reference)] * len(reference)
         names = list(self._concentration_ranges)
-        background = [m for m in names
-                      if "mm" in m.lower() or "lip" in m.lower() or "mac" in m.lower()]
+        background = [m for m in names if "mm" in m.lower() or "lip" in m.lower()]  # as MRS-Sim
 
         table = copy.deepcopy(self._table)
         report = recipe_.report()
@@ -488,8 +487,10 @@ class Source(source.Source):
             "not applied (Gaussian lineshape)" if c["lineshape"] == "gaussian"
             else {m: r[f"{m}.d"] for m in names})
         metabolites.setdefault("Sources of Parameter Values", {})["T2 relaxation ranges"] = (
-            "the config's 'd': MRS-Sim's Lorentzian decay rate in 1/s, exp(-(d + 1) t), "
-            "not a T2 in ms")
+            "the config's 'd': MRS-Sim's Lorentzian decay rate in 1/s, " +
+            ("exp(-(d + 1) t)" if c.get("V1_0", True) else
+             "exp(-d t), each amplitude relaxed to the echo by exp(-d TE) first") +
+            ", not a T2 in ms")
 
         components = report["Components"]
         components.update({"Number Spectral Averages": 1,

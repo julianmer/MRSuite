@@ -215,6 +215,11 @@ def test_a_source_states_its_recipe(tmp_path):
     # the basis' Lip functions are what MRS-Sim adds of lipids, whatever 'mm_lip' says
     assert report["Artifacts"]["Lipid"]["Applied"] is \
         any("lip" in m.lower() for m in config["metabolites"])
+    # MRS-Sim's own split: a basis function is background by 'mm' or 'lip' in its name
+    assert report["Components"]["Macromolecule"]["Description"] == (", ".join(
+        m for m in config["metabolites"] if "mm" in m.lower() or "lip" in m.lower()) or None)
+    widths = report["Metabolites"]["Sources of Parameter Values"]["T2 relaxation ranges"]
+    assert "exp(-(d + 1) t)" in widths                 # "V1_0": true, MRS-Sim's default
     snr = filled["generation"]["sampled_ranges"]["snr"]
     assert len(snr) == 2 and snr[0] < snr[1]
     assert filled["generation"]["seed"] == 0 and filled["generation"]["basis"]["sha256"]
@@ -228,6 +233,10 @@ def test_a_source_states_its_recipe(tmp_path):
 
     assert set(config["metabolites"]) <= set(source.basis)
     assert len(source.basis["NAA"]) == source.acquisition["points"]
+
+    corrected = mrs_sim.Source({**config, "V1_0": False}, chunk=2).recipe()["MRSsynMRS"]
+    assert "exp(-d t), each amplitude relaxed to the echo" in \
+        corrected["Metabolites"]["Sources of Parameter Values"]["T2 relaxation ranges"]
 
     text = recipe.table(filled)
     assert "| **Data Quality** |" in text and "NAA" in text

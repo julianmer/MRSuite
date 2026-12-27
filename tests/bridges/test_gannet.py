@@ -24,6 +24,7 @@ import shutil
 import textwrap
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from mrsuite import externals
@@ -40,7 +41,8 @@ HERMES = (externals.CHECKOUT / "data" / "openneuro_ds005371" / "sub-01" / "ses-0
 #   to result   #
 #***************#
 def test_gannets_output_is_filed_by_scaling():
-    out = {"GABA": {"ConcIU": 2.1, "ConcCr": 0.12, "FitError": 5.5, "ConcIU_TissCorr": 3.7},
+    out = {"GABA": {"ConcIU": 2.1, "ConcCr": 0.12, "FitError": 5.5, "ConcIU_TissCorr": 3.7,
+                    "FitError_W": 5.6, "FitError_Cr": 6.1},
            "Glx": {"ConcIU": 5.2, "ConcCr": 0.3, "FitError": 4.0, "ConcIU_TissCorr": 9.0},
            "water": {"FWHM": 9.3, "Area": 1e6}, "tissue": {"fGM": 0.6, "fWM": 0.3, "fCSF": 0.1},
            "Cr": {"FWHM": 8.0}}
@@ -52,6 +54,8 @@ def test_gannets_output_is_filed_by_scaling():
     assert result.conc("internal")["GABA"] == 0.12
     assert result.conc("water_tissue_corrected")["Glx"] == 9.0
     assert result.crlb("fit_error") == {"GABA": 5.5, "Glx": 4.0}
+    assert result.crlb("fit_error_water") == {"GABA": 5.6}     # each as Gannet gives it
+    assert result.crlb("fit_error_cr") == {"GABA": 6.1}
     assert result.qc == {"water_fwhm": 9.3, "fGM": 0.6, "fWM": 0.3, "fCSF": 0.1}
 
 
@@ -190,6 +194,9 @@ def test_mega_press_from_load_to_tissue_corrected_quantification(tmp_path):
     assert result.conc("water")["GABA"] == pytest.approx(2.0930, abs=5e-4)
     assert result.conc("internal")["GABA"] == pytest.approx(0.1191, abs=5e-5)
     assert result.crlb("fit_error")["GABA"] == pytest.approx(5.550, abs=5e-3)
+    for scaling, reference in (("water", "water"), ("cr", "Cr")):   # Gannet's sum in quadrature
+        assert result.crlb(f"fit_error_{scaling}")["GABA"] == pytest.approx(
+            np.hypot(5.550, float(np.ravel(result.raw[reference]["FitError"])[0])), abs=5e-3)
     assert result.conc("water")["Glx"] == pytest.approx(5.1764, abs=5e-4)
     assert result.conc("water_tissue_corrected")["GABA"] == pytest.approx(3.7178, abs=5e-4)
     assert result.qc["water_fwhm"] == pytest.approx(9.277, abs=5e-3)

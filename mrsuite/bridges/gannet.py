@@ -71,8 +71,10 @@ def fit(metabolite: str, water: Optional[str] = None, t1: Optional[str] = None,
         List[FitResult]: One result, as a fit gives one per spectrum: per metabolite Gannet
         fits (``GABA`` is GABA+, with the macromolecules under it), its concentrations by
         scaling: 'water' (i.u.), 'internal' (to Cr), and with a T1 the tissue-corrected
-        ones; Gannet's fit error (%) as 'fit_error'; the water linewidth and the tissue
-        fractions as QC; Gannet's ``MRS_struct.out`` as raw.
+        ones; Gannet's fit error (%) as 'fit_error', and combined with the water's and
+        creatine's, as Gannet does for each scaling, as 'fit_error_water' and
+        'fit_error_cr'; the water linewidth and the tissue fractions as QC; Gannet's
+        ``MRS_struct.out`` as raw.
 
     Raises:
         ValueError: A T1 without a water reference: Gannet quantifies against water.
@@ -177,7 +179,9 @@ def to_result(out: Dict[str, Any], method: str = "gannet:Gannet") -> FitResult:
     concentrations = {name: {m: scalar(out[m][key]) for m in metabolites if key in out[m]}
                       for key, name in SCALINGS.items()
                       if any(key in out[m] for m in metabolites)}
-    errors = {m: scalar(out[m]["FitError"]) for m in metabolites if "FitError" in out[m]}
+    errors = {name: {m: scalar(out[m][key]) for m in metabolites if key in out[m]}
+              for key, name in (("FitError", "fit_error"), ("FitError_W", "fit_error_water"),
+                                ("FitError_Cr", "fit_error_cr"))}
     qc = {}
     if isinstance(out.get("water"), dict) and "FWHM" in out["water"]:
         qc["water_fwhm"] = scalar(out["water"]["FWHM"])
@@ -185,4 +189,4 @@ def to_result(out: Dict[str, Any], method: str = "gannet:Gannet") -> FitResult:
         if isinstance(out.get("tissue"), dict) and fraction in out["tissue"]:
             qc[fraction] = scalar(out["tissue"][fraction])
     return FitResult(method=method, metabolites=metabolites, concentrations=concentrations,
-                     uncertainties={"fit_error": errors} if errors else {}, qc=qc, raw=out)
+                     uncertainties={k: v for k, v in errors.items() if v}, qc=qc, raw=out)

@@ -72,8 +72,9 @@ def fit(data: Any, prior: str, opts: Optional[Dict[str, Any]] = None) -> FitResu
             ``fit_range`` and ``fit_kws`` steer ``fitAMARES``, the last lmfit's own, e.g.
             ``{"fit_kws": {"max_nfev": 10000}}`` past pyAMARES' 1000 evaluations, which a
             prior of many peaks exhausts; everything else is passed to ``initialize_FID``,
-            e.g. ``{"truncate_initial_points": 2}``. A fit that stops before converging
-            warns.
+            e.g. ``{"truncate_initial_points": 2}``; its ``deadtime`` is 0 here, the first
+            stored point taken as t = 0 (pyAMARES' own default is 0.2 ms). A fit that stops
+            before converging warns.
         workers (int): Processes to spread a batch over (see ``mrsuite.core.parallel``).
 
     Returns:

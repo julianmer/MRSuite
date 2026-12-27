@@ -195,7 +195,8 @@ def truth(path: Any, key: Optional[str] = None) -> List[Dict[str, float]]:
     A JSON, pickle, MATLAB (.mat, before v7.3) or Python file (run, its variables read)
     may hold one spectrum's concentrations ({'NAA': 12.0, ...}, or a variable per
     metabolite), a list of those, a mapping of each metabolite to one value per spectrum,
-    or a table. A table (CSV, TSV, Excel, or a pandas DataFrame in a pickle) has a row per
+    or a table. A mapping of mappings is read as {spectrum: {metabolite: value}}, the
+    spectra in its order. A table (CSV, TSV, Excel, or a pandas DataFrame in a pickle) has a row per
     spectrum and a column per metabolite, or a metabolite column beside a concentration
     column per spectrum, as the 2016 fitting challenge's spreadsheets do below their
     header (see ``_table``).

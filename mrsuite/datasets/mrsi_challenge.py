@@ -258,7 +258,8 @@ class Release(Source):
 
     Each subject's brain voxels are kept once per signal as a (voxels, points) array in
     ``data_dir/_mrsuite_cache`` and read memory-mapped, so a batch reads its own voxels
-    alone and runs learning side by side share them.
+    alone and runs learning side by side share them; it is never refreshed, the release
+    being fixed, so delete it after changing the data.
 
         source = mrsi_challenge.Release(mrsi_challenge.TRAIN, 'all-nuisance')
         mlp.learn(source, steps=10_000, objective='scaled')

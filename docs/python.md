@@ -42,6 +42,9 @@ alike; a fit is the step where spectra become results.
 The data is NIfTI-MRS: one spectrum, or a batch as NIfTI-MRS+. A method written for one
 spectrum takes a batch too, and gives one output per spectrum in order; one that takes the
 whole batch says so (`batched=True`, see [Contributing](contributing.md)).
+Its ppm axis is centred at `SpecFreqChemShift`, as the standard defines it; `TxOffset`, the
+transmitter's offset from that frequency, says where the pulses were centred and does not move
+the axis.
 
 ## Provenance
 

@@ -172,8 +172,9 @@ def ratios(results: Sequence[FitResult], to: str = "tCr",
         scaling (Optional[str]): The fits' scaling read; a ratio is the same on any
             absolute one, so by default 'raw', else 'molarity', else the first a fit has.
 
-    A fit that found no creatine at all (Cr + PCr = 0) has no ratios: every one NaN, as a
-    metabolite a fit failed on is.
+    A fit without PCr (as on the MRSI challenge's basis) takes Cr alone as tCr. A fit that
+    found no creatine at all (Cr + PCr = 0) has no ratios: every one NaN, as a metabolite a
+    fit failed on is.
 
     Raises:
         ValueError: For another reference.

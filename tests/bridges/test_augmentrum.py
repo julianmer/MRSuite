@@ -39,6 +39,7 @@ def _spectra(n: int = 2) -> NIfTI_MRS_Plus:
 #***************************************************#
 #   a module runs on the batch and records itself   #
 #***************************************************#
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
 def test_a_module_runs_on_the_batch_and_records_itself():
     clean = _spectra()
     noisy = augmentrum.bridge.noise(clean, sigma_frac=0.05, seed=0)

@@ -1594,6 +1594,7 @@ def test_an_augment_block_runs_and_is_credited_to_augmentrum():
     noise = graph.add("noise")
     graph.set(noise, "sigma_frac", 0.05)
     graph.set(noise, "seed", 0)
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     graph.connect(data, "spectra", noise, "data")
     graph.run()
     assert "augmentrum.step.noise(" in graph.code(noise)[0]
@@ -1614,6 +1615,7 @@ def test_an_augment_block_hands_on_the_water_it_varied():
     graph = Graph()
     data = graph.add("ismrm2016")
     graph.set(data, "n", 1)
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     scaled = graph.add("amplitude-scaling")
     graph.connect(data, "spectra", scaled, "data")
     graph.ask(scaled)
@@ -1663,6 +1665,7 @@ def test_the_water_on_or_off_drops_what_the_block_made():
     data = graph.add("ismrm2016")
     graph.set(data, "n", 1)
     scaled = graph.add("amplitude-scaling")
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     graph.connect(data, "spectra", scaled, "data")
     graph.ask(scaled)
     graph.run()

@@ -1105,14 +1105,22 @@ def test_a_thumbnail_of_raw_coils_is_their_magnitude():
     assert traces(one)[1][0].min() < 0 < traces(one)[1][0].max(), "one spectrum: real part"
 
 
+#*************#
+#   needing   #
+#*************#
+def needing(key: str):
+    """A call block as a test case, skipped where what it imports is not installed."""
+    marks = [mark for mark, module in ((needs_mrsvalidate, "mrsvalidate"),
+                                       (needs_fsl_mrs, "fsl_mrs"))
+             if any(module in i for i in blocks.BLOCKS[key].imports)]
+    return pytest.param(key, marks=marks)
+
+
 #****************#
 #   call lines   #
 #****************#
-@pytest.mark.parametrize("key", [
-    pytest.param(k, marks=[mark for mark, module in ((needs_mrsvalidate, "mrsvalidate"),
-                                                     (needs_fsl_mrs, "fsl_mrs"))
-                           if any(module in i for i in b.imports)])
-    for k, b in blocks.BLOCKS.items() if b.call and k != "load"])
+@pytest.mark.parametrize("key", [needing(k) for k, b in blocks.BLOCKS.items()
+                                 if b.call and k != "load"])
 def test_a_call_blocks_line_fits_its_function(key):
     """Every field and input given, the line binds to the function it calls."""
     import ast
@@ -1199,7 +1207,7 @@ def test_an_mrsi_fit_runs_on_every_voxel_without_a_mask():
 #**************#
 #   defaults   #
 #**************#
-@pytest.mark.parametrize("key", [k for k, b in blocks.BLOCKS.items() if b.call])
+@pytest.mark.parametrize("key", [needing(k) for k, b in blocks.BLOCKS.items() if b.call])
 def test_a_call_blocks_stated_default_is_its_functions(key):
     """What a field shows unset is what the call does unset: the block writes no argument.
     A field shown empty is one the call needs, or takes as None."""
@@ -1586,6 +1594,7 @@ def test_a_pulse_profile_block_simulates_the_pulse_wired_in():
 #*********************************************************#
 #   an augment block runs and is credited to augmentrum   #
 #*********************************************************#
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
 def test_an_augment_block_runs_and_is_credited_to_augmentrum():
     pytest.importorskip("augmentrum")
     graph = Graph()
@@ -1594,7 +1603,6 @@ def test_an_augment_block_runs_and_is_credited_to_augmentrum():
     noise = graph.add("noise")
     graph.set(noise, "sigma_frac", 0.05)
     graph.set(noise, "seed", 0)
-@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     graph.connect(data, "spectra", noise, "data")
     graph.run()
     assert "augmentrum.step.noise(" in graph.code(noise)[0]
@@ -1607,6 +1615,7 @@ def test_an_augment_block_runs_and_is_credited_to_augmentrum():
 #***************************************************#
 #   an augment block hands on the water it varied   #
 #***************************************************#
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
 def test_an_augment_block_hands_on_the_water_it_varied():
     """With a water reference wired in, the block has a second output, the water as varied,
     and the script takes both; it was varied and thrown away."""
@@ -1615,7 +1624,6 @@ def test_an_augment_block_hands_on_the_water_it_varied():
     graph = Graph()
     data = graph.add("ismrm2016")
     graph.set(data, "n", 1)
-@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     scaled = graph.add("amplitude-scaling")
     graph.connect(data, "spectra", scaled, "data")
     graph.ask(scaled)
@@ -1657,6 +1665,7 @@ def test_an_augment_block_given_no_water_on_its_port_says_so():
 #***************************************************#
 #   the water on or off drops what the block made   #
 #***************************************************#
+@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
 def test_the_water_on_or_off_drops_what_the_block_made():
     """Its outputs change names with the water, so what it made under the old ones went
     unread: every redraw raised until it ran again."""
@@ -1665,7 +1674,6 @@ def test_the_water_on_or_off_drops_what_the_block_made():
     data = graph.add("ismrm2016")
     graph.set(data, "n", 1)
     scaled = graph.add("amplitude-scaling")
-@needs_fsl_mrs                          # Augmentrum's pipeline imports FSL-MRS
     graph.connect(data, "spectra", scaled, "data")
     graph.ask(scaled)
     graph.run()

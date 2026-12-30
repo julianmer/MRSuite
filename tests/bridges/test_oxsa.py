@@ -304,3 +304,29 @@ def test_the_fit_gives_what_oxsas_own_csi_example_gives_in_matlab(monkeypatch):
     assert ours.raw["parameters"]["chemShift"] == pytest.approx(
         np.ravel(own["ChemicalShifts"]), abs=1e-6)
     assert ours.raw["offset"] == pytest.approx(float(own["offsetPPM"]), abs=1e-9)
+
+
+#************************************************************#
+#   under octave the csi example fits as it fits in matlab   #
+#************************************************************#
+@needs_octave
+@pytest.mark.skipif(not CSI, reason="oxsa not fetched")
+def test_under_octave_the_csi_example_fits_as_it_fits_in_matlab():
+    """The CSI example above through the bridge under Octave, against the amplitudes MATLAB
+    gives (30 Dec). Its last two peaks end on their 20 Hz linewidth bound, and Octave's former
+    damped loop left them 7 and 8 % low; MRSuite's trust-region-reflective stand-in, the
+    algorithm OXSA's lsqcurvefit runs in MATLAB, brings every amplitude within 0.3 %. What
+    remains is MATLAB's own inexact steps: OXSA asks for conjugate gradients with a diagonal
+    preconditioner (PrecondBandWidth 0), which MATLAB does not document further."""
+    pytest.importorskip("spec2nii")
+    grid = next(iter(io.load(CSI[0], format="dicom").values()))
+    mask = np.zeros(grid.list()[0].shape[:3], bool)
+    mask[11, 14, 9] = True
+    spectra, _ = mrsi.voxels(grid, mask=mask)
+
+    ours = oxsa.fit(spectra.list()[0], "PK_3T_Cardiac", begin_time=4.7e-4, exp_offset=5)
+
+    matlab = [0.116115, 0.232229, 0.116115, 0.390637, 0.390637, 0.270263, 0.270263, 0.653004,
+              0.225380, 0.267598, 0.208381]
+    assert ours.raw["parameters"]["linewidth"][-2:] == pytest.approx([20.0, 20.0])
+    assert ours.raw["parameters"]["amplitude"] == pytest.approx(matlab, rel=3e-3)

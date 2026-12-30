@@ -1,10 +1,11 @@
 # Models and training
 
 A trained model is a method like any other: it runs on NIfTI-MRS, batches, records its
-provenance and goes into a pipeline as a step. MRSuite carries three kinds, all wrapped from
+provenance and goes into a pipeline as a step. MRSuite carries four kinds, all wrapped from
 their authors' code, not ported: WAND (`mrsuite.models.WAND`), a processing step that gives
-spectra, the MLPs (`mrsuite.models.MLP`), which fit, and VAE-MRS (`mrsuite.models.VAEMRS`),
-which synthesises MEGA-PRESS transients from the measured ones of a scan.
+spectra, the MLPs (`mrsuite.models.MLP`), which fit, VAE-MRS (`mrsuite.models.VAEMRS`),
+which synthesises MEGA-PRESS transients from the measured ones of a scan, and Q-MRS
+(`mrsuite.models.QMRS`), which quantifies GABA-edited MEGA-PRESS.
 
 ## The zoo
 
@@ -30,6 +31,18 @@ more = vae(scan, method="random_sampling", samples=9)
 
 A scan is one NIfTI-MRS with its transients along `DIM_DYN` and OFF then ON along `DIM_EDIT`,
 preprocessed as the model's class says.
+
+Q-MRS runs in TensorFlow, as its authors wrote it (`pip install tensorflow tf_keras`), with
+the weights and the basis sets of its own repository, one basis set per vendor:
+
+```python
+qmrs = mrsuite.models.QMRS.published("Philips")
+results = qmrs(scans)                       # GABA and 26 more, raw and over total creatine
+```
+
+It fits each scan on its own, by training its output heads on that scan's spectra for a few
+seconds, as its example notebook does. A scan is one averaged NIfTI-MRS with OFF then ON along
+`DIM_EDIT`, on the grid of its basis sets (2048 points at 2000 Hz, 3 T, TE 68 ms).
 
 ## Training
 

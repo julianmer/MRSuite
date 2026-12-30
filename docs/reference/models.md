@@ -12,5 +12,7 @@
 
 ::: mrsuite.models.vae_mrs
 
+::: mrsuite.models.qmrs
+
 ::: mrsuite.models.convert
 

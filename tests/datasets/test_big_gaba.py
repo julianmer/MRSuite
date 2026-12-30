@@ -41,7 +41,7 @@ def test_a_scan_is_the_fid_of_the_spectra_stored(stored):
         fid = np.asarray(item[:]).reshape(2048, 2)
         # NIfTI-MRS' spectrum, zero-filled twice, is the conjugate of the one stored
         off, on = np.fft.fftshift(np.fft.fft(fid, n=4096, axis=0), axes=0).T
-        scale = np.abs(stored["specs_zf_OFF"][k]).max()
+        scale = float(np.abs(stored["specs_zf_OFF"][k]).max())
         assert np.conj(off) == pytest.approx(stored["specs_zf_OFF"][k], abs=1e-5 * scale)
         assert np.conj(on - off) == pytest.approx(stored["specs_zf_DIFF"][k], abs=1e-5 * scale)
 

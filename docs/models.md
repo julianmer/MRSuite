@@ -1,11 +1,12 @@
 # Models and training
 
 A trained model is a method like any other: it runs on NIfTI-MRS, batches, records its
-provenance and goes into a pipeline as a step. MRSuite carries four kinds, all wrapped from
+provenance and goes into a pipeline as a step. MRSuite carries five kinds, all wrapped from
 their authors' code, not ported: WAND (`mrsuite.models.WAND`), a processing step that gives
 spectra, the MLPs (`mrsuite.models.MLP`), which fit, VAE-MRS (`mrsuite.models.VAEMRS`),
-which synthesises MEGA-PRESS transients from the measured ones of a scan, and Q-MRS
-(`mrsuite.models.QMRS`), which quantifies GABA-edited MEGA-PRESS.
+which synthesises MEGA-PRESS transients from the measured ones of a scan, Q-MRS
+(`mrsuite.models.QMRS`), which quantifies GABA-edited MEGA-PRESS, and AGNOSTIC's
+out-of-voxel networks (`mrsuite.models.OOV`), which find and remove echoes in a FID.
 
 ## The zoo
 
@@ -47,6 +48,17 @@ It fits each scan on its own, by training its output heads on that scan's spectr
 seconds, as its example notebook does. A scan is one averaged NIfTI-MRS with OFF then ON along
 `DIM_EDIT`, on the grid of its basis sets (2048 points at 2000 Hz, 3 T, TE 68 ms), as Big GABA
 comes from `mrsuite.datasets.big_gaba`.
+
+AGNOSTIC's two networks for out-of-voxel echoes run in TensorFlow too, each as its repository
+ships it:
+
+```python
+clean = mrsuite.models.OOV.published("prediction")(scans)     # each scan without its echo
+where = mrsuite.models.OOV.published("detection")(scans)      # where an echo lies, 0 to 1
+```
+
+They work on the first 2048 points of a single FID, at 1.4 to 3.1 T and spectral widths of
+15.7 to 31.3 ppm, which is what AGNOSTIC spans; `echo=True` gives the predicted echo alone.
 
 ## Training
 

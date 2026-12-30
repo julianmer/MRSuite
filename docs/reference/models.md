@@ -14,5 +14,9 @@
 
 ::: mrsuite.models.qmrs
 
+::: mrsuite.models.oov
+
+::: mrsuite.models.keras2
+
 ::: mrsuite.models.convert
 

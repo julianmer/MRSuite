@@ -32,8 +32,8 @@ more = vae(scan, method="random_sampling", samples=9)
 A scan is one NIfTI-MRS with its transients along `DIM_DYN` and OFF then ON along `DIM_EDIT`,
 preprocessed as the model's class says.
 
-Q-MRS runs in TensorFlow, as its authors wrote it (`pip install tensorflow tf_keras`), with
-the weights and the basis sets of its own repository, one basis set per vendor:
+Q-MRS runs in TensorFlow, as its authors wrote it, with the weights and the basis sets of
+its own repository, one basis set per vendor:
 
 ```python
 qmrs = mrsuite.models.QMRS.published("Philips")

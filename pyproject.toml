@@ -39,6 +39,8 @@ dependencies = [
     "safetensors",    # the Hub's format for PyTorch weights
     "ssqueezepy>=0.6.6",   # WAND's wavelet transform; 0.6.4 calls a SciPy function now removed
     "keras>=3.0",     # Model.learn: one Keras loop for PyTorch, TensorFlow and JAX models
+    "tensorflow",     # Q-MRS, in the framework its authors wrote it in (models/qmrs.py)
+    "tf_keras",       # Keras 2, which Q-MRS is written for, beside TensorFlow's own Keras 3
     "nicegui[native,plotly]>=3.17,<4",   # mrsuite-gui; 4.0 changes its process pool and run
     "suspect",        # its readers and processing as steps (bridges/suspect.py)
     # what PASTIS (bridges/pastis.py) imports beyond what spec2nii and suspect bring

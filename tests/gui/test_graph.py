@@ -1293,6 +1293,23 @@ def test_a_model_block_without_checkpoints_loads_the_one_its_class_publishes():
     assert "from mrsuite import models" in graph.code(vae)[1]
 
 
+#******************************************************************#
+#   a model block gives its class what its published is asked by   #
+#******************************************************************#
+def test_a_model_block_gives_its_class_what_its_published_is_asked_by():
+    graph = Graph()
+    data, qmrs = graph.add("big-gaba"), graph.add("q-mrs")
+    graph.connect(data, "spectra", qmrs, "data")
+
+    assert graph.code(qmrs)[0] == ("q_mrs = Pipeline([models.QMRS.published('GE').step()])"
+                                   ".run(big_gaba_)")
+    graph.set(qmrs, "vendor", "Philips")
+    assert "models.QMRS.published('Philips').step()" in graph.code(qmrs)[0]
+    graph.set(qmrs, "vendor", None)
+    with pytest.raises(ValueError, match="q_mrs: set vendor"):
+        graph.code(qmrs)
+
+
 #****************#
 #   invalidate   #
 #****************#

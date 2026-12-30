@@ -455,13 +455,18 @@ class Graph:
                 imports = {f"from {package} import {alias}"}
             return f"{node.name} = {line}", imports, [node.name]
         if b.model:
-            loaded = f"models.{b.model.rsplit('.', 1)[-1]}.published()"
+            unset = [name for name in b.published if name not in node.values]
+            if unset:
+                raise ValueError(f"{node.name}: set {', '.join(unset)}")
+            chosen = ", ".join(repr(node.values[name]) for name in b.published)
+            loaded = f"models.{b.model.rsplit('.', 1)[-1]}.published({chosen})"
             if any(f.name == "checkpoint" for f in b.fields):
                 checkpoint = node.values.get("checkpoint")
                 if not checkpoint:
                     raise ValueError(f"{node.name}: choose a checkpoint")
                 loaded = f"models.load({checkpoint!r})"
-            options = self._args(node, [f for f in b.fields if f.name != "checkpoint"], wires,
+            options = self._args(node, [f for f in b.fields
+                                        if f.name not in ("checkpoint", *b.published)], wires,
                                  b.wrap)
             line = f"Pipeline([{loaded}.step({options})]).run({wires['data']})"
             return f"{node.name} = {line}", {*b.imports, PIPELINE}, [node.name]

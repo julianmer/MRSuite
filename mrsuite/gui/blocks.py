@@ -182,6 +182,8 @@ class Block:
         model (str): A trained model's class, e.g. 'mrsuite.models.wand.WAND'; the block
             loads a checkpoint of it by name, or without a checkpoint field the one its class
             publishes, and runs it as a step with its fields.
+        published (Tuple[str, ...]): Of a model's fields, those its class's ``published``
+            takes, in its order, e.g. a vendor; the rest are the step's.
         folder (str): A fold of its group the palette lists it under, e.g. 'Basis sets';
             '' for the group itself.
         help (str): One line on what it does.
@@ -195,6 +197,7 @@ class Block:
     out: str = SPECTRA
     call: str = ""
     model: str = ""
+    published: Tuple[str, ...] = ()
     imports: Tuple[str, ...] = ()
     fields: Tuple[Field, ...] = ()
     inputs: Tuple[Port, ...] = ()
@@ -469,6 +472,13 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           help="OpenNeuro ds006812 (Igwe): sLASER at 3 T under three water suppression "
                "schemes, one subject's raw acquisitions with their water references, and "
                "the macromolecule ones with theirs."),
+    Block("big-gaba", "data", "Big GABA", folder="In vivo datasets", call="big_gaba.load",
+          imports=("from mrsuite.datasets import big_gaba",),
+          fields=(_choice("vendor", ["GE", "Philips", "Siemens"], "'GE'"), _value("n", "None")),
+          outputs=(Port("spectra", SPECTRA),),
+          help="Big GABA (Mikkelsen): GABA-edited MEGA-PRESS at 3 T and TE 68 ms, one vendor's "
+               "subjects as the Q-MRS repository holds them, processed in Osprey: one averaged "
+               "scan each, OFF then ON along DIM_EDIT."),
     Block("marss-basis", "data", "MARSS basis set (MR SCIENCE Lab)", folder="Basis sets",
           call="mr_science_lab.basis",
           imports=("from mrsuite.datasets import mr_science_lab",),
@@ -859,6 +869,15 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           help="Synthesises MEGA-PRESS transients from the measured ones of a scan (transients "
                "along DIM_DYN, OFF then ON along DIM_EDIT): drawn around each transient's "
                "latent vector, between them, or both; or each transient reconstructed."),
+    Block("q-mrs", "models", "Q-MRS", model="mrsuite.models.qmrs.QMRS", out=RESULTS,
+          imports=("from mrsuite import models",),
+          fields=(_choice("vendor", ["GE", "Philips", "Siemens"]),), published=("vendor",),
+          start={"vendor": "GE"},
+          inputs=(Port("data", SPECTRA),), outputs=(Port("out", RESULTS),),
+          help="Quantifies GABA-edited MEGA-PRESS at 3 T and TE 68 ms (Wu et al.): a network's "
+               "estimate of a linear-combination model, adapted to each scan for a few "
+               "seconds, with the vendor's basis set; ratios to total creatine. One averaged "
+               "scan each, OFF then ON along DIM_EDIT, on Q-MRS's grid (Big GABA's)."),
     # evaluate
     Block("snr", "evaluate", "SNR", out=ANY,
           options=((_CHALLENGE, "snr"), ("fid_a", "op_getSNR"), ("osprey", "op_getSNR"),

@@ -1315,6 +1315,27 @@ def test_a_model_block_gives_its_class_what_its_published_is_asked_by():
                                   "echo=True)]).run(big_gaba_)")
 
 
+#*********************************************************#
+#   resample is a step of mrsuite's among the toolboxes   #
+#*********************************************************#
+def test_resample_is_a_step_of_mrsuites_among_the_toolboxes():
+    """MRSuite's resample is an option of the resampling block, with its own form, and
+    its line calls it on the data; the scan it makes is on the grid asked for."""
+    graph = Graph()
+    data, step = graph.add("big-gaba"), graph.add("time-shift")
+    graph.connect(data, "spectra", step, "data")
+    option = ("mrsuite.models", "resample")
+    graph.choose(step, blocks.BLOCKS["time-shift"].options.index(option))
+    for name, value in (("points", 4096), ("bandwidth", 4000.0), ("centre", 4.7)):
+        graph.set(step, name, value)
+
+    assert blocks.label(option) == "MRSuite · resample"
+    assert [f.name for f in graph.fields(step)][:3] == ["points", "bandwidth", "centre"]
+    assert graph.code(step) == (
+        "time_shift = models.resample(big_gaba_, points=4096, bandwidth=4000.0, centre=4.7)",
+        {"from mrsuite import models"}, ["time_shift"])
+
+
 #****************#
 #   invalidate   #
 #****************#

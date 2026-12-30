@@ -327,8 +327,10 @@ _OTHER = [
      "Broaden to a reference's linewidth, or to a given one."),
     ("time-shift", "Time shift or resample",
      [("fsl_mrs", "tshift"), ("fid_a", "op_leftshift"), ("osprey", "op_leftshift"),
-      ("spant", "downsample_mrs_td"), ("spant", "decimate_mrs_td")],
-     "Shift the FID in time, drop its first points, or resample it."),
+      ("spant", "downsample_mrs_td"), ("spant", "decimate_mrs_td"),
+      ("mrsuite.models", "resample")],
+     "Shift the FID in time, drop its first points, or resample it; MRSuite's resample puts "
+     "it on other points, bandwidth and centre, e.g. the grid a model takes."),
     ("combine", "Combine scans",
      [("fsl_mrs", "add"), ("fid_a", "op_addScans"), ("osprey", "op_addScans"),
       ("fid_a", "op_subtractScans")],
@@ -877,7 +879,8 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
           help="Quantifies GABA-edited MEGA-PRESS at 3 T and TE 68 ms (Wu et al.): a network's "
                "estimate of a linear-combination model, adapted to each scan for a few "
                "seconds, with the vendor's basis set; ratios to total creatine. One averaged "
-               "scan each, OFF then ON along DIM_EDIT, on Q-MRS's grid (Big GABA's)."),
+               "scan each, OFF then ON along DIM_EDIT, on Q-MRS's grid (Big GABA's; MRSuite's "
+               "resample puts a scan on it: 2048 points, 2000 Hz, centre 3.003823 ppm)."),
     Block("oov", "models", "Out-of-voxel echoes (AGNOSTIC)", model="mrsuite.models.oov.OOV",
           imports=("from mrsuite import models",),
           fields=(_choice("task", ["prediction", "detection"]), _value("echo", "False")),
@@ -1142,7 +1145,7 @@ def label(option: Tuple[str, str]) -> str:
             "wat_lip_l2": "Wat_Lip_Removal_L2", "specvis": "SpecVis",
             "nifti_mrs": "NIfTI-MRS tools",
             "augmentrum": "Augmentrum", "suspect": "suspect",
-            _CHALLENGE: "2016 challenge",
+            _CHALLENGE: "2016 challenge", "mrsuite.models": "MRSuite",
             _SCORING: "MRSValidate"}.get(where, where) + f" · {function}"
 
 

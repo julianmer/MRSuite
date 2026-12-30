@@ -23,6 +23,7 @@ from nifti_mrs.create_nmrs import gen_nifti_mrs
 
 from mrsuite.datasets import big_gaba
 from mrsuite.models import QMRS, load, resample
+from mrsuite.models.keras2 import tensorflow
 from mrsuite.models.qmrs import PPMEND, PPMST, _original
 
 # not imported here: TensorFlow takes its Keras as it is first imported, and QMRS says which
@@ -38,6 +39,11 @@ NOTEBOOK = {"subject": 5, "epochs": 265, "loss": 1.1697e-4, "GABA": 0.2468}
 # the notebook's cells run as they are, in TensorFlow 2.15 (30 Dec)
 CONSISTENT = {"subject": 0, "GABA": 0.27663}
 
+# both were measured on the CPU, and hold there as given. On a GPU the adaptation takes the same
+# steps with other rounding and is as repeatable, but ends elsewhere: for the two subjects, 3 and
+# 11 epochs away and GABA 0.001 away (altivolus, TensorFlow 2.22 with its own CUDA, 30 Dec)
+GPU = {"epochs": 20, "loss": 0.1, "GABA": 5e-3}
+
 
 #***********#
 #   model   #
@@ -45,6 +51,15 @@ CONSISTENT = {"subject": 0, "GABA": 0.27663}
 @pytest.fixture(scope="module")
 def qmrs():
     return QMRS.published("GE")
+
+
+#*********#
+#   gpu   #
+#*********#
+@pytest.fixture(scope="module")
+def gpu():
+    """Whether TensorFlow computes on a GPU here, where the pins hold to GPU's tolerances."""
+    return bool(tensorflow().config.get_visible_devices("GPU"))
 
 
 #**********#
@@ -71,7 +86,7 @@ def test_published_reads_its_grid_off_the_basis_set(qmrs):
 #**************#
 #   notebook   #
 #**************#
-def test_the_notebooks_example_ends_where_the_notebook_does(qmrs, data):
+def test_the_notebooks_example_ends_where_the_notebook_does(qmrs, data, gpu):
     """The notebook's subject, given as the notebook gives it - the original's two stored
     arrays through its own prepare_data - stops at the epoch and the loss its saved output
     shows, with the GABA its plot reports."""
@@ -80,16 +95,17 @@ def test_the_notebooks_example_ends_where_the_notebook_does(qmrs, data):
 
     result, = qmrs.interpret(qmrs.predict((inputs[k:k + 1], targets[k:k + 1])), [None])
 
-    assert result.qc["epochs"] == NOTEBOOK["epochs"]
-    assert result.qc["loss"] == pytest.approx(NOTEBOOK["loss"], rel=1e-4)
-    assert result.conc("internal")["GABA"] == pytest.approx(NOTEBOOK["GABA"], abs=5e-4)
+    assert result.qc["epochs"] == pytest.approx(NOTEBOOK["epochs"], abs=GPU["epochs"] * gpu)
+    assert result.qc["loss"] == pytest.approx(NOTEBOOK["loss"], rel=GPU["loss"] if gpu else 1e-4)
+    assert result.conc("internal")["GABA"] == pytest.approx(NOTEBOOK["GABA"],
+                                                            abs=GPU["GABA"] if gpu else 5e-4)
     assert result.raw["fit"].shape == result.raw["data"].shape == (len(result.raw["ppm"]), 2)
 
 
 #***************#
 #   nifti-mrs   #
 #***************#
-def test_a_scan_as_nifti_mrs_gives_what_the_original_gives(qmrs, data):
+def test_a_scan_as_nifti_mrs_gives_what_the_original_gives(qmrs, data, gpu):
     """A subject through the whole step: from NIfTI-MRS the two arrays come out as the
     original stores them, and the result is the original's."""
     k = CONSISTENT["subject"]
@@ -102,7 +118,8 @@ def test_a_scan_as_nifti_mrs_gives_what_the_original_gives(qmrs, data):
     assert ours[0][0] == pytest.approx(theirs[0][k], abs=1e-5)
     assert ours[1][0] == pytest.approx(theirs[1][k], abs=1e-5)
     assert result.method == "mrsuite:QMRS"
-    assert result.conc("internal")["GABA"] == pytest.approx(CONSISTENT["GABA"], abs=5e-4)
+    assert result.conc("internal")["GABA"] == pytest.approx(CONSISTENT["GABA"],
+                                                            abs=GPU["GABA"] if gpu else 5e-4)
     assert result.conc("internal")["Cr"] + result.conc("internal")["PCr"] == pytest.approx(1)
     entry = result.provenance[-1]
     assert entry["Program"] == "MRSuite" and '"q-mrs"' in entry["Details"]
@@ -131,6 +148,7 @@ def test_a_scan_on_another_grid_is_taken_once_resampled_onto_the_models(qmrs):
     put on the model's grid again by resample, it gives the GABA the scan itself gives, to
     the 0.4 % the two resamplings leave (30 Dec)."""
     scan, = big_gaba.load("GE", n=1).list()
+    direct = qmrs(scan).conc("internal")["GABA"]
     away = resample(scan, points=4096, bandwidth=4000.0, centre=4.7)
     with pytest.raises(ValueError, match="expects points 2048"):
         qmrs(away)
@@ -138,7 +156,7 @@ def test_a_scan_on_another_grid_is_taken_once_resampled_onto_the_models(qmrs):
     result = qmrs(resample(away, **qmrs.grid))
 
     assert qmrs.grid == {"points": 2048, "bandwidth": 2000.0, "centre": 3.003823}
-    assert result.conc("internal")["GABA"] == pytest.approx(CONSISTENT["GABA"], rel=0.01)
+    assert result.conc("internal")["GABA"] == pytest.approx(direct, rel=0.01)
     assert [entry["Method"] for entry in result.provenance[-3:-1]] == \
         ["mrsuite.models.resample"] * 2
 

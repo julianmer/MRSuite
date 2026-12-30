@@ -122,7 +122,8 @@ def test_the_prediction_network_gives_the_loss_of_its_validation(scans):
     left = np.sum(np.abs(echo[:, :POINTS] - found[:, :POINTS]) ** 2, axis=1) \
         / np.sum(np.abs(echo[:, :POINTS]) ** 2, axis=1)
     assert np.median(left) < 0.05, "most of each echo's energy is found"
-    assert clean == pytest.approx(_fids(data) - found)
+    # the network's two runs: the same on a CPU, 2e-5 of a value apart on a GPU
+    assert clean == pytest.approx(_fids(data) - found, rel=1e-4, abs=1e-6)
     assert np.all(found[:, POINTS:] == 0) and np.all(clean[:, POINTS:] == _fids(data)[:, POINTS:])
     entry = model(data).list()[0].hdr_ext["ProcessingApplied"][-1]
     assert entry["Program"] == "MRSuite" and '"agnostic"' in entry["Details"]

@@ -159,6 +159,10 @@ OWN: Dict[str, str] = {
         "van de Sande DMJ, Merkofer JP, Amirrajab S, et al. Data-driven Synthesis of Magnetic "
         "Resonance Spectroscopy Data using a Variational Autoencoder. arXiv. 2026. "
         "arXiv:2603.00736",
+    "mrsuite.models.oov.OOV":
+        "Gudmundson AT, Davies-Jenkins CW, Özdemir İ, et al. Application of a 1H brain MRS "
+        "benchmark dataset to deep learning for out-of-voxel artifacts. Imaging Neurosci (Camb). "
+        "2023;1:imag-1-00025. doi:10.1162/imag_a_00025",
     "mrsuite.models.qmrs.QMRS":
         "Wu CJ, Kegeles LS, Guo J. Q-MRS: A Deep Learning Framework for Quantitative Magnetic "
         "Resonance Spectra Analysis. arXiv. 2024. arXiv:2408.15999",

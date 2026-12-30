@@ -233,6 +233,15 @@ class Model(Method, ModelHubMixin, **HUB):
     keras_backend: Optional[str] = None
     recipe: Optional[Dict[str, Any]] = None
 
+    #**********#
+    #   grid   #
+    #**********#
+    @property
+    def grid(self) -> Dict[str, float]:
+        """The sampling the model takes, as ``mrsuite.models.resample`` takes it: its
+        acquisition without the frequency, which no resampling changes."""
+        return {key: value for key, value in self.acquisition.items() if key != "frequency"}
+
     #*************#
     #   prepare   #
     #*************#

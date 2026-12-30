@@ -22,7 +22,7 @@ import pytest
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
 from mrsuite.datasets import big_gaba
-from mrsuite.models import QMRS, load
+from mrsuite.models import QMRS, load, resample
 from mrsuite.models.qmrs import PPMEND, PPMST, _original
 
 # not imported here: TensorFlow takes its Keras as it is first imported, and QMRS says which
@@ -121,6 +121,26 @@ def test_a_scan_off_the_grid_or_without_its_conditions_is_refused(qmrs):
         qmrs(single)
     with pytest.raises(ValueError, match="no basis set for vendor 'Bruker'"):
         QMRS.published("Bruker")
+
+
+#***************#
+#   resampled   #
+#***************#
+def test_a_scan_on_another_grid_is_taken_once_resampled_onto_the_models(qmrs):
+    """A scan put on a scanner's grid (4096 points, 4000 Hz, centred on 4.7 ppm) is refused;
+    put on the model's grid again by resample, it gives the GABA the scan itself gives, to
+    the 0.4 % the two resamplings leave (30 Dec)."""
+    scan, = big_gaba.load("GE", n=1).list()
+    away = resample(scan, points=4096, bandwidth=4000.0, centre=4.7)
+    with pytest.raises(ValueError, match="expects points 2048"):
+        qmrs(away)
+
+    result = qmrs(resample(away, **qmrs.grid))
+
+    assert qmrs.grid == {"points": 2048, "bandwidth": 2000.0, "centre": 3.003823}
+    assert result.conc("internal")["GABA"] == pytest.approx(CONSISTENT["GABA"], rel=0.01)
+    assert [entry["Method"] for entry in result.provenance[-3:-1]] == \
+        ["mrsuite.models.resample"] * 2
 
 
 #***********#

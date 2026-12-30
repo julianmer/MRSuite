@@ -878,6 +878,15 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
                "estimate of a linear-combination model, adapted to each scan for a few "
                "seconds, with the vendor's basis set; ratios to total creatine. One averaged "
                "scan each, OFF then ON along DIM_EDIT, on Q-MRS's grid (Big GABA's)."),
+    Block("oov", "models", "Out-of-voxel echoes (AGNOSTIC)", model="mrsuite.models.oov.OOV",
+          imports=("from mrsuite import models",),
+          fields=(_choice("task", ["prediction", "detection"]), _value("echo", "False")),
+          published=("task",), start={"task": "prediction"},
+          inputs=(Port("data", SPECTRA),), outputs=(Port("out", SPECTRA),),
+          help="AGNOSTIC's two networks (Gudmundson et al.) on the first 2048 points of a "
+               "FID: prediction gives each scan without its out-of-voxel echo, or with echo "
+               "the echo alone; detection gives, per point, the probability that an echo "
+               "lies on it. Single FIDs at 1.4 to 3.1 T, 15.7 to 31.3 ppm wide."),
     # evaluate
     Block("snr", "evaluate", "SNR", out=ANY,
           options=((_CHALLENGE, "snr"), ("fid_a", "op_getSNR"), ("osprey", "op_getSNR"),

@@ -1308,6 +1308,11 @@ def test_a_model_block_gives_its_class_what_its_published_is_asked_by():
     graph.set(qmrs, "vendor", None)
     with pytest.raises(ValueError, match="q_mrs: set vendor"):
         graph.code(qmrs)
+    oov = graph.add("oov")
+    graph.connect(data, "spectra", oov, "data")
+    graph.set(oov, "echo", True)
+    assert graph.code(oov)[0] == ("oov = Pipeline([models.OOV.published('prediction').step("
+                                  "echo=True)]).run(big_gaba_)")
 
 
 #****************#

@@ -154,9 +154,8 @@ def test_lsqnonlin_holds_the_variables_a_bound_holds():
 #   lsqnonlin takes the algorithm named   #
 #*****************************************#
 def test_lsqnonlin_takes_the_algorithm_named():
-    """Named, 'levenberg-marquardt' is solved as MATLAB solves it. A call that names none
-    runs trust-region-reflective in MATLAB, which MRSuite has no stand-in for: it keeps the
-    damped loop the numbers of Gannet's fits were checked against MATLAB with."""
+    """Named, 'levenberg-marquardt' is solved as MATLAB solves it; a call that names none
+    by MATLAB's default, trust-region-reflective."""
     out = run_octave("""
         t = (0:0.05:4)'; y = 3.0*exp(-0.8*t);
         f = @(p) p(1)*exp(-p(2)*t) - y;
@@ -169,7 +168,37 @@ def test_lsqnonlin_takes_the_algorithm_named():
 
     assert out["default"] == "trust-region-reflective", "MATLAB's own default"
     assert out["named"] == "levenberg-marquardt"
-    assert out["plain"] != out["named"] and "trust-region-reflective" in out["plain"]
+    assert out["plain"] == "trust-region-reflective"
+
+
+#**********************************************************#
+#   lsqnonlin by default ends at the constrained minimum   #
+#**********************************************************#
+def test_lsqnonlin_by_default_ends_at_the_constrained_minimum():
+    """The linear fit above with no algorithm named: trust-region-reflective keeps every
+    iterate inside the box and still ends at the constrained minimum, with no gradient left
+    on the free variables and, on those at a bound, a gradient pointing out of the box."""
+    out = run_octave("""
+        C = reshape(mod((1:60) .* (7:66), 11), 12, 5) - 5; d = mod((1:12)'.^2, 5) - 2;
+        lb = [-inf; 0; 0.3; -inf; 0]; ub = [inf; inf; 0.3; 0.2; inf];
+        o = optimset('lsqnonlin'); o.TolFun = 1e-12; o.TolX = 1e-12;
+        [x, ~, ~, flag, info] = lsqnonlin(@(x) C*x - d, [0.5; 0.1; 0.3; 0.1; 0.4], lb, ub, o);
+        g = C' * (C*x - d);
+        out = struct('x', x', 'g', g', 'flag', flag, 'iterations', info.iterations);
+    """)
+
+    x, g = np.ravel(out["x"]), np.ravel(out["g"])
+    lb = np.array([-np.inf, 0, 0.3, -np.inf, 0])
+    ub = np.array([np.inf, np.inf, 0.3, 0.2, np.inf])
+    assert x[2] == 0.3 and (x >= lb).all() and (x <= ub).all(), x
+    near = (np.abs(x - lb) < 1e-6) | (np.abs(x - ub) < 1e-6)
+    near[2] = False
+    assert near.any(), "a bound is in play"
+    free = ~near
+    free[2] = False
+    assert np.abs(g[free]).max() < 1e-5, g
+    assert all(g[i] > 0 if abs(x[i] - lb[i]) < 1e-6 else g[i] < 0 for i in np.flatnonzero(near)), g
+    assert out["flag"] > 0 and out["iterations"] < 50, out
 
 
 #************#

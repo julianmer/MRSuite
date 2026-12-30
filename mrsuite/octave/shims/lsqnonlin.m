@@ -13,8 +13,8 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
 % the call sites.
 %
 % A call that names the algorithm 'levenberg-marquardt' is solved as MATLAB solves it, in
-% mrsuite_matlab_lm.m (Osprey names it). One that names none runs trust-region-reflective
-% in MATLAB; here it takes the damped loop in mrsuite_lm.m (Gannet's fits and OXSA's).
+% mrsuite_matlab_lm.m (Osprey names it). One that names none is solved by MATLAB's
+% default, trust-region-reflective, in mrsuite_matlab_trr.m (Gannet's fits and OXSA's).
 
     if nargin < 3, lb = []; end
     if nargin < 4, ub = []; end
@@ -38,8 +38,8 @@ function [x, resnorm, residual, exitflag, output, lambda, jacobian] = lsqnonlin(
     userjac = strcmpi(getopt('Jacobian', 'off'), 'on') || ...
               isequal(getopt('SpecifyObjectiveGradient', false), true);
 
-    solver = @mrsuite_lm;
-    algorithm = 'damped least squares (MRSuite, for trust-region-reflective)';
+    solver = @mrsuite_matlab_trr;
+    algorithm = 'trust-region-reflective';
     if lm
         solver = @mrsuite_matlab_lm;
         algorithm = 'levenberg-marquardt';

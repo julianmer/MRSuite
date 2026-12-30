@@ -35,6 +35,7 @@ from mrsuite import externals
 from mrsuite.core.provenance import portable_file
 from mrsuite.core.result import FitResult
 from mrsuite.models.base import DOWNLOAD, Model, classpath
+from mrsuite.models.keras2 import tensorflow
 
 # the original's modules, which import one another by these bare names
 MODULES = ("utils", "CvT", "basis", "data", "build", "train")
@@ -51,27 +52,6 @@ WEIGHTS, LOW, HIGH = "model_weights_CvT.h5", "low_vals.npy", "high_vals.npy"
 CONDITIONS = ("OFF", "ON")
 
 
-#****************#
-#   tensorflow   #
-#****************#
-def _tensorflow() -> Any:
-    """TensorFlow with Keras 2 as its ``tf.keras``, which the original is written for: its
-    layers are TensorFlow functions on Keras' symbolic tensors, which Keras 3 refuses.
-    Keras 2 lives on as tf_keras, and TensorFlow takes it when TF_USE_LEGACY_KERAS says so
-    as TensorFlow is first imported."""
-    os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
-    try:
-        import tensorflow as tf
-        import tf_keras  # noqa: F401
-    except ImportError as err:
-        raise ImportError("QMRS runs the original's TensorFlow code: "
-                          "pip install tensorflow tf_keras") from err
-    if not tf.keras.Model.__module__.startswith("tf_keras."):
-        raise RuntimeError("QMRS needs Keras 2 as tf.keras, and this process took Keras 3: "
-                           "start it with TF_USE_LEGACY_KERAS=1")
-    return tf
-
-
 #**************#
 #   original   #
 #**************#
@@ -80,7 +60,7 @@ def _original(repo: Path) -> SimpleNamespace:
     """The original's modules, imported from its src folder. They import one another by
     bare names such as ``utils``, so the folder is on the path only while they load, and
     the names go back to whoever held them."""
-    _tensorflow()
+    tensorflow()
     held = {name: sys.modules.pop(name) for name in MODULES if name in sys.modules}
     dont_write, sys.dont_write_bytecode = sys.dont_write_bytecode, True      # keep it clean
     sys.path.insert(0, str(repo / "src"))
@@ -253,7 +233,7 @@ class QMRS(Model, paper_url="https://arxiv.org/abs/2408.15999"):
         given, all but its output heads frozen, and those trained on the scan's own
         spectra until the loss stops falling. The weights given stay as they are: every
         scan starts from them."""
-        tf, original = _tensorflow(), _original(self.repo)
+        tf, original = tensorflow(), _original(self.repo)
         inputs, targets = x
         outs = []
         for k in range(len(inputs)):
@@ -311,7 +291,7 @@ class QMRS(Model, paper_url="https://arxiv.org/abs/2408.15999"):
     #*************#
     def runtime(self) -> Dict[str, Any]:
         import tf_keras
-        return {**super().runtime(), "tensorflow": _tensorflow().__version__,
+        return {**super().runtime(), "tensorflow": tensorflow().__version__,
                 "tf_keras": tf_keras.__version__, "q-mrs": externals.version(self.external)}
 
     #*********************#

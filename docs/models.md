@@ -67,6 +67,11 @@ where = mrsuite.models.OOV.published("detection")(scans)      # where an echo li
 They work on the first 2048 points of a single FID, at 1.4 to 3.1 T and spectral widths of
 15.7 to 31.3 ppm, which is what AGNOSTIC spans; `echo=True` gives the predicted echo alone.
 
+TensorFlow computes on a GPU where it has a GPU install of its own
+(`pip install "tensorflow[and-cuda]"`), and on the CPU otherwise: PyTorch's CUDA alone gives
+it no compiler for the GPU. On a GPU Q-MRS is as repeatable as on the CPU, and its ratios
+lie within 1 % of the CPU's.
+
 ## Training
 
 ```python

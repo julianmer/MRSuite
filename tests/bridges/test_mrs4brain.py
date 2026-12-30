@@ -45,12 +45,12 @@ def test_the_svs_demo_through_preprocessing_and_lcmodel(tmp_path):
     mm, crlb = result.conc("molarity"), result.crlb()
 
     assert (mm["NAA+NAAG"], mm["Glu+Gln"], mm["Cr+PCr"]) == \
-        pytest.approx((12.438, 16.099, 10.584), abs=5e-4)
-    assert (mm["GPC+PCho"], mm["Ins"], mm["Tau"]) == pytest.approx((1.482, 11.041, 8.595),
+        pytest.approx((12.437, 16.097, 10.583), abs=5e-4)
+    assert (mm["GPC+PCho"], mm["Ins"], mm["Tau"]) == pytest.approx((1.482, 11.042, 8.594),
                                                                    abs=5e-4)
     assert (crlb["NAA+NAAG"], crlb["Glu+Gln"], crlb["Cr+PCr"]) == (2, 3, 3)
     assert result.conc("internal")["Cr+PCr"] == pytest.approx(1.0), "ratios to Cr+PCr"
-    assert result.conc("internal")["NAA+NAAG"] == pytest.approx(9.402 / 8, abs=1e-3)
+    assert result.conc("internal")["NAA+NAAG"] == pytest.approx(9.401 / 8, abs=1e-3)
     entry = result.provenance[0]
     assert entry["Program"] == "MRS4Brain" and entry["Version"].endswith("364e12e")
     assert '"fid-a"' in entry["Details"] and '"lcmodel"' in entry["Details"]
@@ -80,7 +80,7 @@ def test_the_bridge_gives_the_svs_demo_in_matlab(tmp_path, monkeypatch):
     mm = result.conc("molarity")
 
     assert (mm["NAA+NAAG"], mm["Glu+Gln"], mm["Cr+PCr"]) == \
-        pytest.approx((12.438, 16.099, 10.584), abs=5e-3)
+        pytest.approx((12.437, 16.097, 10.583), abs=5e-4)
     assert json.loads(result.provenance[0]["Details"])["runtime"]["runtime"] == "matlab"
 
 
@@ -119,8 +119,8 @@ NATIVE = """
 @pytest.mark.skipif(not SVS.is_dir(), reason="mrs4brain not fetched")
 def test_the_svs_demo_gives_the_same_in_matlab(tmp_path):
     """MRS4Brain on its own in MATLAB, the interpreter it is written for, against the values
-    the bridge gives under Octave: the same to the third decimal, with MATLAB's own nlinfit
-    aligning the averages where Octave has MRSuite's."""
+    the bridge gives under Octave: the same to the last digit LCModel prints, with MATLAB's
+    own nlinfit aligning the averages where Octave has MRSuite's."""
     from lcmodel_wrapper import binaries
 
     from tests.octave.conftest import COMPUTER, run_matlab
@@ -132,9 +132,9 @@ def test_the_svs_demo_gives_the_same_in_matlab(tmp_path):
     mm, crlb = dict(zip(got["names"], got["molarity"])), dict(zip(got["names"], got["crlb"]))
 
     assert (mm["NAA+NAAG"], mm["Glu+Gln"], mm["Cr+PCr"]) == \
-        pytest.approx((12.438, 16.099, 10.584), abs=5e-3)
-    assert (mm["GPC+PCho"], mm["Ins"], mm["Tau"]) == pytest.approx((1.482, 11.041, 8.595),
-                                                                   abs=5e-3)
+        pytest.approx((12.437, 16.097, 10.583), abs=5e-4)
+    assert (mm["GPC+PCho"], mm["Ins"], mm["Tau"]) == pytest.approx((1.482, 11.042, 8.594),
+                                                                   abs=5e-4)
     assert (crlb["NAA+NAAG"], crlb["Glu+Gln"], crlb["Cr+PCr"]) == \
         pytest.approx((0.02, 0.03, 0.03))
 

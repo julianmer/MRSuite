@@ -220,10 +220,10 @@ def test_hermes_gaba_and_gsh_with_settings_given():
                         settings={"HERMES": 1, "target": ["GABAGlx", "GSH"]})
 
     assert set(result.metabolites) >= {"GABA", "Glx", "GSH"}
-    assert result.conc("water")["GABA"] == pytest.approx(2.2994, abs=5e-4)
+    assert result.conc("water")["GABA"] == pytest.approx(2.3489, abs=5e-4)
     assert result.conc("water")["GSH"] == pytest.approx(0.5496, abs=5e-4)
-    assert result.conc("internal")["GABA"] == pytest.approx(0.1829, abs=5e-4)
-    assert result.conc("water")["Glx"] == pytest.approx(4.7711, abs=5e-4)
+    assert result.conc("internal")["GABA"] == pytest.approx(0.1868, abs=5e-4)
+    assert result.conc("water")["Glx"] == pytest.approx(4.7726, abs=5e-4)
 
 
 #************#
@@ -332,13 +332,13 @@ def test_hermes_gives_the_same_in_matlab(tmp_path):
                  HERMES.with_name(HERMES.name + "_mrsref.nii.gz"),
                  edits=(("HERMES", "1"), ("target", "{'GABAGlx', 'GSH'}")))
 
-    # GABA 2.370 here against 2.299, inside its fit error of 8.5 %: Gannet's weighted
-    # nlinfit of GABA and Glx. Its lsqcurvefit ends where MATLAB's does to 5e-3, and MATLAB's
-    # nlinfit from that point gives a GABA area 2 % above MRSuite's stand-in under Octave
-    # (30 Dec); Glx and GSH within half a percent
-    assert got["GABA"][:2] == pytest.approx((2.2994, 0.1829), rel=0.035)
+    # GABA 2.370 here against 2.349, inside its fit error of 8.4 %: Gannet's weighted
+    # nlinfit of GABA and Glx starts where its lsqcurvefit ends, which under Octave is
+    # MATLAB's point to 5e-3, and from starts that close MATLAB's own nlinfit gives GABA
+    # areas 1 % apart (30 Dec); Glx and GSH within half a percent
+    assert got["GABA"][:2] == pytest.approx((2.3489, 0.1868), rel=0.012)
     assert got["GSH"][0] == pytest.approx(0.5496, rel=0.005)
-    assert got["Glx"][0] == pytest.approx(4.7711, rel=0.005)
+    assert got["Glx"][0] == pytest.approx(4.7726, rel=0.005)
 
 
 #************#

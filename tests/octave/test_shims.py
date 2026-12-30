@@ -229,6 +229,43 @@ def test_nlinfit_recovers_exponential_decay():
     assert out["err"] < 1e-6
 
 
+#*************************#
+#   nlinfit as matlab's   #
+#*************************#
+def test_nlinfit_ends_where_matlabs_ends():
+    """MATLAB documents nlinfit's algorithm by name alone; its steps were read off a model
+    that kept every point it was asked at, and the stand-in takes the same. Here the values
+    MATLAB gives (30 Dec 2026) on a decay with its default options and on a Gaussian from
+    three starts with Gannet's: two of those end, after 14 and 9 rejected steps, in a
+    minimum that is not the peak's, where only the same steps lead."""
+    out = run_octave("""
+        t = (0:0.05:4)'; y = 3 * exp(-0.8 * t) + 0.2 + 0.01 * sin(37 * t.^2);
+        [decay, R] = nlinfit(t, y, @(p, x) p(1) * exp(-p(2) * x) + p(3), [1; 0.1; 0]);
+        out = struct('decay', decay', 'decay_sse', R' * R);
+        x = (-3:0.05:3)'; y = 2 * exp(-((x - 0.7) / 0.4).^2) + 0.1 + 0.02 * cos(11 * x);
+        g = @(p, x) p(1) * exp(-((x - p(2)) / p(3)).^2) + p(4);
+        o = statset(statset('nlinfit'), 'MaxIter', 400, 'TolX', 1e-6, 'TolFun', 1e-6);
+        starts = {[1; -1; 1; 0], [0.5; 2.5; 0.3; 0], [1; -0.5; 2; 0]};
+        for k = 1:3
+            [b, R] = nlinfit(x, y, g, starts{k}, o);
+            out.(sprintf('peak%d', k)) = b'; out.(sprintf('sse%d', k)) = R' * R;
+        end
+    """)
+
+    assert np.ravel(out["decay"]) == pytest.approx(
+        [2.99916807079918, 0.801676000301249, 0.203415350624916], rel=1e-7)
+    assert out["decay_sse"] == pytest.approx(0.00387256714444384, rel=1e-7)
+    matlab = (([-0.517695010676603, -1.80730309692883, 1.31847938918282, 0.515749953216842],
+               28.8248943833869),
+              ([-0.382617019145104, 2.35297787511717, 0.678201436066015, 0.405067621238676],
+               31.5536872519316),
+              ([1.99977481218936, 0.69980415185809, 0.39963960149307, 0.100821112714046],
+               0.0239185710117399))
+    for k, (b, sse) in enumerate(matlab, 1):
+        assert np.ravel(out[f"peak{k}"]) == pytest.approx(b, rel=1e-6), k
+        assert out[f"sse{k}"] == pytest.approx(sse, rel=1e-7), k
+
+
 #****************#
 #   lorentzian   #
 #****************#

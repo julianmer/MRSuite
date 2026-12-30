@@ -4,22 +4,37 @@ function [beta, R, J, CovB, MSE, ErrorModelInfo] = nlinfit(X, y, modelfun, beta0
 %   beta = nlinfit(X, y, modelfun, beta0)
 %   [beta, R, J, CovB, MSE] = nlinfit(X, y, modelfun, beta0, options)
 %
-% Fits modelfun(beta, X) to y by unconstrained nonlinear least squares using
-% Levenberg-Marquardt with a forward-difference Jacobian.
+% Fits modelfun(beta, X) to y by unconstrained nonlinear least squares, by
+% Levenberg-Marquardt as MATLAB's nlinfit runs it.
 %
 %   beta  fitted parameters, in the shape of beta0 (MATLAB preserves orientation)
 %   R     residuals, y - modelfun(beta, X)
-%   J     Jacobian at the solution
+%   J     the Jacobian the last step was taken from, as MATLAB returns it: at the
+%         point before that step, not at beta
 %   CovB  parameter covariance, MSE * inv(J'*J)
 %   MSE   residual variance, sum(R.^2) / (n - p)
 %
-% Part of MRSuite's Octave compatibility shims. Osprey's frequency-referencing code
-% calls nlinfit, which is MATLAB-only; Octave-forge "statistics" has no equivalent.
+% Part of MRSuite's Octave compatibility shims. Osprey's frequency-referencing code and
+% Gannet's peak fits call nlinfit, which is MATLAB-only; Octave-forge "statistics" has
+% no equivalent.
 %
-% Note on fidelity: this is a different implementation from MathWorks', not a
-% reproduction of it. On well-conditioned problems it lands in the same place, but
-% on ill-conditioned ones the two can converge to different local minima. Fits that
-% matter should be validated against a MATLAB reference.
+% MATLAB documents the algorithm (Levenberg-Marquardt after Seber & Wild) and the
+% options' defaults, and no more. The rest is how its nlinfit was seen to run, on a model
+% that kept every point it was asked at (30 Dec 2026):
+%
+%   Jacobian   forward differences, the step DerivStep*beta(j), with its sign;
+%              DerivStep*norm(beta) where beta(j) is zero, DerivStep where all are
+%   step       (J'J + lambda*diag(J'J)) \ J'r, lambda from 0.01
+%   accepted   when the sum of squares does not rise; lambda then falls tenfold if the
+%              first try was taken, and stays if tries were rejected before it
+%   rejected   lambda rises tenfold and the step is tried again on the same Jacobian
+%   stopping   after an accepted step: its norm under TolX of norm(beta), tested first,
+%              or the sum of squares changing by less than TolFun of itself; MaxIter,
+%              by default the 200 of statset('nlinfit'), not the 100 documented
+%
+% Its fits end where MATLAB's end, to the digits a different BLAS leaves. What MATLAB
+% was not seen to do is MRSuite's choice: lambda stops rising at 1e16, where the fit
+% ends, and a parameter the model does not depend on is left where it is.
 
     if nargin < 5 || isempty(options)
         options = statset('nlinfit');
@@ -46,59 +61,57 @@ function [beta, R, J, CovB, MSE, ErrorModelInfo] = nlinfit(X, y, modelfun, beta0
     % model evaluated as a column vector, with beta restored to its original shape
     fun = @(bb) reshape(modelfun(reshape(bb, shape), X), [], 1);
 
-    r = yv - fun(b);
-    if numel(r) ~= numel(yv)
+    f = fun(b);
+    if numel(f) ~= numel(yv)
         error('nlinfit: modelfun returned %d values but y has %d.', ...
-              numel(r), numel(yv));
+              numel(f), numel(yv));
     end
+    r = yv - f;
     S = r' * r;
+    Jc = zeros(numel(yv), p);
 
-    lambda = 1e-2;      % LM damping; falls on success, rises on rejection
+    lambda = 0.01;
     for iter = 1:maxiter
-        Jc = local_jacobian(fun, b, derivstep, numel(yv));
-        A  = Jc' * Jc;
-        g  = Jc' * r;
-        dA = diag(A);
-        dA(dA == 0) = 1;        % keep the damping term finite for dead parameters
+        Jc = local_jacobian(fun, b, yv - r, derivstep);
+        scale = sqrt(sum(Jc.^2, 1));
+        scale(scale == 0) = 1;      % a parameter the model ignores takes no step
 
-        stepTaken = false;
-        for attempt = 1:12      % raise damping until the step actually improves S
-            H = A + lambda * diag(dA);
+        first = true;
+        taken = false;
+        while lambda <= 1e16
+            % the damped normal equations as a least-squares problem, which keeps
+            % the Jacobian's conditioning rather than squaring it
             warnstate = warning('off', 'all');
-            delta = H \ g;
+            delta = [Jc; sqrt(lambda) * diag(scale)] \ [r; zeros(p, 1)];
             warning(warnstate);
-
-            if any(~isfinite(delta))
-                lambda = lambda * 10;
-                continue;
-            end
-
-            bNew = b + delta;
-            rNew = yv - fun(bNew);
-            SNew = rNew' * rNew;
-
-            if isfinite(SNew) && SNew < S
-                dS = S - SNew;
-                b = bNew; r = rNew; S = SNew;
-                lambda = max(lambda / 10, 1e-12);
-                stepTaken = true;
-                % converged once neither the objective nor the step moves much
-                if dS <= tolfun * (S + tolfun) || ...
-                   norm(delta) <= tolx * (norm(b) + tolx)
-                    stepTaken = false;      % break the outer loop below
+            if all(isfinite(delta))
+                bNew = b + delta;
+                rNew = yv - fun(bNew);
+                SNew = rNew' * rNew;
+                if isfinite(SNew) && SNew <= S
+                    taken = true;
+                    break;
                 end
-                break;
             end
-            lambda = lambda * 10;
+            lambda = 10 * lambda;
+            first = false;
+        end
+        if ~taken
+            break;
+        end
+        if first
+            lambda = max(lambda / 10, eps);
         end
 
-        if ~stepTaken
+        dS = S - SNew;
+        b = bNew; r = rNew; S = SNew;
+        if norm(delta) < tolx * (sqrt(eps) + norm(b)) || dS <= tolfun * S
             break;
         end
     end
 
-    J = local_jacobian(fun, b, derivstep, numel(yv));
-    R = yv - fun(b);
+    J = Jc;
+    R = r;
     n = numel(yv);
     dof = max(n - p, 1);
     MSE = (R' * R) / dof;
@@ -118,14 +131,15 @@ function [beta, R, J, CovB, MSE, ErrorModelInfo] = nlinfit(X, y, modelfun, beta0
 end
 
 
-function J = local_jacobian(fun, b, derivstep, m)
-% Forward-difference Jacobian, d fun_i / d b_j. The step scales with each parameter
-% so that the same relative perturbation is used regardless of magnitude.
+function J = local_jacobian(fun, b, f0, derivstep)
+% Forward-difference Jacobian, d fun_i / d b_j, from the model's values f0 at b: each
+% step relative to its parameter, and to the whole vector where the parameter is zero.
     p = numel(b);
-    J = zeros(m, p);
-    f0 = fun(b);
+    J = zeros(numel(f0), p);
     for j = 1:p
-        h = derivstep * max(abs(b(j)), 1);
+        h = derivstep * b(j);
+        if h == 0, h = derivstep * norm(b); end
+        if h == 0, h = derivstep; end
         bp = b; bp(j) = bp(j) + h;
         J(:, j) = (fun(bp) - f0) / h;
     end

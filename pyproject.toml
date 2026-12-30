@@ -28,7 +28,8 @@ dependencies = [
     "pandas<3",       # pyAMARES calls DataFrame.applymap, which pandas 3 removed
     "openpyxl",       # pandas needs it to read the challenge ground-truth .xlsx files
     "nifti-mrs",
-    "nifti-mrs-plus>=0.3.0",   # the shared batched NIfTI-MRS wrapper; 0.3 for the standard's frame
+    "nifti-mrs-plus>=0.3.1",   # the shared batched NIfTI-MRS wrapper; 0.3 for the standard's frame,
+                               # 0.3.1 for clip and take_along on TensorFlow tensors
     "spec2nii",       # mrsuite.io: raw scanner data to NIfTI-MRS
     "oct2py",         # bridges to the FID-A Octave sources in externals/fid-a
     "lcmodel-wrapper>=0.7",   # drives the LCModel binary; 0.7 runs a study's control file as written

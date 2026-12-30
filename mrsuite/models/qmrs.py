@@ -97,7 +97,8 @@ class QMRS(Model, paper_url="https://arxiv.org/abs/2408.15999"):
     A scan is one NIfTI-MRS with the two edit conditions along DIM_EDIT, the first OFF and
     the second ON, averaged, aligned and phased, on the grid of the original's basis sets:
     2048 points at 2000 Hz and 127.731 MHz, with 3.0038 ppm at the centre, the axis its in
-    vivo data are on. The difference is ON minus OFF. Both spectra are cut to 0.5 to
+    vivo data are on; ``resample`` puts a scan acquired otherwise on it, at the same field
+    (``**qmrs.grid``). The difference is ON minus OFF. Both spectra are cut to 0.5 to
     4.0 ppm and scaled to a maximum of one, by the original's own prepare_data; the
     spectra the adaptation fits are those of the FID zero-filled to twice its points.
 

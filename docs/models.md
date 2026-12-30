@@ -21,7 +21,14 @@ model = mrsuite.models.load("MRSuite/wand-ismrm2016")   # any Hub repo or local 
 ```
 
 `load` picks the class from the repo's config. A model whose `acquisition` is set refuses
-spectra acquired unlike its training data.
+spectra acquired unlike its training data; `resample` puts them on its grid:
+
+```python
+scan = mrsuite.models.resample(scan, **model.grid)      # its points, bandwidth and centre
+```
+
+The scan's spectrum is read at the grid's frequencies, with zero where the scan measured
+nothing. The field strength stays the scan's, so a model for another one still refuses it.
 
 VAE-MRS comes with the checkpoint of its paper, from its own repository:
 

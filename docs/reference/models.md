@@ -4,6 +4,8 @@
 
 ::: mrsuite.models.base
 
+::: mrsuite.models.grid
+
 ::: mrsuite.models.pytorch
 
 ::: mrsuite.models.wand

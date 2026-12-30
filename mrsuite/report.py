@@ -142,6 +142,9 @@ OWN: Dict[str, str] = {
         "Gudmundson AT, Davies-Jenkins CW, Özdemir İ, et al. Application of a 1H brain MRS "
         "benchmark dataset to deep learning for out-of-voxel artifacts. Imaging Neurosci (Camb). "
         "2023;1:imag-1-00025. doi:10.1162/imag_a_00025",
+    "mrsuite.datasets.big_gaba":
+        "Mikkelsen M, Barker PB, Bhattacharyya PK, et al. Big GABA: Edited MR spectroscopy at 24 "
+        "research sites. Neuroimage. 2017;159:32-45. doi:10.1016/j.neuroimage.2017.07.021",
     "mrsuite.datasets.mr_science_lab":
         "MR SCIENCE Lab. Synthetic MRS spectra (INSPECTOR) and MARSS-simulated basis sets. "
         "https://github.com/mr-science-lab",

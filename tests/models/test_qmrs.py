@@ -21,6 +21,7 @@ import numpy as np
 import pytest
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
+from mrsuite.datasets import big_gaba
 from mrsuite.models import QMRS, load
 from mrsuite.models.qmrs import PPMEND, PPMST, _original
 
@@ -54,21 +55,6 @@ def data(qmrs):
     """The original's GE in vivo data, as its own Data reads them."""
     return _original(qmrs.repo).data.Data.load_h5(
         str(qmrs.repo / "datasets" / "invivo" / "specs_ge_megapress_gaba_te68.h5"))
-
-
-#**********#
-#   scan   #
-#**********#
-def _scan(data, subject, acquisition):
-    """A subject as one NIfTI-MRS, OFF then ON: the FID its zero-filled spectra are of. The
-    original stores spectra as MATLAB's ifft gives them, the conjugate of NIfTI-MRS'."""
-    off, diff = (np.fft.ifft(np.fft.ifftshift(np.conj(spectra[subject])))[:data.n]
-                 for spectra in (data.specs_zf_OFF, data.specs_zf_DIFF))
-    item = gen_nifti_mrs(np.stack([off, off + diff], axis=-1).reshape(1, 1, 1, -1, 2),
-                         data.dwell_time, acquisition["frequency"], nucleus="1H",
-                         dim_tags=["DIM_EDIT", None, None])
-    item.add_hdr_field("SpecFreqChemShift", acquisition["centre"])
-    return item
 
 
 #***************#
@@ -107,7 +93,7 @@ def test_a_scan_as_nifti_mrs_gives_what_the_original_gives(qmrs, data):
     """A subject through the whole step: from NIfTI-MRS the two arrays come out as the
     original stores them, and the result is the original's."""
     k = CONSISTENT["subject"]
-    scan = _scan(data, k, qmrs.acquisition)
+    scan = big_gaba.load("GE", n=k + 1).list()[k]
     theirs = _original(qmrs.repo).utils.prepare_data(data, PPMST, PPMEND)
 
     ours = qmrs.prepare([scan])
@@ -125,8 +111,9 @@ def test_a_scan_as_nifti_mrs_gives_what_the_original_gives(qmrs, data):
 #*************#
 #   refused   #
 #*************#
-def test_a_scan_off_the_grid_or_without_its_conditions_is_refused(qmrs, data):
-    scan = _scan(data, 0, {**qmrs.acquisition, "centre": 4.65})
+def test_a_scan_off_the_grid_or_without_its_conditions_is_refused(qmrs):
+    scan, = big_gaba.load("GE", n=1).list()
+    scan.add_hdr_field("SpecFreqChemShift", 4.65)
     with pytest.raises(ValueError, match="expects centre 3.003823"):
         qmrs(scan)
     single = gen_nifti_mrs(np.ones((1, 1, 1, 2048), complex), 5e-4, 127.731, nucleus="1H")

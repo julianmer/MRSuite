@@ -6,6 +6,8 @@
 
 ::: mrsuite.datasets.agnostic
 
+::: mrsuite.datasets.big_gaba
+
 ::: mrsuite.datasets.openneuro
 
 ::: mrsuite.datasets.mr_science_lab

@@ -36,13 +36,17 @@ Q-MRS runs in TensorFlow, as its authors wrote it, with the weights and the basi
 its own repository, one basis set per vendor:
 
 ```python
+from mrsuite.datasets import big_gaba
+
+scans = big_gaba.load("Philips", n=5)       # Big GABA, as Q-MRS's repository holds it
 qmrs = mrsuite.models.QMRS.published("Philips")
 results = qmrs(scans)                       # GABA and 26 more, raw and over total creatine
 ```
 
 It fits each scan on its own, by training its output heads on that scan's spectra for a few
 seconds, as its example notebook does. A scan is one averaged NIfTI-MRS with OFF then ON along
-`DIM_EDIT`, on the grid of its basis sets (2048 points at 2000 Hz, 3 T, TE 68 ms).
+`DIM_EDIT`, on the grid of its basis sets (2048 points at 2000 Hz, 3 T, TE 68 ms), as Big GABA
+comes from `mrsuite.datasets.big_gaba`.
 
 ## Training
 

@@ -14,6 +14,7 @@ refreshed, as the releases are fixed: delete it to have it made again.
 | `challenge2016` | the ISMRM 2016 fitting challenge: the water-suppressed spectra, their water references and the ground-truth concentrations, with the challenge's basis set |
 | `mrsi_challenge` | the 2024 MRSI challenge, through Augmentrum: one single-voxel spectrum per brain voxel with its ground-truth amplitudes, and the challenge's basis set |
 | `agnostic` | AGNOSTIC (Gudmundson et al.), a synthetic PRESS dataset across fields of 1.4 to 3.1 T and echo times of 10 to 80 ms |
+| `big_gaba` | Big GABA (Mikkelsen et al.), GABA-edited MEGA-PRESS at 3 T and TE 68 ms from GE, Philips and Siemens scanners, as the Q-MRS repository holds it: processed in Osprey, one averaged scan per subject |
 | `openneuro` | the OpenNeuro datasets ds005371 (HERMES and HERCULES) and ds006812, one subject at a time |
 | `mr_science_lab` | the MR SCIENCE Lab's public data (Columbia): MARSS-simulated basis sets for the vendors' PRESS, sLASER and STEAM, and INSPECTOR synthetic spectra |
 

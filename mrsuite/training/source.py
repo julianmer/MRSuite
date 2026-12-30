@@ -24,6 +24,7 @@ import numpy as np
 from nifti_mrs.create_nmrs import gen_nifti_mrs
 
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from nifti_mrs_plus.convention import reframe
 
 
 #**************************************************************************************************#
@@ -131,7 +132,8 @@ class Source:
             items = [item.copy() for _ in range(n)]
             if recycle:
                 self._recycled = items
-        return NIfTI_MRS_Plus(items).set_data(fids), truth
+        # drawn as a NIfTI-MRS object indexes them; the batch holds its array as stored
+        return NIfTI_MRS_Plus(items).set_data(reframe(fids)), truth
 
     #**************#
     #   template   #

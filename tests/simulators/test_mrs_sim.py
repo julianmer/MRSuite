@@ -24,6 +24,7 @@ import pytest
 
 pytest.importorskip("fsl_mrs")
 from nifti_mrs.axes import Axes
+from nifti_mrs_plus.convention import reframe
 
 from mrsuite.core import provenance
 from mrsuite.simulators import mrs_sim
@@ -52,7 +53,7 @@ def test_the_truth_adds_up_to_the_data(simulated):
     """Each basis function, the baseline, the residual water and the noise, each taken
     through every step the data was, are the data."""
     data, truth = simulated
-    fids = data.numpy().reshape(len(data), -1)
+    fids = reframe(data.numpy()).reshape(len(data), -1)        # as an object indexes them
 
     total = sum(truth.components.values())
 

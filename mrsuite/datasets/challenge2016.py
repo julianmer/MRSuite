@@ -30,6 +30,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from nifti_mrs_plus.convention import reframe
 from mrsuite import externals
 from mrsuite.core import provenance
 
@@ -217,7 +218,7 @@ def snr(data: NIfTI_MRS_Plus) -> np.ndarray:
         np.ndarray: (n,) SNRs.
     """
     item = data.list()[0]
-    fids = data.numpy().reshape(len(data), -1)
+    fids = reframe(data.numpy()).reshape(len(data), -1)     # as an object indexes them
     spectra = np.fft.fftshift(np.fft.fft(fids, axis=-1), axes=-1)
     ppm = item.SpecFreqChemShift + np.fft.fftshift(
         np.fft.fftfreq(fids.shape[-1], item.dwelltime)) / item.spectrometer_frequency[0]

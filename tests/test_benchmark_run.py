@@ -27,12 +27,15 @@ from functools import partial
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
 import pytest
+from nifti_mrs.create_nmrs import gen_nifti_mrs
 
 pytest.importorskip("mrsvalidate")
 import mrsuite
 from nifti_mrs_plus import NIfTI_MRS_Plus
 from mrsuite.bridges.mrsvalidate import mae
+from mrsuite.core import provenance
 from mrsuite.core.result import FitResult
 from mrsuite.datasets import challenge2016, mrsi_challenge
 
@@ -351,6 +354,33 @@ def test_changed_water_or_step_output_is_not_resumed_into(tmp_path):
         failed = run.run(tmp_path / "water", [config.Job("challenge2016", "toy")],
                          {"challenge2016": partial(doubled_water, 3)}, {"toy": config.Fit(toy)})
     assert "differs" in failed["challenge2016/toy"]
+
+
+#***************#
+#   checksums   #
+#***************#
+def test_a_run_records_the_spectra_as_their_objects_index_them(tmp_path):
+    """The dataset, its water and a step's output are recorded by the checksum of the spectra
+    as each NIfTI-MRS object indexes them, as before the batch held its array as stored: a
+    run from then is resumed into."""
+    def lines(scale):
+        fid = scale * np.exp(2j * np.pi * 100 * np.arange(64) / 2000)
+        return NIfTI_MRS_Plus([gen_nifti_mrs((k * fid).reshape(1, 1, 1, -1), 1 / 2000, 123.2)
+                               for k in (1, 2)])
+
+    def checksum(data):
+        return provenance.checksum(np.stack([np.asarray(item[:]) for item in data.list()]))
+
+    dataset = config.Dataset(lines(1.0), [{}, {}], ["a", "b"], "none", lines(3.0))
+    with mock.patch.object(run, "environment", lambda methods: {}):
+        failed = run.run(tmp_path, [config.Job("lines", "toy")], {"lines": lambda: dataset},
+                         {"toy": config.Fit(toy, before=(_scaled(2.0),))})
+    assert failed == {}
+    record = json.loads((tmp_path / "lines" / "dataset.json").read_text())
+    assert record["sha256"] == checksum(dataset.data)
+    assert record["water"] == checksum(dataset.water)
+    job = json.loads((tmp_path / "lines" / "toy" / "job.json").read_text())
+    assert job["input"] == checksum(_scaled(2.0)(dataset.data))
 
 
 #******************#

@@ -35,6 +35,7 @@ from huggingface_hub.errors import LocalEntryNotFoundError, RemoteEntryNotFoundE
 from nifti_mrs.nifti_mrs import NIFTI_MRS
 
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from nifti_mrs_plus.convention import reframe
 from mrsuite.core import provenance
 from mrsuite.core.method import Method
 from mrsuite.training import recipe as recipe_
@@ -156,12 +157,12 @@ def spectra(items: Union[List[NIFTI_MRS], NIfTI_MRS_Plus], zero_fill: int = 1) -
 
     No shift - the spectrum as NumPy's FFT gives it from each FID as indexing a NIfTI-MRS
     gives it, which conjugates the samples as stored (FSL-MRS's view). A NIfTI-MRS+ is
-    read as the one array it holds, the same view, which is how a training batch
-    arrives: no NIfTI-MRS object per spectrum. ``zero_fill`` pads
+    read as the one array it holds, as stored, brought into the same view, which is how a
+    training batch arrives: no NIfTI-MRS object per spectrum. ``zero_fill`` pads
     each FID with zeros to that many times its points first.
     """
     if isinstance(items, NIfTI_MRS_Plus):
-        fids = items.numpy()
+        fids = reframe(items.numpy())
     else:
         fids = np.stack([np.asarray(i[:]) for i in items])
     fids = fids.reshape(len(fids), -1)

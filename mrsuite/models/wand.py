@@ -23,6 +23,7 @@ import numpy as np
 import torch
 
 from nifti_mrs.create_nmrs import gen_nifti_mrs
+from nifti_mrs_plus.convention import reframe
 
 from mrsuite import externals
 from mrsuite.models.base import load_file, spectra
@@ -237,7 +238,8 @@ class WAND(TorchModel, paper_url="https://doi.org/10.1002/nbm.70038"):
         if missing:
             raise KeyError(f"WAND learns each component; the source gives no {missing}")
         parts = [np.asarray(truth.components[c]) for c in self.components[:-1]]
-        parts.append(data.numpy().reshape(len(data), -1) - sum(parts))
+        # the batch's array is as stored; the truth is as a NIfTI-MRS object indexes
+        parts.append(reframe(data.numpy()).reshape(len(data), -1) - sum(parts))
         stacked = np.stack(parts, axis=-1)
         specs = np.fft.fft(stacked, n=stacked.shape[1] * self.zero_fill,
                            axis=1)[:, self.first:self.last]

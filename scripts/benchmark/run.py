@@ -39,6 +39,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from nifti_mrs_plus import NIfTI_MRS_Plus
+from nifti_mrs_plus.convention import reframe
 from mrsuite import externals
 from mrsuite.core import provenance, result
 from mrsuite.core.parallel import PartlyFailed
@@ -153,7 +154,7 @@ def _run_job(folder: Path, method: Any, dataset: Any, job: Any, workers: int, ra
         data = step(data)
     spec = {"fit": _name(method.fit), "args": method.args(dataset), "options": method.options,
             "water": method.water, "before": [_name(step) for step in method.before],
-            "input": provenance.checksum(data.numpy()) if method.before else None,
+            "input": _checksum(data) if method.before else None,
             "spectra": [dataset.ids[i] for i in pick]}
     _same_or_new(folder / "job.json", provenance.describe(spec, portable=True))
 
@@ -355,10 +356,18 @@ def _name(fn: Any) -> str:
 def _record_dataset(folder: Path, dataset: Any) -> None:
     """The dataset's IDs, checksums of its spectra and water references, and its truth,
     which scoring reads."""
-    water = None if dataset.water is None else provenance.checksum(dataset.water.numpy())
-    _same_or_new(folder / "dataset.json", {"ids": dataset.ids,
-                                           "sha256": provenance.checksum(dataset.data.numpy()),
+    water = None if dataset.water is None else _checksum(dataset.water)
+    _same_or_new(folder / "dataset.json", {"ids": dataset.ids, "sha256": _checksum(dataset.data),
                                            "water": water, "truth": dataset.truth})
+
+
+#**************#
+#   checksum   #
+#**************#
+def _checksum(data: NIfTI_MRS_Plus) -> str:
+    """A batch's checksum, of its spectra as each NIfTI-MRS object indexes them: as every run
+    recorded them, so one from before the batch held them as stored is resumed into."""
+    return provenance.checksum(reframe(data.numpy()))
 
 
 #*****************#

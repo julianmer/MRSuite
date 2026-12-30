@@ -68,6 +68,8 @@ REGISTRY = {
                "6282dc7f165fc5cc9092c46fdc7b864ce4673d5f"),
     "pygamma": ("https://github.com/pygamma-mrs/gamma.git",
                 "4707348a9b26c9bcf99aa22d04c2e8ccbe5bf05c"),
+    "q-mrs": ("https://github.com/Chris-j-wu/Q-MRS.git",
+              "2d6b83ce174c46fd217df87a913812222f3f8061"),
     "simntg": ("https://github.com/mrshub/SimnTG.git",
                "98444f6db495a3e17d3d179e8f36ee1fe0c7b345"),
     "specvis": ("https://github.com/HJZollner/SpecVis.git",

@@ -156,6 +156,9 @@ OWN: Dict[str, str] = {
         "van de Sande DMJ, Merkofer JP, Amirrajab S, et al. Data-driven Synthesis of Magnetic "
         "Resonance Spectroscopy Data using a Variational Autoencoder. arXiv. 2026. "
         "arXiv:2603.00736",
+    "mrsuite.models.qmrs.QMRS":
+        "Wu CJ, Kegeles LS, Guo J. Q-MRS: A Deep Learning Framework for Quantitative Magnetic "
+        "Resonance Spectra Analysis. arXiv. 2024. arXiv:2408.15999",
 }
 
 

@@ -7,9 +7,9 @@
 # Created: 2026-09-27                                                                              #
 #                                                                                                  #
 # Purpose: Trained models as pipeline steps. Model is the interface, in any framework;             #
-#          TorchModel adapts it to PyTorch; MLP, WAND, VAEMRS, QMRS and OOV wrap the published     #
-#          networks; load brings any of them back from the Hub or a folder by name alone, and      #
-#          resample puts a scan on the grid a model takes.                                         #
+#          TorchModel adapts it to PyTorch; MLP, WAND, VAEMRS, QMRS, OOV and MRSNet wrap the       #
+#          published networks; load brings any of them back from the Hub or a folder by name       #
+#          alone, and resample puts a scan on the grid a model takes.                              #
 #                                                                                                  #
 ####################################################################################################
 
@@ -25,14 +25,15 @@ from typing import Any, Dict, Optional
 from mrsuite.models.base import DOWNLOAD, Model
 from mrsuite.models.grid import resample
 from mrsuite.models.mlp import MLP
+from mrsuite.models.mrsnet import MRSNet
 from mrsuite.models.oov import OOV
 from mrsuite.models.pytorch import TorchModel
 from mrsuite.models.qmrs import QMRS
 from mrsuite.models.vae_mrs import VAEMRS
 from mrsuite.models.wand import WAND
 
-__all__ = ["Model", "TorchModel", "MLP", "WAND", "VAEMRS", "QMRS", "OOV", "load", "resample",
-           "zoo"]
+__all__ = ["Model", "TorchModel", "MLP", "WAND", "VAEMRS", "QMRS", "OOV", "MRSNet", "load",
+           "resample", "zoo"]
 
 
 #**********#

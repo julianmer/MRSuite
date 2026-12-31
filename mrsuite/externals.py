@@ -51,6 +51,8 @@ REGISTRY = {
                 "dffb5ed7dd8ada1070cb931a63e3fa8b6c1de875"),
     "mrs4brain": ("https://github.com/MRS4Brain/MRS4Brain-toolbox.git",
                   "364e12e39b79b0a93bc22f89929d717ab24352d3"),
+    "mrsnet": ("https://github.com/qyber-black/Code-MRSNet.git",
+               "21d9fa5c21648ff280ae49d0d953ce0dd0207f29"),
     "mrspeclab": ("https://github.com/MRSEPFL/MRSpecLAB.git",
                   "6e7166496bdea9e42f3a00aa360cdd71f0a18b58"),
     "ood-robust-mrs": ("https://github.com/julianmer/OoD-Robust-MRS-Quantification.git",

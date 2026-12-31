@@ -42,6 +42,10 @@ dependencies = [
     "keras>=3.0",     # Model.learn: one Keras loop for PyTorch, TensorFlow and JAX models
     "tensorflow",     # Q-MRS, in the framework its authors wrote it in (models/qmrs.py)
     "tf_keras",       # Keras 2, which Q-MRS is written for, beside TensorFlow's own Keras 3
+    # what MRSNet's code (models/mrsnet.py) imports beyond the above
+    "seaborn",
+    "sobol_seq",
+    "joblib",
     "nicegui[native,plotly]>=3.17,<4",   # mrsuite-gui; 4.0 changes its process pool and run
     "suspect",        # its readers and processing as steps (bridges/suspect.py)
     # what PASTIS (bridges/pastis.py) imports beyond what spec2nii and suspect bring

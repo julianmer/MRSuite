@@ -1,12 +1,13 @@
 # Models and training
 
 A trained model is a method like any other: it runs on NIfTI-MRS, batches, records its
-provenance and goes into a pipeline as a step. MRSuite carries five kinds, all wrapped from
+provenance and goes into a pipeline as a step. MRSuite carries six kinds, all wrapped from
 their authors' code, not ported: WAND (`mrsuite.models.WAND`), a processing step that gives
 spectra, the MLPs (`mrsuite.models.MLP`), which fit, VAE-MRS (`mrsuite.models.VAEMRS`),
 which synthesises MEGA-PRESS transients from the measured ones of a scan, Q-MRS
-(`mrsuite.models.QMRS`), which quantifies GABA-edited MEGA-PRESS, and AGNOSTIC's
-out-of-voxel networks (`mrsuite.models.OOV`), which find and remove echoes in a FID.
+(`mrsuite.models.QMRS`) and MRSNet (`mrsuite.models.MRSNet`), which quantify GABA-edited
+MEGA-PRESS, and AGNOSTIC's out-of-voxel networks (`mrsuite.models.OOV`), which find and
+remove echoes in a FID.
 
 ## The zoo
 
@@ -55,6 +56,25 @@ It fits each scan on its own, by training its output heads on that scan's spectr
 seconds, as its example notebook does. A scan is one averaged NIfTI-MRS with OFF then ON along
 `DIM_EDIT`, on the grid of its basis sets (2048 points at 2000 Hz, 3 T, TE 68 ms), as Big GABA
 comes from `mrsuite.datasets.big_gaba`.
+
+MRSNet's networks quantify the same kind of scan, each as its authors trained and distribute
+it:
+
+```python
+mrsuite.models.MRSNet.networks()            # ('CNN', 'augmented'), ('CNN', 'fixed'), ...
+mrsnet = mrsuite.models.MRSNet.published("QNet", "augmented")
+results = mrsnet(scans)                     # Cr, GABA, Gln, Glu and NAA, relative to one another
+```
+
+There are eight architectures, trained on simulated Siemens spectra at 123.23 MHz with one
+linewidth ('fixed') or with linewidths of 1 to 10 Hz ('augmented'); a network is downloaded
+from the authors' repository when it is first used, between 1 MB and 1.4 GB. A scan is one
+averaged NIfTI-MRS with OFF then ON along `DIM_EDIT`, from a Siemens scanner at 3 T, of any
+points and bandwidth: MRSNet clamps the water peak, corrects the frequency on NAA or creatine,
+resamples and scales the scan itself, as it does with DICOM files. Its networks are Keras 3
+models and Q-MRS's are Keras 2, so MRSNet runs in a process of its own, in the same
+environment. The networks were trained on concentrations that sum to one, so the five values
+are relative to one another, not concentrations in mM.
 
 AGNOSTIC's two networks for out-of-voxel echoes run in TensorFlow too, each as its repository
 ships it:

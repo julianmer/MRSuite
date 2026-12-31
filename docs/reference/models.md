@@ -18,6 +18,8 @@
 
 ::: mrsuite.models.oov
 
+::: mrsuite.models.mrsnet
+
 ::: mrsuite.models.keras2
 
 ::: mrsuite.models.convert

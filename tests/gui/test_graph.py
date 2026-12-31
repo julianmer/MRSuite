@@ -1313,6 +1313,11 @@ def test_a_model_block_gives_its_class_what_its_published_is_asked_by():
     graph.set(oov, "echo", True)
     assert graph.code(oov)[0] == ("oov = Pipeline([models.OOV.published('prediction').step("
                                   "echo=True)]).run(big_gaba_)")
+    mrsnet = graph.add("mrsnet")
+    graph.connect(data, "spectra", mrsnet, "data")
+    graph.set(mrsnet, "regime", "augmented")
+    assert graph.code(mrsnet)[0] == ("mrsnet = Pipeline([models.MRSNet.published('QNet', "
+                                     "'augmented').step()]).run(big_gaba_)")
 
 
 #*********************************************************#

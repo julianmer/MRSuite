@@ -890,6 +890,19 @@ BLOCKS: Dict[str, Block] = {b.key: b for b in [
                "FID: prediction gives each scan without its out-of-voxel echo, or with echo "
                "the echo alone; detection gives, per point, the probability that an echo "
                "lies on it. Single FIDs at 1.4 to 3.1 T, 15.7 to 31.3 ppm wide."),
+    Block("mrsnet", "models", "MRSNet", model="mrsuite.models.mrsnet.MRSNet", out=RESULTS,
+          imports=("from mrsuite import models",),
+          fields=(_choice("network", ["CNN", "CNN-param", "EncDec", "FCNN", "QMRS", "QNet",
+                                      "QNet-basis", "YAE"]),
+                  _choice("regime", ["fixed", "augmented"])),
+          published=("network", "regime"), start={"network": "QNet", "regime": "fixed"},
+          inputs=(Port("data", SPECTRA),), outputs=(Port("out", RESULTS),),
+          help="MRSNet's networks for GABA-edited MEGA-PRESS at 3 T on Siemens scanners "
+               "(Chandler et al.): Cr, GABA, Gln, Glu and NAA relative to one another, not in "
+               "mM. One averaged scan each, OFF then ON along DIM_EDIT, of any points and "
+               "bandwidth; MRSNet resamples it itself. Trained on one linewidth (fixed) or on "
+               "1 to 10 Hz (augmented; CNN, FCNN, QNet, QNet-basis and YAE only). A network "
+               "is downloaded when first used, 1 MB to 1.4 GB."),
     # evaluate
     Block("snr", "evaluate", "SNR", out=ANY,
           options=((_CHALLENGE, "snr"), ("fid_a", "op_getSNR"), ("osprey", "op_getSNR"),
